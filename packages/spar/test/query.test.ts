@@ -204,7 +204,10 @@ const connection = (type: string) => Effect.sync(() => window.dispatchEvent(new 
 const askedTogether = Effect.gen(function* () {
   const users = yield* Users.ask()
   const stock = yield* Stock.ask()
-  const firstUser = Reactive.map(valueOf(users), (loaded) => Option.fromNullishOr(loaded?.[0]?.id))
+  const firstUser = Reactive.map(
+    Query.valueOr(users, () => []),
+    (loaded) => Option.fromNullishOr(loaded?.[0]?.id),
+  )
   const orders = yield* Orders.ask(firstUser)
 
   return { users, stock, orders }

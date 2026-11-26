@@ -33,7 +33,7 @@ a Schema for each, and a first enhancer that asks for props any other way does n
 enhancers are ordinary Effect code. They run once when the component mounts, in the component's
 own scope, and everything they started is cancelled when the component unmounts. The view comes
 last, inline, and only draws: it cannot reach a service, and outside `compose` the build rejects a
-view written as a plain function (use `View.make(name, fields, draw)` there). Every component keeps
+view written as a plain function. Every component keeps
 its view as `.view`, so a test or a story can render it with sample props.
 
 Rules out: hook ordering rules, effects that run again, leaked subscriptions and timers, views that
@@ -52,8 +52,7 @@ Rules out: a load failure nobody handles and a missing provider. Both are compil
 TypeScript gives every JSX expression the same type, so a child written as a tag cannot add its
 errors and services to its parent's type. Two things close that hole. A component that can still
 fail cannot be written as a tag at all: recover its error inside it with `View.recover`, or mount it
-from the parent's Effect with `View.child`, `Reactive.mapBy`, `Reactive.when` or `Router.outlet`,
-which keep its type. And the Vite build reads the code, follows components across files to the
+from the parent's enhancers with `View.child` or `Router.outlet`, which keep its type. And the Vite build reads the code, follows components across files to the
 layer given to `App.mount`, and stops with `SPAR_CHILD_NEEDS_A_SERVICE` when a child written as a
 tag needs a service nothing above it provides.
 
@@ -104,10 +103,10 @@ second send, and two tabs sending the same thing.
 
 ## 9. Lists, conditionals and pages are functions over reactive values
 
-`Reactive.mapBy(key, Component, toProps)` keeps one mounted row per key and moves, adds and removes
-rows as the list changes. `Reactive.when(Component, props)` mounts a component while a condition
-holds. `Router.outlet` mounts the page for the current URL. None takes a function that returns JSX,
-and JSX cannot appear inside an expression in other JSX.
+`<For each={list} by={key}>` keeps one mounted row per key and moves, adds and removes rows as the
+list changes. `<Show when={flag}>` shows its children while a condition holds. `Router.outlet`
+mounts the page for the current URL. Markup holds no ternaries or `map` calls: a list is `For` and
+a condition is `Show`.
 
 Rules out: unkeyed lists, rows rebuilt on every change, inline ternaries and maps in markup, render
 props, and a route whose page does not take that route's params.
@@ -143,8 +142,8 @@ Rules out: two styles of the same app in one codebase.
 Nothing that is data can be declared with a TypeScript type alone. Each of these takes a Schema, and
 the plain form does not compile or does not build:
 
-- a view's props (`View.make(name, fields, draw)`; a function that just returns JSX is rejected by
-  the build outside `compose`), and a component's outer props (`withProps(fields)`);
+- a component's props (`withProps(fields)`; a function that just returns JSX is rejected by the
+  build outside `compose`);
 - UI state (`UiState.make(name, schema, initial)`);
 - a store's state, each command's payload and each selector's output;
 - a route's params, whenever its path has any, and the Schema must name every one of them;

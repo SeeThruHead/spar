@@ -154,7 +154,7 @@ compile):
 
 Build errors (the Vite plugin stops the build and names the file, line and rule):
 
-- `views-need-a-schema`: JSX outside `View.make`.
+- `views-need-a-schema`: JSX outside the inline view of a `compose`.
 - `jsx-only-in-views`: JSX inside an expression or a call, such as `.map` or a ternary in a hole.
 - `no-effect-run-in-views`: `Effect.run*` in a view file.
 - `state-only-through-spar`: `Ref.make`, `SubscriptionRef.make`, `SynchronizedRef.make`,
@@ -216,9 +216,9 @@ with async work. The short version:
   `refuses`.
 - To change one row of a long list in a reducer, return `Store.withRow(state.rows, index, row)`:
   the list rewrites that row only.
-- A query's handle is `{ result, refetch }`, `result` being Effect's `AsyncResult`. Read it with
-  `AsyncResult.match(result, { onInitial, onFailure, onSuccess })`, `AsyncResult.value(result)`
-  or `result.waiting`; never keep a loading flag of your own. While the next page or filter loads,
+- A query's handle is `{ result, refetch }`. Show it with `Query.shown(handle, { loading,
+  failed, loaded })`, or `Query.valueOr(handle, fallback)`; `Query.valueOf(handle)` only for a
+  query that cannot fail. Never keep a loading flag of your own. While the next page or filter loads,
   `result` stays the last `Success`, marked `waiting`; for "load more", use `TheQuery.pages`.
 - A query with no input is asked for with no argument, `yield* TheQuery.ask()`. Giving it an
   input, such as one made from another query's value, does not compile (`SPAR_NEEDLESS_WAIT`).
@@ -316,13 +316,11 @@ export const Orders = compose(
   withQuery("orders", OrdersQuery, (props) => props.userId),
 )((props) => (
   <p>
-    {Reactive.map(props.orders.result, (result) =>
-      AsyncResult.match(result, {
-        onInitial: () => "Loading orders",
-        onFailure: () => "The orders could not be loaded",
-        onSuccess: ({ value, waiting }) => `${value.length} orders${waiting ? ", updating" : ""}`,
-      }),
-    )}
+    {Query.shown(props.orders, {
+      loading: "Loading orders",
+      failed: () => "The orders could not be loaded",
+      loaded: (orders) => `${orders.length} orders`,
+    })}
   </p>
 ))
 ```
@@ -442,7 +440,9 @@ export const OrgSegment = compose(
   withProps({ params: Props.Reactive(Org) }),
   withSegment("Organisation", OrgQuery, (now: typeof Org.Type) => now.org),
   withInner(teamRoute, TeamSegment),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 ```
 
 (`apps/sidebar/src/DeepPage.tsx`)
@@ -695,7 +695,7 @@ a Schema for each, and a first enhancer that asks for props any other way does n
 enhancers are ordinary Effect code. They run once when the component mounts, in the component's
 own scope, and everything they started is cancelled when the component unmounts. The view comes
 last, inline, and only draws: it cannot reach a service, and outside `compose` the build rejects a
-view written as a plain function (use `View.make(name, fields, draw)` there). Every component keeps
+view written as a plain function. Every component keeps
 its view as `.view`, so a test or a story can render it with sample props.
 
 Rules out: hook ordering rules, effects that run again, leaked subscriptions and timers, views that
@@ -714,8 +714,7 @@ Rules out: a load failure nobody handles and a missing provider. Both are compil
 TypeScript gives every JSX expression the same type, so a child written as a tag cannot add its
 errors and services to its parent's type. Two things close that hole. A component that can still
 fail cannot be written as a tag at all: recover its error inside it with `View.recover`, or mount it
-from the parent's Effect with `View.child`, `Reactive.mapBy`, `Reactive.when` or `Router.outlet`,
-which keep its type. And the Vite build reads the code, follows components across files to the
+from the parent's enhancers with `View.child` or `Router.outlet`, which keep its type. And the Vite build reads the code, follows components across files to the
 layer given to `App.mount`, and stops with `SPAR_CHILD_NEEDS_A_SERVICE` when a child written as a
 tag needs a service nothing above it provides.
 
@@ -766,10 +765,10 @@ second send, and two tabs sending the same thing.
 
 ### 9. Lists, conditionals and pages are functions over reactive values
 
-`Reactive.mapBy(key, Component, toProps)` keeps one mounted row per key and moves, adds and removes
-rows as the list changes. `Reactive.when(Component, props)` mounts a component while a condition
-holds. `Router.outlet` mounts the page for the current URL. None takes a function that returns JSX,
-and JSX cannot appear inside an expression in other JSX.
+`<For each={list} by={key}>` keeps one mounted row per key and moves, adds and removes rows as the
+list changes. `<Show when={flag}>` shows its children while a condition holds. `Router.outlet`
+mounts the page for the current URL. Markup holds no ternaries or `map` calls: a list is `For` and
+a condition is `Show`.
 
 Rules out: unkeyed lists, rows rebuilt on every change, inline ternaries and maps in markup, render
 props, and a route whose page does not take that route's params.
@@ -805,8 +804,8 @@ Rules out: two styles of the same app in one codebase.
 Nothing that is data can be declared with a TypeScript type alone. Each of these takes a Schema, and
 the plain form does not compile or does not build:
 
-- a view's props (`View.make(name, fields, draw)`; a function that just returns JSX is rejected by
-  the build outside `compose`), and a component's outer props (`withProps(fields)`);
+- a component's props (`withProps(fields)`; a function that just returns JSX is rejected by the
+  build outside `compose`);
 - UI state (`UiState.make(name, schema, initial)`);
 - a store's state, each command's payload and each selector's output;
 - a route's params, whenever its path has any, and the Schema must name every one of them;
@@ -933,38 +932,7 @@ needs is not part of its parent's type, because TypeScript gives every JSX expre
 the build checks it instead: a child that needs a service no layer given to `App.mount` provides
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`.
 The build names each component after the constant it is
-given to. A named view can stand at the end instead of an inline one:
-`compose(withHover)(CardView)`.
-
-```tsx
-export const withHover = compose(
-  withUiState("hovered", Schema.Boolean, false),
-  withHandlers((props) => ({
-    onEnter: UiState.set(props.hovered, true),
-    onLeave: UiState.set(props.hovered, false),
-  })),
-)
-```
-
-(`packages/spar/test/composed.tsx`)
-
-```tsx
-export const Card = compose(
-  withProps({ title: Schema.String }),
-  withHover,
-)((props) => (
-  <article
-    aria-label={props.title}
-    class={{ card: true, raised: props.hovered }}
-    onPointerenter={props.onEnter}
-    onPointerleave={props.onLeave}
-  >
-    {props.title}
-  </article>
-))
-```
-
-(`packages/spar/test/composed.tsx`)
+given to.
 
 #### A component that draws itself
 
@@ -1016,13 +984,10 @@ export type Folder = { readonly name: string; readonly folders: ReadonlyArray<Fo
 
 ### View
 
-What a component made with `compose` can be wrapped in. A view made with `View.make` can also be
-the last thing given to `compose`, in place of an inline view; the component then keeps that view
-as `.view` and the inspector shows its name.
+What a component made with `compose` can be wrapped in.
 
 | Function                               | What it does                                                                                                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `View.make(name, fields, draw)`        | Makes a view: `fields` gives a Schema for each prop, `draw` turns the props into JSX.                                                                                                              |
 | `View.child(component, props)`         | Mounts a child from an enhancer and gives back its element, for a child that can still fail.                                                                                                       |
 | `View.recover(ErrorSchema, ErrorView)` | Handles one tagged error with a view and removes it from the type.                                                                                                                                 |
 | `View.pending(PlaceholderView)`        | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                             |
@@ -1110,24 +1075,10 @@ the current value.
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `Reactive.map(reactive, f)`                                                                   | A derived value.                                                      |
 | `Reactive.zip(a, b)`                                                                          | Both values as a pair (an Effect, scoped to the component).           |
-| `Reactive.mapBy(key, Component, toProps)`                                                     | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
-| `Reactive.when(Component, props)`                                                             | Mounts a component while a boolean is true.                           |
+| `Reactive.mapBy(key, Component, toProps)`                                                     | From an enhancer, one mounted component per key. In a view, `<For>`.  |
+| `Reactive.when(Component, props)`                                                             | From an enhancer, a component while a boolean is true. In a view, `<Show>`. |
 | `Reactive.fromStream(initial, stream)`                                                        | Any stream as a reactive value, owned by the scope.                   |
 | `Reactive.fromSubscriptionRef(ref)`, `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
-
-```ts
-const agentRows = (props: Schema.Struct<typeof sectionFields>["Type"]) =>
-  pipe(
-    Reactive.map(props.section, (section) => section.rows),
-    Reactive.mapBy(
-      (agent: Agent) => agent.id,
-      AgentRow,
-      (agent, id) => ({ agent, id, editing: props.editing, dragging: props.dragging }),
-    ),
-  )
-```
-
-(`apps/sidebar/src/Sidebar.ts`)
 
 ### UiState
 
@@ -1336,30 +1287,16 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 
 ### Form
 
-```ts
-const ProjectForm = compose(
-  withProps(formFields),
-  Effect.fnUntraced(function* ({ onClose }: FormProps) {
-    const store = yield* BoardStore
-    const form = yield* Form.make(Named, { name: "" })
-
-    return {
-      id: "project-name",
-      label: "Project name",
-      hint: "Agents can be moved into it afterwards",
-      action: "Add project",
-      field: form.field("name"),
-      busy: form.submitting,
-      onSubmit: form.submitThen(
-        ({ name }) => store.commands.spaceAdded({ name: name.trim() }),
-        onClose,
-      ),
-    }
-  }),
-)(NameFormView)
+```tsx
+const withDraft = (props: { readonly onAdd: (text: string) => Effect.Effect<void> }) =>
+  Effect.map(Form.make(Draft, { text: "" }), (form) => ({
+    field: form.field("text"),
+    busy: form.submitting,
+    onSubmit: form.submitThen(({ text }) => props.onAdd(text.trim()), form.reset),
+  }))
 ```
 
-(`apps/sidebar/src/Sidebar.ts`)
+(`apps/sidebar/src/Notes.tsx`)
 
 A form's values, which fields have been left, whether a submit was tried and what the server
 rejected are the component's UI state, under a name such as `form (name)`. So typing, leaving a
@@ -1378,7 +1315,7 @@ shows once the field has been left or a submit was tried. Fail the submit Effect
 `form.submitThen(onValid, onDone)` also runs an action (closing a dialog, clearing the form) once
 the submit has worked, and not when the input was invalid or the server refused it.
 
-(`apps/sidebar/src/Sidebar.ts`, `packages/spar/test/form.test.ts`)
+(`apps/sidebar/src/Notes.tsx`, `packages/spar/test/form.test.ts`)
 
 ### Router
 
@@ -1957,13 +1894,11 @@ export const Orders = compose(
   withQuery("orders", OrdersQuery, (props) => props.userId),
 )((props) => (
   <p>
-    {Reactive.map(props.orders.result, (result) =>
-      AsyncResult.match(result, {
-        onInitial: () => "Loading orders",
-        onFailure: () => "The orders could not be loaded",
-        onSuccess: ({ value, waiting }) => `${value.length} orders${waiting ? ", updating" : ""}`,
-      }),
-    )}
+    {Query.shown(props.orders, {
+      loading: "Loading orders",
+      failed: () => "The orders could not be loaded",
+      loaded: (orders) => `${orders.length} orders`,
+    })}
   </p>
 ))
 ```
@@ -2002,7 +1937,10 @@ What makes that enough:
 const askedTogether = Effect.gen(function* () {
   const users = yield* Users.ask()
   const stock = yield* Stock.ask()
-  const firstUser = Reactive.map(valueOf(users), (loaded) => Option.fromNullishOr(loaded?.[0]?.id))
+  const firstUser = Reactive.map(
+    Query.valueOr(users, () => []),
+    (loaded) => Option.fromNullishOr(loaded?.[0]?.id),
+  )
   const orders = yield* Orders.ask(firstUser)
 
   return { users, stock, orders }
@@ -2864,7 +2802,7 @@ Each of these is an entry in the log and a span in the trace.
 | React Query                                | Spar                                                                                                                                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useQuery` in a component                  | `yield* TheQuery.ask(input)` in the component's Effect                                                                                                                                                      |
-| `status`, `data`, `error`                  | The handle's `result`, an `AsyncResult` from `effect/reactivity`: read it with `AsyncResult.match`, `AsyncResult.value` or `result.waiting`                                                                 |
+| `status`, `data`, `error`                  | `Query.shown(handle, { loading, failed, loaded })` for every state, `Query.valueOr(handle, fallback)` for the value                                                                                       |
 | Query keys                                 | The input, with a Schema. The cache is keyed by its encoded value                                                                                                                                           |
 | `staleTime`                                | `staleAfter`                                                                                                                                                                                                |
 | `refetch()`                                | The handle's `refetch`                                                                                                                                                                                      |
@@ -5691,7 +5629,10 @@ const connection = (type: string) => Effect.sync(() => window.dispatchEvent(new 
 const askedTogether = Effect.gen(function* () {
   const users = yield* Users.ask()
   const stock = yield* Stock.ask()
-  const firstUser = Reactive.map(valueOf(users), (loaded) => Option.fromNullishOr(loaded?.[0]?.id))
+  const firstUser = Reactive.map(
+    Query.valueOr(users, () => []),
+    (loaded) => Option.fromNullishOr(loaded?.[0]?.id),
+  )
   const orders = yield* Orders.ask(firstUser)
 
   return { users, stock, orders }
@@ -6678,7 +6619,7 @@ export const deepExample = {
 Its components: each segment composed from small enhancers of its own, children written as JSX.
 
 ```tsx
-import { Effect, Option } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Props, Reactive, Router, compose, withProps, withQuery } from "spar"
 import type { Query, View } from "spar"
@@ -6699,7 +6640,7 @@ import {
   reportsRoute,
   teamRoute,
 } from "./Deep.ts"
-import { DeepMissingView, SegmentView } from "./DeepView.tsx"
+import { DeepMissingView } from "./DeepView.tsx"
 
 type Answer = AsyncResult.AsyncResult<Found, ServerUnreachable>
 
@@ -6764,29 +6705,54 @@ const ReportPage = compose(
   </section>
 ))
 
+const Segment = compose(
+  withProps({
+    kind: Schema.String,
+    label: Props.Reactive(Schema.String),
+    status: Props.Reactive(Schema.String),
+    inner: Props.Element,
+  }),
+)((props) => (
+  <section class="segment" aria-label={props.kind}>
+    <p>
+      <strong>{props.kind}</strong> <output aria-label={`${props.kind} name`}>{props.label}</output>{" "}
+      <output aria-label={`${props.kind} status`}>{props.status}</output>
+    </p>
+    {props.inner}
+  </section>
+))
+
 const Reports = compose(
   withProps({ params: Props.Reactive(Member) }),
   withSegment("Reports", ReportsQuery, (now: typeof Member.Type) => now.member),
   withInner(reportRoute, ReportPage),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 const MemberSegment = compose(
   withProps({ params: Props.Reactive(Member) }),
   withSegment("Member", MemberQuery, (now: typeof Member.Type) => now.member),
   withInner(reportsRoute, Reports),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 const TeamSegment = compose(
   withProps({ params: Props.Reactive(Team) }),
   withSegment("Team", TeamQuery, (now: typeof Team.Type) => now.team),
   withInner(memberRoute, MemberSegment),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 export const OrgSegment = compose(
   withProps({ params: Props.Reactive(Org) }),
   withSegment("Organisation", OrgQuery, (now: typeof Org.Type) => now.org),
   withInner(teamRoute, TeamSegment),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 ```
 
 ## apps/sidebar/src/AgentPage.tsx

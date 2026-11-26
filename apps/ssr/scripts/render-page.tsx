@@ -1,5 +1,5 @@
-import { Effect, Layer, Schema, pipe } from "effect"
-import { Props, Reactive, Renderer, Server, Store, View, compose } from "spar"
+import { Layer, Schema } from "effect"
+import { For, Reactive, Renderer, Server, Store, compose, withStore } from "spar"
 
 const Row = Schema.Struct({ id: Schema.Int, label: Schema.String })
 
@@ -16,32 +16,16 @@ class Table extends Store.Tag<Table>()("render-time/Table", {
   selectors: { rows: Store.selector(Schema.Array(Row), (state: Rows) => state.rows) },
 }) {}
 
-const RowView = View.make("RowView", { row: Props.Reactive(Row) }, ({ row }) => (
-  <li class="row">{Reactive.map(row, (now) => now.label)}</li>
-))
-
-const PageView = View.make("PageView", { rows: Props.Element }, ({ rows }) => (
+const Page = compose(withStore(Table, (table) => ({ rows: table.select.rows })))((props) => (
   <main>
     <h1>Rows</h1>
-    <ul>{rows}</ul>
+    <ul>
+      <For each={props.rows} by={(row) => String(row.id)}>
+        {(row) => <li class="row">{Reactive.map(row, (now) => now.label)}</li>}
+      </For>
+    </ul>
   </main>
 ))
-
-const Page = compose(
-  Effect.fnUntraced(function* () {
-    const table = yield* Table
-    const rows = yield* pipe(
-      table.select.rows,
-      Reactive.mapBy(
-        (row: typeof Row.Type) => String(row.id),
-        RowView,
-        (row) => ({ row }),
-      ),
-    )
-
-    return { rows }
-  }),
-)(PageView)
 
 export const rendered = Server.renderToString(Page, {
   layer: Layer.merge(Table.layer, Renderer.html),

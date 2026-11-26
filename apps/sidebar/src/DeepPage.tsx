@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Props, Reactive, Router, compose, withProps, withQuery } from "spar"
 import type { Query, View } from "spar"
@@ -19,7 +19,7 @@ import {
   reportsRoute,
   teamRoute,
 } from "./Deep.ts"
-import { DeepMissingView, SegmentView } from "./DeepView.tsx"
+import { DeepMissingView } from "./DeepView.tsx"
 
 type Answer = AsyncResult.AsyncResult<Found, ServerUnreachable>
 
@@ -84,26 +84,51 @@ const ReportPage = compose(
   </section>
 ))
 
+const Segment = compose(
+  withProps({
+    kind: Schema.String,
+    label: Props.Reactive(Schema.String),
+    status: Props.Reactive(Schema.String),
+    inner: Props.Element,
+  }),
+)((props) => (
+  <section class="segment" aria-label={props.kind}>
+    <p>
+      <strong>{props.kind}</strong> <output aria-label={`${props.kind} name`}>{props.label}</output>{" "}
+      <output aria-label={`${props.kind} status`}>{props.status}</output>
+    </p>
+    {props.inner}
+  </section>
+))
+
 const Reports = compose(
   withProps({ params: Props.Reactive(Member) }),
   withSegment("Reports", ReportsQuery, (now: typeof Member.Type) => now.member),
   withInner(reportRoute, ReportPage),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 const MemberSegment = compose(
   withProps({ params: Props.Reactive(Member) }),
   withSegment("Member", MemberQuery, (now: typeof Member.Type) => now.member),
   withInner(reportsRoute, Reports),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 const TeamSegment = compose(
   withProps({ params: Props.Reactive(Team) }),
   withSegment("Team", TeamQuery, (now: typeof Team.Type) => now.team),
   withInner(memberRoute, MemberSegment),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))
 
 export const OrgSegment = compose(
   withProps({ params: Props.Reactive(Org) }),
   withSegment("Organisation", OrgQuery, (now: typeof Org.Type) => now.org),
   withInner(teamRoute, TeamSegment),
-)(SegmentView)
+)((props) => (
+  <Segment kind={props.kind} label={props.label} status={props.status} inner={props.inner} />
+))

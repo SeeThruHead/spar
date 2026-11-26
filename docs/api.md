@@ -30,12 +30,7 @@ needs is not part of its parent's type, because TypeScript gives every JSX expre
 the build checks it instead: a child that needs a service no layer given to `App.mount` provides
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`.
 The build names each component after the constant it is
-given to. A named view can stand at the end instead of an inline one:
-`compose(withHover)(CardView)`.
-
-<<< packages/spar/test/composed.tsx#withHover
-
-<<< packages/spar/test/composed.tsx#Card
+given to.
 
 ### A component that draws itself
 
@@ -52,13 +47,10 @@ The Schema of a tree refers to itself too: `Schema.suspend` and a written-out ty
 
 ## View
 
-What a component made with `compose` can be wrapped in. A view made with `View.make` can also be
-the last thing given to `compose`, in place of an inline view; the component then keeps that view
-as `.view` and the inspector shows its name.
+What a component made with `compose` can be wrapped in.
 
 | Function                               | What it does                                                                                                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `View.make(name, fields, draw)`        | Makes a view: `fields` gives a Schema for each prop, `draw` turns the props into JSX.                                                                                                              |
 | `View.child(component, props)`         | Mounts a child from an enhancer and gives back its element, for a child that can still fail.                                                                                                       |
 | `View.recover(ErrorSchema, ErrorView)` | Handles one tagged error with a view and removes it from the type.                                                                                                                                 |
 | `View.pending(PlaceholderView)`        | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                             |
@@ -107,12 +99,10 @@ the current value.
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `Reactive.map(reactive, f)`                                                                   | A derived value.                                                      |
 | `Reactive.zip(a, b)`                                                                          | Both values as a pair (an Effect, scoped to the component).           |
-| `Reactive.mapBy(key, Component, toProps)`                                                     | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
-| `Reactive.when(Component, props)`                                                             | Mounts a component while a boolean is true.                           |
+| `Reactive.mapBy(key, Component, toProps)`                                                     | From an enhancer, one mounted component per key. In a view, `<For>`.  |
+| `Reactive.when(Component, props)`                                                             | From an enhancer, a component while a boolean is true. In a view, `<Show>`. |
 | `Reactive.fromStream(initial, stream)`                                                        | Any stream as a reactive value, owned by the scope.                   |
 | `Reactive.fromSubscriptionRef(ref)`, `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
-
-<<< apps/sidebar/src/Sidebar.ts#agentRows
 
 ## UiState
 
@@ -223,7 +213,7 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 
 ## Form
 
-<<< apps/sidebar/src/Sidebar.ts#ProjectForm
+<<< apps/sidebar/src/Notes.tsx#withDraft
 
 A form's values, which fields have been left, whether a submit was tried and what the server
 rejected are the component's UI state, under a name such as `form (name)`. So typing, leaving a
@@ -242,7 +232,7 @@ shows once the field has been left or a submit was tried. Fail the submit Effect
 `form.submitThen(onValid, onDone)` also runs an action (closing a dialog, clearing the form) once
 the submit has worked, and not when the input was invalid or the server refused it.
 
-(`apps/sidebar/src/Sidebar.ts`, `packages/spar/test/form.test.ts`)
+(`apps/sidebar/src/Notes.tsx`, `packages/spar/test/form.test.ts`)
 
 ## Router
 

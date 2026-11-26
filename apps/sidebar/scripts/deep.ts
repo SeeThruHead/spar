@@ -139,7 +139,7 @@ const steps = async (): Promise<ReadonlyArray<string>> => {
     ...(Number.parseFloat(waited ?? "0") > 20
       ? []
       : [`the waterfall did not draw how long the author waited on the report: ${waited}`]),
-    ...(data.some((line) => line.includes("SegmentView"))
+    ...(data.some((line) => line.includes("Segment"))
       ? ["the data lens still showed components"]
       : []),
   ]

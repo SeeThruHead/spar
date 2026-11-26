@@ -14,9 +14,9 @@ import {
 } from "spar"
 import type { Heading, Hit, Page } from "./api.ts"
 import { Ask } from "./Ask.ts"
-import { Loads } from "./Loads.ts"
+import { Loads } from "./Loads.tsx"
 import { entries as pages, groups } from "./nav.ts"
-import { StoreDemo } from "./StoreDemo.ts"
+import { StoreDemo } from "./StoreDemo.tsx"
 import { DocParams, PageQuery, SearchQuery, docRoute, home } from "./Shelves.ts"
 import {
   DocView,

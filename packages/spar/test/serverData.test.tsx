@@ -1,6 +1,5 @@
 import { describe, it } from "@effect/vitest"
 import { Context, Effect, Layer, Option, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import {
   For,
   Props,
@@ -70,13 +69,11 @@ export const Orders = compose(
   withQuery("orders", OrdersQuery, (props) => props.userId),
 )((props) => (
   <p>
-    {Reactive.map(props.orders.result, (result) =>
-      AsyncResult.match(result, {
-        onInitial: () => "Loading orders",
-        onFailure: () => "The orders could not be loaded",
-        onSuccess: ({ value, waiting }) => `${value.length} orders${waiting ? ", updating" : ""}`,
-      }),
-    )}
+    {Query.shown(props.orders, {
+      loading: "Loading orders",
+      failed: () => "The orders could not be loaded",
+      loaded: (orders) => `${orders.length} orders`,
+    })}
   </p>
 ))
 
