@@ -367,13 +367,58 @@ export const withProps = <const F extends Fields>(
 ): Enhancer<Schema.Struct<F>["Type"], unknown> & { readonly fields: F } =>
   Object.assign(() => Effect.succeed({}), { fields })
 
-export const withStore =
-  <Id, Service, Add>(
-    store: Context.Key<Id, Service>,
-    read: (store: Service) => Add,
-  ): Enhancer<unknown, Add, never, Id> =>
-  () =>
-    Effect.map(Effect.service(store), read)
+type StoreParts = {
+  readonly select: object
+  readonly commands: object
+  readonly tasks: object
+}
+
+type Named<T> = { readonly [K in keyof T as string extends K ? never : K]: T[K] }
+
+type Clashing<Service extends StoreParts> = keyof Named<Service["select"]> &
+  (keyof Named<Service["commands"]> | keyof Named<Service["tasks"]>)
+
+export type SPAR_STORE_NAME_CLASH<Names> = {
+  readonly "a selector and an action of this store share these names; pass withStore a mapping that renames one": Names
+}
+
+export type Unclashed<Service extends StoreParts> = [Clashing<Service>] extends [never]
+  ? unknown
+  : SPAR_STORE_NAME_CLASH<Clashing<Service>>
+
+export type Everything<Service extends StoreParts> = Named<Service["select"]> &
+  Named<Service["commands"]> &
+  Named<Service["tasks"]>
+
+const everything = <Service extends StoreParts>(
+  service: Service,
+): Service["select"] & Service["commands"] & Service["tasks"] => ({
+  ...service.select,
+  ...service.commands,
+  ...service.tasks,
+})
+
+export function withStore<Id, Service extends StoreParts>(
+  store: Context.Key<Id, Service> & Unclashed<Service>,
+): Enhancer<unknown, Everything<Service>, never, Id>
+export function withStore<Id, Service, Add>(
+  store: Context.Key<Id, Service>,
+  read: (store: Service) => Add,
+): Enhancer<unknown, Add, never, Id>
+export function withStore<Id, Service extends StoreParts, Add>(
+  store: Context.Key<Id, Service>,
+  read?: (store: Service) => Add,
+): Enhancer<
+  unknown,
+  Add | (Service["select"] & Service["commands"] & Service["tasks"]),
+  never,
+  Id
+> {
+  return () =>
+    Effect.map(Effect.service(store), (service) =>
+      read === undefined ? everything(service) : read(service),
+    )
+}
 
 export const withUiState =
   <const Name extends string, A, Encoded>(

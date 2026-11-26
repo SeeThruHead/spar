@@ -78,6 +78,12 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "SPAR_UNHANDLED_FAILURE",
   },
   {
+    file: "store-selector-named-like-an-action.tsx",
+    rule: "Taking a whole store with withStore(Store) when a selector and an action share a name",
+    by: "types",
+    expect: "SPAR_STORE_NAME_CLASH",
+  },
+  {
     file: "reducer-without-a-state-type.ts",
     rule: "Writing a store action's reducer without a type on its state parameter",
     by: "types",

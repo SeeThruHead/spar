@@ -30,6 +30,14 @@ enhancers, with nothing declared twice.
 
 <<< apps/demo/src/counter/Counter.tsx
 
+`withStore(CounterStore)` hands the view the whole store, named as the store names it: each
+selector is a prop of the same name (`props.count`, `props.doubled`), and each action and task is
+a prop of the same name that is called as on the store (`props.incremented({ by: 1 })`,
+`props.reset()`), giving the command to run on the click. The names and types are inferred. A
+store whose selector shares a name with one of its actions does not compile here
+(`SPAR_STORE_NAME_CLASH`); give `withStore` a mapping, `withStore(CounterStore, (store) => ({ ... }))`,
+to rename, pick or combine instead.
+
 The enhancers and the view run once, when the component mounts. A reactive value in the markup
 updates the one text node or attribute it sits in; nothing runs again. The component is named
 `Counter` in the devtools and the trace, taken from its constant by the build.

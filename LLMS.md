@@ -97,7 +97,7 @@ in an enhancer and pass `props.shown` instead.
 | Make a component                          | `compose(...enhancers)((props) => <jsx />)` in a `.tsx` file                                                                                  | A plain function returning JSX                                                                                 |
 | Take props from the parent                | `withProps({ name: Schema })` as the first enhancer                                                                                           | Untyped props                                                                                                  |
 | Make props with an Effect                 | `withEffectProps(Effect.fnUntraced(function* (props) { ... return { ... } }))`                                                                | `(props) => Effect.gen(...)` written inline among enhancers: every enhancer after it sees `props` as `unknown` |
-| Read a store                              | `withStore(Store, (store) => ({ count: store.select.count, onAdd: store.commands.added() }))`                                                 | Reading a store inside the view                                                                                |
+| Read a store                              | `withStore(Store)`, then `props.count` and `onClick={props.added({ by: 1 })}`; a mapping `withStore(Store, (store) => ({ ... }))` only to rename or combine | Reading a store inside the view                                                                                |
 | Hold state only the screen cares about    | `withUiState(name, Schema, initial)`                                                                                                          | `Ref`, `SubscriptionRef`, `let`, a module variable                                                             |
 | Add a behaviour of your own               | A named function with a typed parameter, `(props: { readonly id: string }) => Effect.succeed({ ... })`, or `compose(a, b)` with no view       | Copying the same enhancers into every component; an untyped inline function among enhancers                    |
 | Use a child component                     | Write it in JSX in the view: `<Dropdown label="Sort" onPick={pick} />`                                                                        | Passing elements down as props                                                                                 |
@@ -916,7 +916,8 @@ props are inferred from them. Enhancers and the view run once, on mount.
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `compose(...enhancers)(view)`                             | A component. Called without the view, a group of enhancers that is itself an enhancer.                                                                                                                           |
 | `withProps({ name: Schema })`                             | The props its parent passes in JSX, each with a Schema. A wrong prop in the parent's JSX is a compile error.                                                                                                     |
-| `withStore(Store, (store) => props)`                      | Values and commands read from a store, or from any service with the same shape.                                                                                                                                  |
+| `withStore(Store)`                                        | Every selector as a prop of the same name, and every action and task as a prop of the same name called as on the store (`props.added({ by: 1 })`, `props.reset()`). A selector sharing an action's name is a compile error (SPAR_STORE_NAME_CLASH). |
+| `withStore(Store, (store) => props)`                      | Values and commands read from a store, or from any service with the same shape: for renaming, picking or combining.                                                                                              |
 | `withUiState(name, Schema, initial)`                      | One piece of UI state, under `name`, kept in the UI tree and rewound with everything else.                                                                                                                       |
 | `withQuery(name, Query, (props) => input)`                | A query's handle under `name`, asked with an input made from the props.                                                                                                                                          |
 | `withHandlers((props) => handlers)`                       | Plain values or actions made from the props.                                                                                                                                                                     |
@@ -3048,27 +3049,28 @@ enhancers, with nothing declared twice.
 import { compose, withStore } from "spar"
 import { CounterStore } from "./CounterStore.ts"
 
-export const Counter = compose(
-  withStore(CounterStore, (store) => ({
-    count: store.select.count,
-    doubled: store.select.doubled,
-    onIncrement: store.commands.incremented({ by: 1 }),
-    onReset: store.commands.reset(),
-  })),
-)((props) => (
+export const Counter = compose(withStore(CounterStore))((props) => (
   <section aria-label="Counter">
     <h2>Counter</h2>
     <p>
       Count <output aria-label="Count">{props.count}</output>, doubled{" "}
       <output aria-label="Doubled">{props.doubled}</output>
     </p>
-    <button onClick={props.onIncrement}>Add one</button>
-    <button onClick={props.onReset}>Reset</button>
+    <button onClick={props.incremented({ by: 1 })}>Add one</button>
+    <button onClick={props.reset()}>Reset</button>
   </section>
 ))
 ```
 
 (`apps/demo/src/counter/Counter.tsx`)
+
+`withStore(CounterStore)` hands the view the whole store, named as the store names it: each
+selector is a prop of the same name (`props.count`, `props.doubled`), and each action and task is
+a prop of the same name that is called as on the store (`props.incremented({ by: 1 })`,
+`props.reset()`), giving the command to run on the click. The names and types are inferred. A
+store whose selector shares a name with one of its actions does not compile here
+(`SPAR_STORE_NAME_CLASH`); give `withStore` a mapping, `withStore(CounterStore, (store) => ({ ... }))`,
+to rename, pick or combine instead.
 
 The enhancers and the view run once, when the component mounts. A reactive value in the markup
 updates the one text node or attribute it sits in; nothing runs again. The component is named
@@ -4420,6 +4422,14 @@ Reported by: The TypeScript compiler, in the text of a type error.
 Query.valueOf was given a query that can fail. It reads only the value, so a failure would show as nothing at all, as if still loading. It does not compile: the handle is not assignable to SPAR_UNHANDLED_FAILURE (TS2345).
 
 Fix: Say what the view shows when it fails: Query.shown(handle, { loading, failed, loaded }) for every state, or Query.valueOr(handle, (error) => fallback) for a value to use in its place. Query.valueOf is for queries whose failure is Schema.Never.
+
+Reported by: The TypeScript compiler, in the text of a type error.
+
+#### SPAR_STORE_NAME_CLASH
+
+withStore(Store) with no mapping gives the view every selector and every action as props of the same names, and this store has a selector and an action (or task) with the same name, so one would hide the other. It does not compile: the store is not assignable to SPAR_STORE_NAME_CLASH, which lists the names (TS2379).
+
+Fix: Rename the selector or the action in the store, or pass withStore a mapping that names the props yourself: withStore(Store, (store) => ({ total: store.select.added, onAdd: store.commands.added })).
 
 Reported by: The TypeScript compiler, in the text of a type error.
 

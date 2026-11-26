@@ -61,6 +61,11 @@ const elsewhere = {
     what: "Query.valueOf was given a query that can fail. It reads only the value, so a failure would show as nothing at all, as if still loading. It does not compile: the handle is not assignable to SPAR_UNHANDLED_FAILURE (TS2345).",
     fix: "Say what the view shows when it fails: Query.shown(handle, { loading, failed, loaded }) for every state, or Query.valueOr(handle, (error) => fallback) for a value to use in its place. Query.valueOf is for queries whose failure is Schema.Never.",
   },
+  SPAR_STORE_NAME_CLASH: {
+    kind: "types",
+    what: "withStore(Store) with no mapping gives the view every selector and every action as props of the same names, and this store has a selector and an action (or task) with the same name, so one would hide the other. It does not compile: the store is not assignable to SPAR_STORE_NAME_CLASH, which lists the names (TS2379).",
+    fix: "Rename the selector or the action in the store, or pass withStore a mapping that names the props yourself: withStore(Store, (store) => ({ total: store.select.added, onAdd: store.commands.added })).",
+  },
   SPAR_REDUCER_STATE_UNTYPED: {
     kind: "types",
     what: "A store action's reducer has no type on its state parameter, so the store's state is unknown. The compiler then also says a command comes from an index signature (TS4111) or is possibly undefined (TS2722).",
