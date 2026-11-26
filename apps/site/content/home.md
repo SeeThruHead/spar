@@ -6,6 +6,11 @@ the component's type, all the way up the tree.
 
 <<< apps/demo/src/counter/Counter.tsx#Counter
 
+`withStore` is only a shorthand. An enhancer is a function that returns an Effect, so the same
+counter can read its store with a plain generator: yield the service, hand back the props.
+
+<<< apps/demo/src/counter/Counter.tsx#CounterByHand
+
 **What it removes.** A missing provider and an unhandled failure. `App.mount` only accepts a
 component with no errors left and a layer that provides everything the tree needs, so both are
 compile errors and neither can reach a user.

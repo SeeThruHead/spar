@@ -120,12 +120,11 @@ export const HomeView = View.make(
     after: Props.Reactive(Markup.Markup),
     loads: Props.Element,
     store: Props.Element,
-    ask: Props.Element,
     start: Router.Link,
     principles: Router.Link,
     onLink: Props.Handler("click"),
   },
-  ({ before, between, after, loads, store, ask, start, principles, onLink }) => (
+  ({ before, between, after, loads, store, start, principles, onLink }) => (
     <main class="home">
       <header class="lead">
         <h1>Spar</h1>
@@ -168,7 +167,6 @@ export const HomeView = View.make(
         />
         <figcaption>Spar in under two minutes (1:48, with sound).</figcaption>
       </figure>
-      {ask}
       <article class="prose" markup={before} onClick={onLink} />
       {loads}
       <article class="prose" markup={between} onClick={onLink} />

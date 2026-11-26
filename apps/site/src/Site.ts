@@ -13,7 +13,6 @@ import {
   withStore,
 } from "spar"
 import type { Heading, Hit, Page } from "./api.ts"
-import { Ask } from "./Ask.ts"
 import { Loads } from "./Loads.tsx"
 import { entries as pages, groups } from "./nav.ts"
 import { StoreDemo } from "./StoreDemo.tsx"
@@ -147,7 +146,6 @@ const Home = compose(
       after: Reactive.map(page.result, (result) => partOf(shownIn(result), 2)),
       loads: yield* View.child(Loads, {}),
       store: yield* View.child(StoreDemo, {}),
-      ask: yield* View.child(Ask, {}),
       start: router.link(docRoute, { slug: "getting-started" }),
       principles: router.link(docRoute, { slug: "principles" }),
       onLink: router.followLinks,

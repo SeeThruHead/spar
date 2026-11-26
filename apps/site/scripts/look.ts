@@ -82,7 +82,7 @@ const diagramText = (page: Page): Promise<number> =>
   })
 
 const diagrams = async (page: Page, origin: string, size: Size): Promise<ReadonlyArray<string>> => {
-  await page.goto(`${origin}/docs/principles`)
+  await page.goto(`${origin}/docs/api`)
   await ready(page)
 
   const figure = page.locator("figure.diagram").first()
@@ -92,7 +92,7 @@ const diagrams = async (page: Page, origin: string, size: Size): Promise<Readonl
 
   const text = await diagramText(page)
 
-  return text >= 13 ? [] : [`${size.name}: the principles diagram's text is ${text.toFixed(1)}px`]
+  return text >= 13 ? [] : [`${size.name}: the server diagram's text is ${text.toFixed(1)}px`]
 }
 
 const looked = async (page: Page, origin: string, size: Size): Promise<ReadonlyArray<string>> => {
