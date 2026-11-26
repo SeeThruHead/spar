@@ -20,6 +20,12 @@ describe("the JSX build check", () => {
     expect(reports[1]).toMatch(/^\[SPAR_JSX_OUTSIDE_VIEW\] \S.*\n {2}at src\/Views\.tsx:2:\d+\n/)
   })
 
+  it("takes the body of Component.make as a view", () => {
+    const source = `export const Count = Component.make({}, function* Count() {\n  const store = yield* CounterStore\n  return <output>{store.select.count}</output>\n})`
+
+    expect(rules(source)).toEqual([])
+  })
+
   it("only looks at view files, whatever a bundler adds after the name", () => {
     expect(isViewFile("src/RowView.tsx")).toBe(true)
     expect(isViewFile("src/RowView.tsx?v=3")).toBe(true)

@@ -42,6 +42,16 @@ const isViewMake = Schema.is(
   }),
 )
 
+const isComponentMake = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Component") }),
+      property: Schema.Struct({ name: Schema.Literal("make") }),
+    }),
+  }),
+)
+
 const isComposedView = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
@@ -81,6 +91,7 @@ const jsxRule: Readonly<Record<Where, ReadonlyArray<Violation["rule"]>>> = {
 
 const inside = (node: unknown, type: string, key: string, where: Where): Where => {
   if (isViewMake(node)) return key === "arguments" ? "view" : where
+  if (isComponentMake(node)) return key === "arguments" ? "view" : where
   if (isComposedView(node)) return key === "arguments" ? "view" : where
   if (isFor(node) && key === "children") return "listed"
   if (type === "JSXExpressionContainer") return where === "listed" ? "view" : "hole"

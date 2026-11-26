@@ -15,6 +15,7 @@ export {
 } from "./Compose.ts"
 export type { Enhancer } from "./Compose.ts"
 export * as Backend from "./Backend.ts"
+export * as Component from "./Component.ts"
 export * as Events from "./Events.ts"
 export * as Form from "./Form.ts"
 export * as Handle from "./Handle.ts"
