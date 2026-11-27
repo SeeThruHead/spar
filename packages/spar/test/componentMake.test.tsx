@@ -187,6 +187,10 @@ describe("a component made from one Effect", () => {
     }).pipe(Effect.scoped, Effect.provide(layer)),
   )
 
+  it("leaves a view with nothing to build as it is when told which services it uses", () => {
+    expect(Component.uses(["Clock"], Skeleton)).toBe(Skeleton)
+  })
+
   it("keeps its view a plain function of its props, callable without the effect", () => {
     expect(Slow.view({ id: "x", text: "Loaded x" })).toMatchObject({
       tag: "p",

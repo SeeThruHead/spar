@@ -8,7 +8,8 @@ import * as Diagnostics from "./internal/said.ts"
 import { component, inViewScope, noticed } from "./internal/viewParts.ts"
 import { ViewScope, pathOf } from "./internal/viewScope.ts"
 import type { Fields } from "./Props.ts"
-import type { Component, Declared, View } from "./View.ts"
+import type { Component, Declared, Mountable, View } from "./View.ts"
+import { isComponent } from "./internal/component.ts"
 
 type Given<F extends Fields> = Schema.Struct<F>["Type"]
 
@@ -95,11 +96,21 @@ const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Uses", {
   defaultValue: () => [],
 })
 
-export const uses = <Props, E, R, ViewProps>(
+export function uses<Props, E, R, ViewProps>(
   services: ReadonlyArray<string>,
   self: Component<Props, E, R, ViewProps>,
-): Component<Props, E, R, ViewProps> =>
-  component(self.view, (props: Props) => Effect.provideService(self.mount(props), Uses, services))
+): Component<Props, E, R, ViewProps>
+export function uses<F extends Fields>(services: ReadonlyArray<string>, self: Pure<F>): Pure<F>
+export function uses<Props, E, R, ViewProps>(
+  services: ReadonlyArray<string>,
+  self: Mountable<Props, E, R, ViewProps>,
+): Mountable<Props, E, R, ViewProps> {
+  if (!isComponent(self)) return self
+
+  return component(self.view, (props: Props) =>
+    Effect.provideService(self.mount(props), Uses, services),
+  )
+}
 
 export type Pure<F extends Fields> = View<Given<F>> & Declared & { readonly props: F }
 
