@@ -1,16 +1,30 @@
-import { Component, For, Reactive } from "spar"
+import { pipe } from "effect"
+import { Component, Reactive } from "spar"
+import type { Row } from "../shared/rows.ts"
 import { TableStore } from "../spar/TableStore.ts"
+import { RowView } from "../spar/TableView.tsx"
 
 export const Table = Component.make(
   {},
   function* Table() {
     const store = yield* TableStore
+    const rows = yield* pipe(
+      store.select.rows,
+      Reactive.mapBy(
+        (row: Row) => String(row.id),
+        RowView,
+        (row, id) => ({
+          id,
+          row,
+          selected: Reactive.map(store.select.selected, (selected) => String(selected) === id),
+          onSelect: store.commands.selected({ id: Number(id) }),
+          onRemove: store.commands.removed({ id: Number(id) }),
+        }),
+      ),
+    )
 
     return {
-      rows: store.select.rows,
-      selected: store.select.selected,
-      select: (id: number) => store.commands.selected({ id }),
-      remove: (id: number) => store.commands.removed({ id }),
+      rows,
       onRun: store.commands.created({ count: 1000 }),
       onRunLots: store.commands.created({ count: 10_000 }),
       onAdd: store.commands.appended({ count: 1000 }),
@@ -47,26 +61,7 @@ export const Table = Component.make(
         </button>
       </div>
       <table>
-        <tbody id="tbody">
-          <For each={props.rows} by={(row) => String(row.id)}>
-            {(row, id) => (
-              <tr class={{ danger: Reactive.map(props.selected, (now) => String(now) === id) }}>
-                <td class="col-md-1">{id}</td>
-                <td class="col-md-4">
-                  <a class="lbl" onClick={props.select(Number(id))}>
-                    {Reactive.map(row, (current) => current.label)}
-                  </a>
-                </td>
-                <td class="col-md-1">
-                  <a class="remove" onClick={props.remove(Number(id))}>
-                    x
-                  </a>
-                </td>
-                <td class="col-md-6" />
-              </tr>
-            )}
-          </For>
-        </tbody>
+        <tbody id="tbody">{props.rows}</tbody>
       </table>
     </div>
   ),
