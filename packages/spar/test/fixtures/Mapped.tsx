@@ -1,14 +1,15 @@
 import { Schema } from "effect"
-import { View } from "spar"
+import { Component } from "spar"
 
-export const MappedView = View.make(
-  "MappedView",
+export const MappedView = Component.make(
   { items: Schema.Array(Schema.String) },
-  ({ items }) => (
-    <ul>
-      {items.map((item) => (
-        <li>{item}</li>
-      ))}
-    </ul>
-  ),
+  function MappedView({ items }) {
+    return (
+      <ul>
+        {items.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    )
+  },
 )

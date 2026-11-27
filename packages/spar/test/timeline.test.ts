@@ -2,7 +2,16 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Layer, Ref, Schedule, Schema, Struct } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Reactive, Router, State as OneState, Store, Timeline, UiState, View, compose } from "spar"
+import {
+  Component,
+  Reactive,
+  Router,
+  State as OneState,
+  Store,
+  Timeline,
+  UiState,
+  View,
+} from "spar"
 import { Entry as UiEntry } from "../src/internal/uiTree.ts"
 import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
@@ -26,8 +35,9 @@ class Tally extends Store.Tag<Tally>()("test/Tally", {
 
 const next = Router.route("/next")
 
-const Desk = compose(
-  Effect.fnUntraced(function* () {
+const Desk = Component.make(
+  {},
+  function* Desk() {
     const tally = yield* Tally
     const router = yield* Router.Router
 
@@ -37,8 +47,9 @@ const Desk = compose(
       onAdd: tally.commands.added({ by: 1 }),
       onGo: router.go(next, {}),
     }
-  }),
-)(DeskView)
+  },
+  DeskView,
+)
 
 class Beside extends Store.Tag<Beside>()("test/Beside", {
   state: State,
@@ -52,8 +63,9 @@ class Beside extends Store.Tag<Beside>()("test/Beside", {
 }) {}
 
 const BesideDesk = Beside.with(
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* BesideDesk() {
       const beside = yield* Beside
       const router = yield* Router.Router
 
@@ -63,8 +75,9 @@ const BesideDesk = Beside.with(
         onAdd: beside.commands.added({ by: 1 }),
         onGo: router.go(next, {}),
       }
-    }),
-  )(DeskView),
+    },
+    DeskView,
+  ),
 )
 
 const layer = Layer.mergeAll(Tally.layer, Router.Router.layerMemory("/")).pipe(

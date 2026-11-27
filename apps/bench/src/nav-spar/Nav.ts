@@ -1,6 +1,6 @@
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Props, Query, Reactive, Router, compose, withProps } from "spar"
+import { Component, Props, Query, Reactive, Router } from "spar"
 import { lookup, target } from "../nav-shared/lookup.ts"
 import { HomeView, NothingView, ReportView, SegmentView, ShellView } from "./NavView.tsx"
 
@@ -70,9 +70,9 @@ const foundIn = (result: AsyncResult.AsyncResult<Found>): Found | null =>
 
 const labelOf = (result: AsyncResult.AsyncResult<Found>): string => foundIn(result)?.label ?? ""
 
-const ReportPage = compose(
-  withProps({ params: Props.Reactive(Report) }),
-  Effect.fnUntraced(function* ({ params }) {
+const ReportPage = Component.make(
+  { params: Props.Reactive(Report) },
+  function* ReportPage({ params }) {
     const report = yield* ReportQuery.ask(Reactive.map(params, (now) => now.report))
     const author = yield* AuthorQuery.ask(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
@@ -82,12 +82,13 @@ const ReportPage = compose(
       label: Reactive.map(report.result, labelOf),
       author: Reactive.map(author.result, labelOf),
     }
-  }),
-)(ReportView)
+  },
+  ReportView,
+)
 
-const Reports = compose(
-  withProps({ params: Props.Reactive(Member) }),
-  Effect.fnUntraced(function* ({ params }) {
+const Reports = Component.make(
+  { params: Props.Reactive(Member) },
+  function* Reports({ params }) {
     const reports = yield* ReportsQuery.ask(Reactive.map(params, (now) => now.member))
 
     return {
@@ -98,12 +99,13 @@ const Reports = compose(
         otherwise: NothingView,
       }),
     }
-  }),
-)(SegmentView)
+  },
+  SegmentView,
+)
 
-const MemberSegment = compose(
-  withProps({ params: Props.Reactive(Member) }),
-  Effect.fnUntraced(function* ({ params }) {
+const MemberSegment = Component.make(
+  { params: Props.Reactive(Member) },
+  function* MemberSegment({ params }) {
     const member = yield* MemberQuery.ask(Reactive.map(params, (now) => now.member))
 
     return {
@@ -114,12 +116,13 @@ const MemberSegment = compose(
         otherwise: NothingView,
       }),
     }
-  }),
-)(SegmentView)
+  },
+  SegmentView,
+)
 
-const TeamSegment = compose(
-  withProps({ params: Props.Reactive(Team) }),
-  Effect.fnUntraced(function* ({ params }) {
+const TeamSegment = Component.make(
+  { params: Props.Reactive(Team) },
+  function* TeamSegment({ params }) {
     const team = yield* TeamQuery.ask(Reactive.map(params, (now) => now.team))
 
     return {
@@ -130,12 +133,13 @@ const TeamSegment = compose(
         otherwise: NothingView,
       }),
     }
-  }),
-)(SegmentView)
+  },
+  SegmentView,
+)
 
-const OrgSegment = compose(
-  withProps({ params: Props.Reactive(Org) }),
-  Effect.fnUntraced(function* ({ params }) {
+const OrgSegment = Component.make(
+  { params: Props.Reactive(Org) },
+  function* OrgSegment({ params }) {
     const org = yield* OrgQuery.ask(Reactive.map(params, (now) => now.org))
 
     return {
@@ -146,24 +150,29 @@ const OrgSegment = compose(
         otherwise: NothingView,
       }),
     }
-  }),
-)(SegmentView)
+  },
+  SegmentView,
+)
 
-const Home = compose(
-  Effect.fnUntraced(function* () {
+const Home = Component.make(
+  {},
+  function* Home() {
     const router = yield* Router.Router
 
     return { go: router.link(reportRoute, target) }
-  }),
-)(HomeView)
+  },
+  HomeView,
+)
 
-export const Shell = compose(
-  Effect.fnUntraced(function* () {
+export const Shell = Component.make(
+  {},
+  function* Shell() {
     return {
       page: yield* Router.outlet({
         routes: [Router.on(home, Home), Router.live(orgRoute, OrgSegment)],
         otherwise: NothingView,
       }),
     }
-  }),
-)(ShellView)
+  },
+  ShellView,
+)

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Cause, Effect, Exit, Layer, Queue, SubscriptionRef, pipe } from "effect"
-import { App, Reactive, View, compose, withProps } from "spar"
+import { App, Component, Reactive, View } from "spar"
 import { BadgeView, GlossaryView, IconView, PairView, RowsView } from "./graphics.tsx"
 import { eventually, find, findText, mount } from "spar/testing"
 import { ItemView } from "./views.tsx"
@@ -18,8 +18,9 @@ const Listed = (
   row: Mountable<{ readonly item: Reactive.Reactive<Item> }>,
   frame: View.View<{ readonly rows: import("spar").Element }> & View.Declared,
 ) =>
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* Framed() {
       const rows = yield* pipe(
         list,
         Reactive.mapBy(
@@ -30,8 +31,9 @@ const Listed = (
       )
 
       return { rows }
-    }),
-  )(frame)
+    },
+    frame,
+  )
 
 const textsOf = (role: string): ReadonlyArray<string | null> =>
   screen.getAllByRole(role).map((node) => node.textContent)
@@ -128,9 +130,15 @@ describe("the renderer", () => {
   it.live("a change that lands while a list is still mounting its first rows is not lost", () =>
     Effect.gen(function* () {
       const list = Cell.make(items(["Slow"]))
-      const Slow = compose(withProps(ItemView.props), (props) =>
-        Effect.as(Effect.sleep("20 millis"), props),
-      )(ItemView)
+      const Slow = Component.make(
+        ItemView.props,
+        function* Slow() {
+          yield* Effect.sleep("20 millis")
+
+          return {}
+        },
+        ItemView,
+      )
 
       yield* mount(Listed(fromCell(list), Slow, RowsView))
       yield* Effect.sleep("5 millis")

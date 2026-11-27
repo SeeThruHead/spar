@@ -1,18 +1,18 @@
 import { Schema } from "effect"
-import { Overlay, Props, View } from "spar"
+import { Component, Overlay, Props } from "spar"
 
-export const DatePickerPanelView = View.make(
-  "DatePickerPanelView",
+export const DatePickerPanelView = Component.make(
   { label: Schema.String, place: Overlay.Placement, calendar: Props.Element },
-  ({ label, place, calendar }) => (
-    <div role="dialog" aria-label={label} class="spar-popover spar-date-panel" style={place}>
-      {calendar}
-    </div>
-  ),
+  function DatePickerPanelView({ label, place, calendar }) {
+    return (
+      <div role="dialog" aria-label={label} class="spar-popover spar-date-panel" style={place}>
+        {calendar}
+      </div>
+    )
+  },
 )
 
-export const DatePickerView = View.make(
-  "DatePickerView",
+export const DatePickerView = Component.make(
   {
     label: Schema.String,
     name: Schema.String,
@@ -24,24 +24,26 @@ export const DatePickerView = View.make(
     onToggle: Props.Action,
     panel: Props.Element,
   },
-  (props) => (
-    <span class="spar-anchor">
-      <span class="spar-date-label" aria-hidden="true">
-        {props.label}
-      </span>{" "}
-      <button
-        ref={props.trigger}
-        type="button"
-        class="spar-button spar-quiet"
-        aria-label={props.named}
-        aria-haspopup="dialog"
-        aria-expanded={props.open}
-        onClick={props.onToggle}
-      >
-        {props.shown}
-      </button>
-      <input type="hidden" name={props.name} value={props.value} />
-      {props.panel}
-    </span>
-  ),
+  function DatePickerView(props) {
+    return (
+      <span class="spar-anchor">
+        <span class="spar-date-label" aria-hidden="true">
+          {props.label}
+        </span>{" "}
+        <button
+          ref={props.trigger}
+          type="button"
+          class="spar-button spar-quiet"
+          aria-label={props.named}
+          aria-haspopup="dialog"
+          aria-expanded={props.open}
+          onClick={props.onToggle}
+        >
+          {props.shown}
+        </button>
+        <input type="hidden" name={props.name} value={props.value} />
+        {props.panel}
+      </span>
+    )
+  },
 )

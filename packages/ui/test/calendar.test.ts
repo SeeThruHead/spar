@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Option, Schema } from "effect"
-import { UiState, View, compose } from "spar"
+import { Component, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { gridOf, indexIn, monthTitle, movedBy } from "../src/days.ts"
 import { shownDay } from "../src/DatePicker.ts"
@@ -9,37 +9,41 @@ import { Calendar, DatePicker } from "../src/index.ts"
 import { CalendarKitView } from "./CalendarKit.tsx"
 
 const Kit = (start: string) =>
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* CalendarKit() {
       const day = yield* UiState.make("day", Schema.String, start)
 
       return {
         day,
-        calendar: yield* View.child(Calendar, {
+        calendar: yield* Calendar.mount({
           label: "Due date",
           value: day,
           autoFocus: false,
           onChange: (picked) => UiState.set(day, picked),
         }),
       }
-    }),
-  )(CalendarKitView)
+    },
+    CalendarKitView,
+  )
 
-const Picker = compose(
-  Effect.fnUntraced(function* () {
+const Picker = Component.make(
+  {},
+  function* Picker() {
     const day = yield* UiState.make("start", Schema.String, "")
 
     return {
       day,
-      calendar: yield* View.child(DatePicker, {
+      calendar: yield* DatePicker.mount({
         label: "Start",
         name: "start",
         value: day,
         onChange: (picked) => UiState.set(day, picked),
       }),
     }
-  }),
-)(CalendarKitView)
+  },
+  CalendarKitView,
+)
 
 const keyOnFocus = (name: string) =>
   Effect.sync(() => fireEvent.keyDown(document.activeElement ?? document.body, { key: name }))

@@ -1,6 +1,6 @@
-import { Effect, Option } from "effect"
+import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Props, Reactive, Router, compose, withProps } from "spar"
+import { Component, Props, Reactive, Router } from "spar"
 import {
   ProductParams,
   ProductQuery,
@@ -24,9 +24,9 @@ const statusIn = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
         onSuccess: () => "loaded",
       })
 
-const ProductPage = compose(
-  withProps({ params: Props.Reactive(ProductParams) }),
-  Effect.fnUntraced(function* ({ params }) {
+const ProductPage = Component.make(
+  { params: Props.Reactive(ProductParams) },
+  function* ProductPage({ params }) {
     const router = yield* Router.Router
     const product = yield* ProductQuery.ask(Reactive.map(params, (now) => now.id))
     const found = Reactive.map(product.result, AsyncResult.value)
@@ -45,11 +45,13 @@ const ProductPage = compose(
       supplierStatus: Reactive.map(supplier.result, statusIn),
       back: router.link(home, {}),
     }
-  }),
-)(ProductView)
+  },
+  ProductView,
+)
 
-export const Site = compose(
-  Effect.fnUntraced(function* () {
+export const Site = Component.make(
+  {},
+  function* Site() {
     const router = yield* Router.Router
 
     return {
@@ -66,5 +68,6 @@ export const Site = compose(
         otherwise: MissingView,
       }),
     }
-  }),
-)(SiteView)
+  },
+  SiteView,
+)

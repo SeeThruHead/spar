@@ -1,14 +1,14 @@
-import { Effect } from "effect"
-import type { Context, Schema, Scope } from "effect"
+import { Context, Effect, Predicate } from "effect"
+import type { Schema, Scope } from "effect"
 import { drawingIn, drawingNow } from "./internal/drawing.ts"
-import { fragment, isElement } from "./internal/element.ts"
+import { fragment } from "./internal/element.ts"
 import type { Element } from "./internal/element.ts"
 import { drawn, placed } from "./internal/inspect.ts"
 import * as Diagnostics from "./internal/said.ts"
 import { component, inViewScope, noticed } from "./internal/viewParts.ts"
 import { ViewScope, pathOf } from "./internal/viewScope.ts"
 import type { Fields } from "./Props.ts"
-import type { Component, View } from "./View.ts"
+import type { Component, Declared, View } from "./View.ts"
 
 type Given<F extends Fields> = Schema.Struct<F>["Type"]
 
@@ -53,26 +53,6 @@ const ran = <F extends Fields, Eff extends Yielded, A>(body: Body<F, Eff, A>, pr
     }),
   )
 
-const drawnOrRan = <F extends Fields, Eff extends Yielded>(
-  body: Body<F, Eff, Element> | View<Given<F>>,
-  props: Given<F>,
-) =>
-  Effect.flatMap(
-    Effect.context(),
-    Effect.fnUntraced(function* (context: Context.Context<never>) {
-      const made = drawingNow(context, () => body(props))
-      if (isElement(made)) return made
-
-      return yield* stepped(
-        made,
-        context,
-        drawingNow(context, () => made.next()),
-      )
-    }),
-  )
-
-const pureOrEmpty = (made: unknown): Element => (isElement(made) ? made : fragment([]))
-
 const shownWith =
   <F extends Fields, A extends object>(view: View<Given<F> & A>) =>
   (props: Given<F>, built: A) =>
@@ -83,24 +63,25 @@ const shownWith =
 const nameOf = (body: { readonly name: string }): string =>
   body.name === "" ? "Component" : body.name
 
-const mounted = <F extends Fields, E, R>(
+const mounted = <E, R>(
   name: string,
   at: string,
-  fields: F,
-  props: Given<F>,
+  mark: (element: Element) => Element,
   drawnBy: Effect.Effect<Element, E, R>,
 ) =>
   Effect.withSpan(
     inViewScope(
-      Effect.flatMap(noticed(name, at, drawnBy), (element) =>
-        ViewScope.use((scope) =>
-          Effect.sync(() => {
-            const marked = drawn(name, fields, props, element)
+      Effect.flatMap(Effect.service(Uses), (services) =>
+        Effect.flatMap(noticed(name, at, Effect.provideService(drawnBy, Uses, [])), (element) =>
+          ViewScope.use((scope) =>
+            Effect.sync(() => {
+              const marked = mark(element)
 
-            placed(() => pathOf(scope), [])
+              placed(() => pathOf(scope), services)
 
-            return marked
-          }),
+              return marked
+            }),
+          ),
         ),
       ),
       name,
@@ -109,6 +90,24 @@ const mounted = <F extends Fields, E, R>(
     name,
     { captureStackTrace: false, attributes: { "spar.kind": "view" } },
   )
+
+const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Uses", {
+  defaultValue: () => [],
+})
+
+export const uses = <Props, E, R, ViewProps>(
+  services: ReadonlyArray<string>,
+  self: Component<Props, E, R, ViewProps>,
+): Component<Props, E, R, ViewProps> =>
+  component(self.view, (props: Props) => Effect.provideService(self.mount(props), Uses, services))
+
+export type Pure<F extends Fields> = View<Given<F>> & Declared & { readonly props: F }
+
+const generatorFunction: unknown = Object.getPrototypeOf(stepped)
+
+const isGenerator = <F extends Fields, Eff>(
+  body: Body<F, Eff, Element> | View<Given<F>>,
+): body is Body<F, Eff, Element> => Object.getPrototypeOf(body) === generatorFunction
 
 export function make<const F extends Fields, Eff extends Yielded, const A extends object>(
   fields: F,
@@ -119,10 +118,7 @@ export function make<const F extends Fields, Eff extends Yielded>(
   fields: F,
   body: Body<F, Eff, Element>,
 ): Component<Given<F>, ErrorOf<Eff>, Outside<NeedsOf<Eff>>, Given<F>>
-export function make<const F extends Fields>(
-  fields: F,
-  view: View<Given<F>>,
-): Component<Given<F>, never, never, Given<F>>
+export function make<const F extends Fields>(fields: F, view: View<Given<F>>): Pure<F>
 export function make<const F extends Fields, Eff extends Yielded>(
   fields: F,
   ...parts:
@@ -133,30 +129,42 @@ export function make<const F extends Fields, Eff extends Yielded>(
   const at = Diagnostics.locationIn(new Error("where this component was made").stack, 1)
   const declared = { displayName: name, props: fields, at }
 
-  if (parts.length === 1) {
-    const [body] = parts
-
-    return component(
-      Object.assign(
-        (props: Given<F>) => drawn(name, fields, props, pureOrEmpty(body(props))),
-        declared,
-      ),
-      (props: Given<F>) => mounted(name, at, fields, props, drawnOrRan(body, props)),
-    )
-  }
+  if (parts.length === 1) return alone(fields, parts[0], declared)
 
   const [build, view] = parts
   const shown = shownWith<F, object>(view)
+  const own = isDeclared(view)
+    ? view
+    : Object.assign((props: Given<F> & object) => drawn(name, fields, props, view(props)), declared)
+  const mark = (props: Given<F>) => (element: Element) =>
+    isDeclared(view) ? element : drawn(name, fields, props, element)
+
+  return component(own, (props: Given<F>) =>
+    mounted(
+      name,
+      at,
+      mark(props),
+      Effect.flatMap(ran(build, props), (built) => shown(props, built)),
+    ),
+  )
+}
+
+const isDeclared = <P>(view: View<P>): view is View<P> & Declared =>
+  Predicate.hasProperty(view, "displayName")
+
+const alone = <F extends Fields, Eff extends Yielded>(
+  fields: F,
+  body: Body<F, Eff, Element> | View<Given<F>>,
+  declared: Declared,
+) => {
+  const { displayName: name, at } = declared
+  if (!isGenerator(body)) {
+    return Object.assign((props: Given<F>) => drawn(name, fields, props, body(props)), declared)
+  }
 
   return component(
-    Object.assign((props: Given<F> & object) => drawn(name, fields, props, view(props)), declared),
+    Object.assign((props: Given<F>) => drawn(name, fields, props, fragment([])), declared),
     (props: Given<F>) =>
-      mounted(
-        name,
-        at,
-        fields,
-        props,
-        Effect.flatMap(ran(build, props), (built) => shown(props, built)),
-      ),
+      mounted(name, at, (element) => drawn(name, fields, props, element), ran(body, props)),
   )
 }

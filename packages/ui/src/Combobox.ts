@@ -1,5 +1,5 @@
 import { Array, Effect, Option, pipe, Schema } from "effect"
-import { Events, Handle, Overlay, Props, Reactive, UiState, View, compose, withProps } from "spar"
+import { Component, Events, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { ComboboxListView, ComboboxOptionView, ComboboxView } from "./ComboboxView.tsx"
 import { Ids } from "./ids.ts"
 import { Choice } from "./Listbox.ts"
@@ -27,8 +27,8 @@ const idOf = (listId: string, choices: ReadonlyArray<Choice>, value: string): st
   `${listId}-${choices.findIndex((choice) => choice.value === value)}`
 
 const List = pipe(
-  compose(
-    withProps({
+  Component.make(
+    {
       id: Schema.String,
       label: Schema.String,
       choices: Schema.Array(Choice),
@@ -37,8 +37,8 @@ const List = pipe(
       anchor: Props.Handle,
       onChoose: Props.Callback(Choice),
       onClose: Props.Action,
-    }),
-    Effect.fnUntraced(function* (props) {
+    },
+    function* ComboboxList(props) {
       const place = yield* Overlay.position(props.anchor)
       const seen = yield* Reactive.zip(props.shown, props.active)
 
@@ -62,20 +62,21 @@ const List = pipe(
           ),
         ),
       }
-    }),
-  )(ComboboxListView),
+    },
+    ComboboxListView,
+  ),
   View.portal,
 )
 
-export const Combobox = compose(
-  withProps({
+export const Combobox = Component.make(
+  {
     label: Schema.String,
     name: Schema.String,
     choices: Schema.Array(Choice),
     value: Props.Reactive(Schema.String),
     onChange: Props.Callback(Schema.String),
-  }),
-  Effect.fnUntraced(function* (props) {
+  },
+  function* Combobox(props) {
     const ids = yield* Ids
     const listId = yield* ids.next
     const first = yield* props.value.get
@@ -147,5 +148,6 @@ export const Combobox = compose(
       onKey: keyed,
       list,
     }
-  }),
-)(ComboboxView)
+  },
+  ComboboxView,
+)

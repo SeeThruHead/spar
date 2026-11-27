@@ -8,9 +8,8 @@ import type { Element } from "./internal/element.ts"
 import { Frame, OverlayLayer } from "./internal/frame.ts"
 import { fromCell, map } from "./internal/reactive.ts"
 import { Hydrating, OnServer } from "./internal/server.ts"
-import { drawn, recovering } from "./internal/inspect.ts"
+import { recovering } from "./internal/inspect.ts"
 import type { Fields } from "./Props.ts"
-import * as Diagnostics from "./internal/said.ts"
 import { SlowAfter, child, component, viewOf } from "./internal/viewParts.ts"
 
 export type View<Props> = (props: Props) => Element
@@ -32,24 +31,7 @@ export type Mountable<Props, E = never, R = never, ViewProps = never> =
   | (View<Props> & View<ViewProps> & Declared)
   | Component<Props, E, R, ViewProps>
 
-export { child, SlowAfter }
-
-export type Made<F extends Fields> = View<Schema.Struct<F>["Type"]> & {
-  readonly displayName: string
-  readonly props: F
-  readonly at: string
-}
-
-export const make = <const F extends Fields>(
-  name: string,
-  props: F,
-  draw: (props: Schema.Struct<F>["Type"]) => Element,
-): Made<F> =>
-  Object.assign((given: Schema.Struct<F>["Type"]) => drawn(name, props, given, draw(given)), {
-    displayName: name,
-    props,
-    at: Diagnostics.locationIn(new Error("where this view was made").stack, 1),
-  })
+export { SlowAfter }
 
 export const mapProps =
   <Outer, Props>(f: (outer: Outer) => Props) =>
@@ -142,11 +124,11 @@ export const pending =
     )
 
 export const split = <Props, R = never, LoadedProps = never>(
-  placeholder: View<Props> & Declared,
+  placeholder: Mountable<Props, never, never, Props>,
   load: () => Promise<Mountable<Props, never, R, LoadedProps>>,
 ): Component<Props, never, R, Props> =>
   pending(placeholder)(
-    component(placeholder, (props: Props) =>
+    component(viewOf(placeholder), (props: Props) =>
       Effect.flatMap(
         Effect.promise(() => load()),
         (loaded) => child(loaded, props),

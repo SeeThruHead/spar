@@ -3,46 +3,67 @@
 Everything is imported from `spar` unless a line says otherwise. Each section names a file in this
 repo where the API is used and type-checked.
 
-## Compose
+## Component
 
-A component is `compose(...enhancers)((props) => <jsx />)`: enhancers first, the view last and
-inline. Each enhancer is a function from the props so far to an Effect of what it adds; the view's
-props are inferred from them. Enhancers and the view run once, on mount.
+A component is `Component.make(props, build, view)`: a Schema for each prop its parent passes, an
+Effect that builds what the view needs, and the view last. `build` is a generator named after the
+component. It yields whatever it needs and returns the props for the view; the view gets those
+and the props from the parent, and is a plain function of them. Both run once, on mount.
 
-| Function                                                  | What it adds                                                                                                                                                                                                     |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `compose(...enhancers)(view)`                             | A component. Called without the view, a group of enhancers that is itself an enhancer.                                                                                                                           |
-| `withProps({ name: Schema })`                             | The props its parent passes in JSX, each with a Schema. A wrong prop in the parent's JSX is a compile error.                                                                                                     |
-| `withStore(Store, (store) => props)`                      | Values and commands read from a store, or from any service with the same shape.                                                                                                                                  |
-| `withUiState(name, Schema, initial)`                      | One piece of UI state, under `name`, kept in the UI tree and rewound with everything else.                                                                                                                       |
-| `withQuery(name, Query, (props) => input)`                | A query's handle under `name`, asked with an input made from the props.                                                                                                                                          |
-| `withHandlers((props) => handlers)`                       | Plain values or actions made from the props.                                                                                                                                                                     |
-| `withEffectProps((props) => effect)`                      | The props an Effect makes from the props so far, for example `withEffectProps(Effect.fnUntraced(function* (props) { ... }))`. Use it rather than an untyped inline function.                                     |
-| `withKey(key, (props) => action)`                         | Runs an action when a key is pressed, for as long as the component is mounted.                                                                                                                                   |
-| `withEffect((props) => effect)`                           | Runs an Effect for as long as the component is mounted.                                                                                                                                                          |
-| `<For each={list} by={key}>{(item, key) => <li />}</For>` | A keyed list. `each` is an array or a reactive one; `by` gives each row's key, a string or a number. `item` is a `Reactive` of the row, not the row: read a field with `Reactive.map(item, (row) => row.label)`. |
-| `<Show when={reactiveBoolean}>...</Show>`                 | Shows its children while the value is true.                                                                                                                                                                      |
-| `uses(["Service", ...])`                                  | Nothing to the props: tells the inspector which services the component uses. The dev plugin adds it for you; write it only without the plugin.                                                                   |
+Here a counter takes its store, a piece of UI state and a query from three small Effects, each a
+plain value that returns props, and spreads them together:
+
+<<< packages/spar/test/componentMake.test.tsx#counting
+
+<<< packages/spar/test/componentMake.test.tsx#toggling
+
+<<< packages/spar/test/componentMake.test.tsx#greeted
+
+<<< packages/spar/test/componentMake.test.tsx#Counter
+
+What the generator yields is in the component's type: the services it needs and the errors it
+can fail with. `App.mount` refuses a component whose needs its layer does not meet, or whose
+errors nothing handles.
+
+| In the generator                                     | What it gives                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `yield* TheStore`                                    | A store's selectors (`store.select`) and commands (`store.commands`).             |
+| `yield* UiState.make(name, Schema, initial)`         | One piece of UI state, kept in the UI tree and rewound with everything else.      |
+| `yield* TheQuery.ask(input)`                         | A query's handle. The input can be a reactive value made from the props.          |
+| `yield* Events.onWindow("keydown", handler)`         | A listener for as long as the component is mounted.                               |
+| `yield* Effect.forkScoped(effect)`                   | Work that runs for as long as the component is mounted.                           |
+| `yield* pipe(list, Reactive.mapBy(key, Row, props))` | A keyed list of rows, each its own component, as an element to place in the view. |
+| `yield* pipe(open, Reactive.when(Panel, props))`     | A component shown while a boolean is true, as an element.                         |
+| `yield* Child.mount(props)`                          | A child's element, when the child can still fail: its error joins the parent's.   |
+| `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
+
+| Form                                          | What it is                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Component.make(props, build, view)`          | The usual form: the Effect that builds the props, the pure view last.                   |
+| `Component.make(props, function Name(p) {})`  | A component that is only its view, returning JSX. Plain data in, markup out.            |
+| `Component.make(props, function* Name(p) {})` | The Effect and the view in one generator that returns JSX. Allowed, not the usual form. |
+| `Component.uses(["Service"], component)`      | Tells the inspector which services a component uses. The dev plugin adds it for you.    |
 
 A child component is written in JSX inside the view: `<Dropdown label="Sort by" onPick={pick} />`.
 It keeps its own UI state, and runs with the services of the component that draws it. What it
 needs is not part of its parent's type, because TypeScript gives every JSX expression one type, so
 the build checks it instead: a child that needs a service no layer given to `App.mount` provides
-(and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`.
-The build names each component after the constant it is
-given to. A named view can stand at the end instead of an inline one:
-`compose(withHover)(CardView)`.
+(and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`. A
+child that can still fail cannot be a JSX tag; recover its error first, or yield `Child.mount(props)`.
 
-<<< packages/spar/test/composed.tsx#withHover
+A view can be a component of its own and stand last, in place of an inline one. Shared behaviour
+is a plain Effect:
 
-<<< packages/spar/test/composed.tsx#Card
+<<< packages/spar/test/components.tsx#hovering
+
+<<< packages/spar/test/components.tsx#Card
 
 ### A component that draws itself
 
-A folder tree: each row draws a row for each folder inside it, as a JSX tag inside its own view.
-Write the component's type out (`View.Component<Props>`), because TypeScript cannot work out a
-type that refers to itself. Each row has its own UI state, kept under its key, so closing a
-folder and opening it again starts its children closed.
+A folder tree: each row lists a row for each folder inside it. Write the component's type out
+(`View.Component<Props>`), because TypeScript cannot work out a type that refers to itself, and
+give the generator a name other than the constant's. Each row has its own UI state, kept under its
+key, so closing a folder and opening it again starts its children closed.
 
 <<< packages/spar/test/folderTree.tsx#FolderRow
 
@@ -52,28 +73,24 @@ The Schema of a tree refers to itself too: `Schema.suspend` and a written-out ty
 
 ## View
 
-What a component made with `compose` can be wrapped in. A view made with `View.make` can also be
-the last thing given to `compose`, in place of an inline view; the component then keeps that view
-as `.view` and the inspector shows its name.
+What a component can be wrapped in. Each takes a component and gives back one.
 
-| Function                               | What it does                                                                                                                                                                                       |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `View.make(name, fields, draw)`        | Makes a view: `fields` gives a Schema for each prop, `draw` turns the props into JSX.                                                                                                              |
-| `View.child(component, props)`         | Mounts a child from an enhancer and gives back its element, for a child that can still fail.                                                                                                       |
-| `View.recover(ErrorSchema, ErrorView)` | Handles one tagged error with a view and removes it from the type.                                                                                                                                 |
-| `View.pending(PlaceholderView)`        | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                             |
-| `View.SlowAfter`                       | How many milliseconds a component's Effect may take before it is reported as `SPAR_COMPONENT_WAITED` (16). Provide a larger number for slow devices, or `Infinity` in a test that is not about it. |
-| `View.split(PlaceholderView, load)`    | A component whose code is imported when it is first shown; the placeholder takes the same props.                                                                                                   |
-| `View.crash(FallbackView)`             | Shows a fallback if the component's Effect dies, and reports it.                                                                                                                                   |
-| `View.mapProps(f)`                     | Changes the props a component takes.                                                                                                                                                               |
-| `View.branch(test, Other)`             | Mounts `Other` instead when `test(props)` holds.                                                                                                                                                   |
-| `View.portal`                          | Mounts the component in a layer above the app.                                                                                                                                                     |
+| Function                                    | What it does                                                                                                                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `View.recover(ErrorSchema, ErrorComponent)` | Handles one tagged error with a component and removes it from the type.                                                                                                                            |
+| `View.pending(Placeholder)`                 | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                             |
+| `View.SlowAfter`                            | How many milliseconds a component's Effect may take before it is reported as `SPAR_COMPONENT_WAITED` (16). Provide a larger number for slow devices, or `Infinity` in a test that is not about it. |
+| `View.split(Placeholder, load)`             | A component whose code is imported when it is first shown; the placeholder takes the same props.                                                                                                   |
+| `View.crash(Fallback)`                      | Shows a fallback if the component's Effect dies, and reports it.                                                                                                                                   |
+| `View.mapProps(f)`                          | Changes the props a component takes.                                                                                                                                                               |
+| `View.branch(test, Other)`                  | Mounts `Other` instead when `test(props)` holds.                                                                                                                                                   |
+| `View.portal`                               | Mounts the component in a layer above the app.                                                                                                                                                     |
 
 <<< apps/sidebar/src/AgentPage.tsx#AgentPage
 
 ## Props
 
-A view's props are declared as a record of Schemas. Plain data uses `Schema` as it is; what is
+A component's props are declared as a record of Schemas. Plain data uses `Schema` as it is; what is
 not data has a Schema of its own kind:
 
 | Schema                                                           | A prop that is                                                                                              |
@@ -248,7 +265,7 @@ the submit has worked, and not when the input was invalid or the server refused 
 
 <<< apps/sidebar/src/routes.ts
 
-<<< apps/sidebar/src/Shell.tsx#withPage
+<<< apps/sidebar/src/Shell.tsx#pages
 
 `Router.route(path, Schema)` decodes path and query params with a Schema. A path with `:params` cannot be declared without one, and the Schema must have every param the path names. A path ending in `/*` is a
 layout that stays mounted while inner pages change. `Router.under(parent, path, Schema)` declares a route inside such a layout: the path is added to the parent's, and the Schema must carry every param of the whole path. The service has `location`, `go(route, params)`,
@@ -351,7 +368,7 @@ in the log, the devtools and the traces like any other.
 | `Self.beside(component)`                                                       | The query beside one component, as `.with` does for a store.                                                                                                                                                                                 |
 | `Self.invalidate`                                                              | An Effect: load everything it holds again.                                                                                                                                                                                                   |
 | `Self.patch(input, change)`                                                    | An Effect: change the loaded value for `input` at once. `Self.sending` pairs it with a send; use it alone for a change that is not sent.                                                                                                     |
-| `Self.sending(channel, payload, { input, patch, send })`                       | An optimistic update, declared once in a layer. Returns `(payload) => Effect`: it patches the value for `input(payload)` at once and queues `send` in the outbox, and the query loads again when the send succeeds or the outbox gives up.     |
+| `Self.sending(channel, payload, { input, patch, send })`                       | An optimistic update, declared once in a layer. Returns `(payload) => Effect`: it patches the value for `input(payload)` at once and queues `send` in the outbox, and the query loads again when the send succeeds or the outbox gives up.   |
 
 `ask` takes a plain value, a reactive value, or a reactive `Option` (`Schema.Void` as the input
 means no argument). The handle has `result` and `refetch`. `result` is a reactive
@@ -554,7 +571,7 @@ and gives the recorded and replayed states. An action the store no longer has fa
 ## @spar/ui
 
 `Button`, `SubmitButton`, `TextField`, `Select`, `Checkbox`, `Switch`, `Tabs`, `Menu`,
-`Dialog(frame, View.child(Content, props))` (mounted with `{ onClose }`) and `Toast` (`Toast.Toasts` service, `Toast.Viewport`). Import
+`Dialog(frame, Content.mount(props))` (mounted with `{ onClose }`) and `Toast` (`Toast.Toasts` service, `Toast.Viewport`). Import
 `@spar/ui/styles.css` once. One page per component in `apps/stories`. A field's problem, the
 text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 

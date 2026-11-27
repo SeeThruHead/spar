@@ -56,7 +56,8 @@ import * as Props from "./Props.ts"
 import * as UiState from "./UiState.ts"
 import * as Trees from "./internal/uiTrees.ts"
 import * as View from "./View.ts"
-import { compose, withProps } from "./Compose.ts"
+import { make } from "./Component.ts"
+import { child } from "./internal/viewParts.ts"
 
 type OutboxService = Context.Service.Shape<typeof Outbox.Outbox>
 
@@ -441,9 +442,9 @@ const changedBy = (
       ),
   })
 
-const StorePanel = compose(
-  withProps({ inspected: Props.Reactive(InspectedStore) }),
-  Effect.fnUntraced(function* (props) {
+const StorePanel = make(
+  { inspected: Props.Reactive(InspectedStore) },
+  function* StorePanel(props) {
     const store = yield* props.inspected.get
     const entries = yield* pipe(
       store.log,
@@ -504,15 +505,16 @@ const StorePanel = compose(
       onForward: step(store, after),
       onLive: store.travelTo(null),
     }
-  }),
-)(StoreView)
+  },
+  StoreView,
+)
 
 const summaryOfDead = (dead: Outbox.Dead): string =>
   `${dead.channel} ${Formatter.formatJson(dead.payload)}: ${dead.reason}`
 
-const OutboxPanel = compose(
-  withProps({ outbox: OutboxShown }),
-  Effect.fnUntraced(function* ({ outbox }) {
+const OutboxPanel = make(
+  { outbox: OutboxShown },
+  function* OutboxPanel({ outbox }) {
     return {
       pending: outbox.pending,
       dead: yield* pipe(
@@ -528,11 +530,13 @@ const OutboxPanel = compose(
         ),
       ),
     }
-  }),
-)(OutboxView)
+  },
+  OutboxView,
+)
 
-export const Panel = compose(
-  Effect.fnUntraced(function* () {
+export const Panel = make(
+  {},
+  function* Panel() {
     const registry = yield* Registry
     const outbox = yield* Effect.serviceOption(Outbox.Outbox)
     const stores = yield* pipe(
@@ -547,11 +551,12 @@ export const Panel = compose(
     return {
       stores,
       outbox: yield* Effect.forEach(Option.toArray(outbox), (service) =>
-        View.child(OutboxPanel, { outbox: service }),
+        child(OutboxPanel, { outbox: service }),
       ),
     }
-  }),
-)(PanelView)
+  },
+  PanelView,
+)
 
 const shortened = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text)
 
@@ -661,13 +666,13 @@ export const ticksDrawn = (ticks: ReadonlyArray<Tick>): string =>
     })
     .join(", ")
 
-export const LanesPanel = compose(
-  withProps({
+export const LanesPanel = make(
+  {
     shown: Props.Reactive(Schema.Boolean),
     scrubbed: Props.State(Schema.NullOr(Schema.Int)),
     onTrace: Props.Callback(Schema.String),
-  }),
-  Effect.fnUntraced(function* ({ shown, scrubbed, onTrace }) {
+  },
+  function* LanesPanel({ shown, scrubbed, onTrace }) {
     const registry = yield* Registry
     const scrubbing = yield* UiState.make("scrubbing", Schema.Boolean, false)
     const viewed = yield* Reactive.zip(registry.moments, registry.viewing)
@@ -716,8 +721,9 @@ export const LanesPanel = compose(
         ]
       }),
     }
-  }),
-)(LanesView)
+  },
+  LanesView,
+)
 
 const chosenMoment = (
   moments: ReadonlyArray<Timeline.Moment>,
@@ -760,8 +766,9 @@ export const chainSaid = (chain: ReadonlyArray<Timeline.Moment>): string => {
   return `${chain.length} events share its trace: what started it, then what it led to, in order.`
 }
 
-export const EventPanel = compose(
-  Effect.fnUntraced(function* () {
+export const EventPanel = make(
+  {},
+  function* EventPanel() {
     const registry = yield* Registry
     const chosen = yield* Reactive.zip(registry.moments, registry.viewing)
     const shown = Reactive.map(chosen, ([moments, viewing]) => eventShown(moments, viewing))
@@ -793,18 +800,19 @@ export const EventPanel = compose(
       spanId: Reactive.map(shown, (now) => now.spanId),
       changes: Reactive.map(chosen, ([, viewing]) => changesText(registry.changesAt(viewing))),
     }
-  }),
-)(EventView)
+  },
+  EventView,
+)
 
 export const changesText = (lines: ReadonlyArray<string>): string =>
   lines.length === 0 ? "Nothing in the state changed." : lines.join("\n")
 
-export const TimelinePanel = compose(
-  withProps({
+export const TimelinePanel = make(
+  {
     onTrace: Props.Callback(Schema.String),
     scrubbed: Props.Reactive(Schema.NullOr(Schema.Int)),
-  }),
-  Effect.fnUntraced(function* ({ onTrace, scrubbed }) {
+  },
+  function* TimelinePanel({ onTrace, scrubbed }) {
     const registry = yield* Registry
 
     return {
@@ -826,12 +834,13 @@ export const TimelinePanel = compose(
         ),
       ),
     }
-  }),
-)(TimelineView)
+  },
+  TimelineView,
+)
 
-export const TravelPanel = compose(
-  withProps({ onTrace: Props.Callback(Schema.String) }),
-  Effect.fnUntraced(function* ({ onTrace }) {
+export const TravelPanel = make(
+  { onTrace: Props.Callback(Schema.String) },
+  function* TravelPanel({ onTrace }) {
     const registry = yield* Registry
     const stepped = Effect.fnUntraced(function* (by: -1 | 1) {
       yield* registry.step(by)
@@ -877,8 +886,9 @@ export const TravelPanel = compose(
       onLive: registry.travelTo(null),
       onFork: registry.fork,
     }
-  }),
-)(TravelView)
+  },
+  TravelView,
+)
 
 export const Component = Schema.Struct({
   name: Schema.String,
@@ -1019,13 +1029,9 @@ const outside = "[data-spar-devtools]"
 
 const px = (size: number): string => `${size}px`
 
-const Veil = compose(
-  withProps({ onMove: Props.Handler("pointermove"), onPick: Props.Handler("click") }),
-)(VeilView)
-
 type Outlined = { readonly name: string; readonly box: Dom.Box }
 
-const Outline = pipe(compose(withProps(OutlineView.props))(OutlineView), View.portal)
+const Outline = pipe(OutlineView, View.portal)
 
 const facts = (rows: Reactive.Reactive<ReadonlyArray<Fact>>) =>
   pipe(
@@ -1041,8 +1047,9 @@ const facts = (rows: Reactive.Reactive<ReadonlyArray<Fact>>) =>
     ),
   )
 
-export const Inspector = compose(
-  Effect.fnUntraced(function* () {
+export const Inspector = make(
+  {},
+  function* Inspector() {
     const registry = yield* Registry
     const picking = yield* UiState.make("picking", Schema.Boolean, false)
     const hovered = yield* UiState.make("hovered", Schema.NullOr(Schema.Int), null)
@@ -1104,7 +1111,7 @@ export const Inspector = compose(
       ),
       veil: yield* pipe(
         picking,
-        Reactive.when(Veil, {
+        Reactive.when(VeilView, {
           onMove: (event) =>
             UiState.set(hovered, Dom.markedAt(event.clientX, event.clientY, mark, outside)),
           onPick: (event) => [
@@ -1130,8 +1137,9 @@ export const Inspector = compose(
       ),
       onPick: UiState.update(picking, (on) => !on),
     }
-  }),
-)(InspectorView)
+  },
+  InspectorView,
+)
 
 type Sided = { readonly span: Spans.Recorded; readonly where: "page" | "backend" }
 
@@ -1268,9 +1276,9 @@ const fromBackends = (traceId: string, ask: number) =>
 
 const decodeSpans = Schema.decodeUnknownOption(Schema.Array(Spans.Recorded))
 
-export const TracePanel = compose(
-  withProps({ traceId: Props.Reactive(Schema.String), onSpan: Props.Callback(Schema.String) }),
-  Effect.fnUntraced(function* ({ traceId, onSpan }) {
+export const TracePanel = make(
+  { traceId: Props.Reactive(Schema.String), onSpan: Props.Callback(Schema.String) },
+  function* TracePanel({ traceId, onSpan }) {
     const registry = yield* Registry
     const page = yield* Effect.serviceOption(Spans.SpanBuffer)
     const backend = Cell.make<ReadonlyArray<Spans.Recorded>>([])
@@ -1337,16 +1345,18 @@ export const TracePanel = compose(
       lens,
       onLens: (name: string) => UiState.set(lens, name),
     }
-  }),
-)(TraceView)
+  },
+  TraceView,
+)
 
 export const isShortcut = (event: {
   readonly altKey: boolean
   readonly shiftKey: boolean
 }): boolean => event.altKey && event.shiftKey
 
-export const Tools = compose(
-  Effect.fnUntraced(function* () {
+export const Tools = make(
+  {},
+  function* Tools() {
     const tracing = yield* UiState.make("tracing", Schema.String, "")
     const scrubbed = yield* UiState.make("scrubbed", Schema.NullOr(Schema.Int), null)
     const lanesShown = yield* UiState.make("lanes", Schema.Boolean, true)
@@ -1373,13 +1383,14 @@ export const Tools = compose(
       lanesShown,
       detailTab,
       spanAbout,
-      event: yield* View.child(EventPanel, {}),
-      inspector: yield* View.child(Inspector, {}),
-      lanes: yield* View.child(LanesPanel, { shown: lanesShown, scrubbed, onTrace }),
-      travel: yield* View.child(TravelPanel, { onTrace }),
-      timeline: yield* View.child(TimelinePanel, { onTrace, scrubbed }),
-      trace: yield* View.child(TracePanel, { traceId: tracing, onSpan }),
-      stores: yield* View.child(Panel, {}),
+      event: yield* child(EventPanel, {}),
+      inspector: yield* child(Inspector, {}),
+      lanes: yield* child(LanesPanel, { shown: lanesShown, scrubbed, onTrace }),
+      travel: yield* child(TravelPanel, { onTrace }),
+      timeline: yield* child(TimelinePanel, { onTrace, scrubbed }),
+      trace: yield* child(TracePanel, { traceId: tracing, onSpan }),
+      stores: yield* child(Panel, {}),
     }
-  }),
-)(ToolsView)
+  },
+  ToolsView,
+)

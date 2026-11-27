@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Option, Ref, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { App, Query, Reactive, Renderer, Router, Server, Store, UiState, compose } from "spar"
+import { App, Component, Query, Reactive, Renderer, Router, Server, Store, UiState } from "spar"
 import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
 import { Seed } from "../src/internal/server.ts"
@@ -29,9 +29,10 @@ class Shelf extends Store.Tag<Shelf>()("test/Shelf", {
   },
 }) {}
 
-const Shop = (note: string) =>
-  compose(
-    Effect.fnUntraced(function* () {
+const makeShop = (note: string) =>
+  Component.make(
+    {},
+    function* Shop() {
       const shelf = yield* Shelf
 
       return {
@@ -39,8 +40,9 @@ const Shop = (note: string) =>
         note: yield* UiState.make("note", Schema.String, note),
         onAdd: shelf.commands.added({ item: "tea" }),
       }
-    }),
-  )(ShelfView)
+    },
+    ShelfView,
+  )
 
 const database = Effect.succeed<State>({ items: ["<rice>", "beans"] })
 
@@ -111,42 +113,49 @@ class Note extends Query.Tag<Note>()("test/Note", {
   load: () => answering("note", "kept"),
 }) {}
 
-const Noted = compose(
-  Effect.fnUntraced(function* () {
+const Noted = Component.make(
+  {},
+  function* Noted() {
     const note = yield* Note.ask()
 
     return {
       status: statusOf(note),
       count: Reactive.map(valueOf(note), (found) => found?.length ?? 0),
     }
-  }),
-)(OrdersView)
+  },
+  OrdersView,
+)
 
-const Priced = compose(
-  Effect.fnUntraced(function* () {
+const Priced = Component.make(
+  {},
+  function* Priced() {
     const catalog = yield* Catalog.ask()
     const price = yield* Price.ask(
       Reactive.map(valueOf(catalog), (items) => Option.fromNullishOr(items?.[0])),
     )
 
     return { status: statusOf(price), count: Reactive.map(valueOf(price), (found) => found ?? 0) }
-  }),
-)(OrdersView)
+  },
+  OrdersView,
+)
 
-const Routed = compose(
-  Effect.fnUntraced(function* () {
+const Routed = Component.make(
+  {},
+  function* Routed() {
     return {
       rows: yield* Router.outlet({
         routes: [Router.on(Router.route("/orders"), Priced)],
         otherwise: NotFoundView,
       }),
     }
-  }),
-)(RowsView)
+  },
+  RowsView,
+)
 
 const ShelfPage = Shelf.with(
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* Orders() {
       const shelf = yield* Shelf
       const catalog = yield* Catalog.ask()
       const both = yield* Reactive.zip(valueOf(catalog), shelf.select.items)
@@ -155,20 +164,23 @@ const ShelfPage = Shelf.with(
         status: statusOf(catalog),
         count: Reactive.map(both, ([items, kept]) => (items?.length ?? 0) + kept.length),
       }
-    }),
-  )(OrdersView),
+    },
+    OrdersView,
+  ),
 )
 
-const RoutedShelf = compose(
-  Effect.fnUntraced(function* () {
+const RoutedShelf = Component.make(
+  {},
+  function* RoutedShelf() {
     return {
       rows: yield* Router.outlet({
         routes: [Router.on(Router.route("/shelf"), ShelfPage)],
         otherwise: NotFoundView,
       }),
     }
-  }),
-)(RowsView)
+  },
+  RowsView,
+)
 
 const queries = Layer.merge(Catalog.live, Price.live).pipe(
   Layer.provideMerge(Asked.layer),
@@ -579,15 +591,15 @@ describe("a page sent in pieces", () => {
 describe("a page drawn on the server and taken over with its state", () => {
   it.live("the server draws from its own data and says what state it drew", () =>
     Effect.gen(function* () {
-      const made = yield* Server.render(Shop("written on the server"), { layer: onServer })
+      const made = yield* Server.render(makeShop("written on the server"), { layer: onServer })
 
       expect(made.html).toContain("&lt;rice&gt;, beans")
       expect(made.state.stores).toEqual({ "test/Shelf": { items: ["<rice>", "beans"] } })
       expect(made.state.ui).toEqual([
-        { path: ["ShelfView"], name: "note", value: "written on the server" },
+        { path: ["Shop"], name: "note", value: "written on the server" },
       ])
       expect(made.state.trace?.traceId).toHaveLength(32)
-      expect(yield* Server.renderToString(Shop("x"), { layer: onServer })).toContain("beans")
+      expect(yield* Server.renderToString(makeShop("x"), { layer: onServer })).toContain("beans")
       expect(Server.stateScript(made.state)).toContain(
         '<script type="application/json" id="spar-state">{"stores":{"test/Shelf":{"items":["\\u003crice>","beans"]}}',
       )
@@ -597,7 +609,7 @@ describe("a page drawn on the server and taken over with its state", () => {
   it.live("the document can be sent in parts: the opening first, the state after the page", () =>
     Effect.gen(function* () {
       const parts = yield* Stream.runCollect(
-        Server.renderToStream(Shop("streamed"), {
+        Server.renderToStream(makeShop("streamed"), {
           layer: onServer,
           open: '<main id="root">',
           close: "</main>",
@@ -618,7 +630,7 @@ describe("a page drawn on the server and taken over with its state", () => {
 
   it.live("the browser starts from the server's stores, UI state and trace", () =>
     Effect.gen(function* () {
-      const made = yield* Server.render(Shop("written on the server"), { layer: onServer })
+      const made = yield* Server.render(makeShop("written on the server"), { layer: onServer })
       const holder = yield* sentPage(
         `<div id="root">${made.html}</div>${Server.stateScript(made.state)}`,
       )
@@ -627,7 +639,7 @@ describe("a page drawn on the server and taken over with its state", () => {
       const kept = target.querySelector("output")
 
       yield* Effect.forkScoped(
-        App.hydrate(Shop("typed in the browser"), { target, layer: inBrowser }),
+        App.hydrate(makeShop("typed in the browser"), { target, layer: inBrowser }),
         {
           startImmediately: true,
         },
@@ -656,7 +668,7 @@ describe("a page drawn on the server and taken over with its state", () => {
       )
       const target = holder.querySelector("div") ?? holder
 
-      yield* Effect.forkScoped(App.hydrate(Shop("mine"), { target, layer: inBrowser }), {
+      yield* Effect.forkScoped(App.hydrate(makeShop("mine"), { target, layer: inBrowser }), {
         startImmediately: true,
       })
       yield* Testing.eventually(() => expect(shown()).toEqual(["", "mine"]))
@@ -668,7 +680,7 @@ describe("a page drawn on the server and taken over with its state", () => {
       const holder = yield* sentPage('<div id="root"></div>')
       const target = holder.querySelector("div") ?? holder
 
-      yield* Effect.forkScoped(App.hydrate(Shop("alone"), { target, layer: inBrowser }), {
+      yield* Effect.forkScoped(App.hydrate(makeShop("alone"), { target, layer: inBrowser }), {
         startImmediately: true,
       })
       yield* Testing.eventually(() => expect(shown()).toEqual(["", "alone"]))

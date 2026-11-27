@@ -4,12 +4,12 @@ import { Reactive, Renderer, Server } from "spar"
 import { fragment, intrinsic, portal } from "../src/internal/element.ts"
 import { noPage } from "../src/internal/frame.ts"
 import { toHtml } from "../src/internal/html.ts"
-import { Page, fruits } from "./shop.ts"
+import { fruits, makePage } from "./shop.ts"
 
 describe("rendering on a server", () => {
   it.live("a page becomes HTML with its values, lists and loaded parts in place", () =>
     Effect.gen(function* () {
-      const html = yield* Server.renderToString(Page(Reactive.succeed(fruits)), {
+      const html = yield* Server.renderToString(makePage(Reactive.succeed(fruits)), {
         layer: Renderer.html,
       })
 
@@ -34,7 +34,7 @@ describe("rendering on a server", () => {
 
   it.live("an empty list still leaves its markers, and nothing of a dialog is sent", () =>
     Effect.gen(function* () {
-      const html = yield* Server.renderToString(Page(Reactive.succeed([])), {
+      const html = yield* Server.renderToString(makePage(Reactive.succeed([])), {
         layer: Renderer.html,
       })
 

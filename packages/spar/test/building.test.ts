@@ -1,16 +1,17 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, pipe, Queue, Ref, Schema, Stream, SubscriptionRef } from "effect"
-import { Reactive, UiState, View, compose } from "spar"
+import { Component, Reactive, UiState, View } from "spar"
 import { jsx } from "spar/jsx-runtime"
 import { CountView, DraftView, EmptyView, SpanView } from "./forms.tsx"
 import { eventually, find, findText, gone, mount } from "spar/testing"
 import { BoardView, ItemView } from "./views.tsx"
 import type { Item } from "./views.tsx"
 
-const Draft = (saved: Ref.Ref<ReadonlyArray<string>>) =>
-  compose(
-    Effect.fnUntraced(function* () {
+const makeDraft = (saved: Ref.Ref<ReadonlyArray<string>>) =>
+  Component.make(
+    {},
+    function* Draft() {
       const draft = yield* UiState.make("draft", Schema.String, "")
       const urgent = yield* UiState.make("urgent", Schema.Boolean, false)
       const last = yield* SubscriptionRef.make("")
@@ -26,8 +27,9 @@ const Draft = (saved: Ref.Ref<ReadonlyArray<string>>) =>
           yield* SubscriptionRef.set(last, text)
         }),
       }
-    }),
-  )(DraftView)
+    },
+    DraftView,
+  )
 
 const spanProps = Effect.fnUntraced(function* () {
   const span = yield* Effect.currentSpan
@@ -35,13 +37,21 @@ const spanProps = Effect.fnUntraced(function* () {
   return { span: span.name }
 }, Effect.orDie)
 
-const Traced = compose(spanProps)(SpanView)
+const Traced = Component.make(
+  {},
+  function* Traced() {
+    return yield* spanProps()
+  },
+  SpanView,
+)
 
 const unnamed = () =>
-  compose(spanProps)(
-    View.make("", { span: Schema.String }, ({ span }) =>
-      jsx("p", { role: "note", children: span }),
-    ),
+  Component.make(
+    {},
+    function* () {
+      return yield* spanProps()
+    },
+    ({ span }) => jsx("p", { role: "note", children: span }),
   )
 
 const TracedUnnamed = unnamed()
@@ -53,12 +63,13 @@ const Counted = (count: number) =>
     View.mapProps(() => ({ count })),
   )
 
-const Listed = (
+const makeListed = (
   list: Reactive.Reactive<ReadonlyArray<Item>>,
   items: Queue.Queue<Reactive.Reactive<Item>>,
 ) =>
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* Listed() {
       const rows = yield* pipe(
         list,
         Reactive.mapBy(
@@ -73,24 +84,25 @@ const Listed = (
       )
 
       return { total: Reactive.map(list, (all) => all.length), rows, onAdd: Effect.void }
-    }),
-  )(BoardView)
+    },
+    BoardView,
+  )
 
-const LooseView = View.make("LooseView", {}, () =>
-  jsx("p", {
+const LooseView = Component.make({}, function LooseView() {
+  return jsx("p", {
     role: "note",
     title: { not: "text" },
     onClick: undefined,
     children: [null, "kept", Reactive.map(Reactive.succeed(1), () => null)],
-  }),
-)
+  })
+})
 
-describe("composition", () => {
+describe("components", () => {
   it.live("typing changes UI state, and one click can run an effect and reset the draft", () =>
     Effect.gen(function* () {
       const saved = yield* Ref.make<ReadonlyArray<string>>([])
 
-      yield* mount(Draft(saved))
+      yield* mount(makeDraft(saved))
 
       const input = yield* find("textbox", "Note")
       const urgent = yield* find("checkbox", "Urgent")
@@ -183,7 +195,7 @@ describe("composition", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
       const items = yield* Queue.unbounded<Reactive.Reactive<Item>>()
 
-      yield* mount(Listed(Reactive.fromSubscriptionRef(list), items))
+      yield* mount(makeListed(Reactive.fromSubscriptionRef(list), items))
       yield* findText("Alpha")
 
       const item = yield* Queue.take(items)

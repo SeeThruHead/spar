@@ -5,7 +5,7 @@ const rules = (source: string): ReadonlyArray<string> =>
   check("View.tsx", source).map((violation) => violation.rule)
 
 const made = (name: string, params: string, body: string): string =>
-  `export const ${name} = View.make("${name}", {}, (${params}) => ${body})`
+  `export const ${name} = Component.make({}, function ${name}(${params}) { return ${body} })`
 
 describe("the JSX build check", () => {
   it("says where each problem is, one to a line", () => {
@@ -41,7 +41,9 @@ describe("the JSX build check", () => {
 
     expect(rules(made("Row", "{ title, onRemove }", body))).toEqual([])
     expect(
-      rules(`const Rows = pipe(${made("Row", "", "<><li>One</li></>").slice(7)}, wrap)`),
+      rules(
+        `const Rows = pipe(Component.make({}, function Row() { return <><li>One</li></> }), wrap)`,
+      ),
     ).toEqual([])
   })
 
@@ -54,7 +56,7 @@ describe("the JSX build check", () => {
     expect(rules(block)).toEqual(["views-need-a-schema"])
     expect(rules(loose)).toEqual(["views-need-a-schema"])
     expect(format(check("Row.tsx", plain))).toMatch(
-      /^\[SPAR_VIEW_WITHOUT_SCHEMA\] .*\n {2}at Row\.tsx:1:\d+\n {2}fix: Make the view with View\.make/,
+      /^\[SPAR_VIEW_WITHOUT_SCHEMA\] .*\n {2}at Row\.tsx:1:\d+\n {2}fix: Make it a component with Component\.make/,
     )
   })
 
@@ -77,7 +79,7 @@ describe("the JSX build check", () => {
   })
 
   it("rejects running an Effect from a view and reports where", () => {
-    const source = `export const Count = View.make("Count", {}, ({ count }) => {\n  const now = Effect.runSync(count.get)\n  return <output>{now}</output>\n})`
+    const source = `export const Count = Component.make({}, function Count({ count }) {\n  const now = Effect.runSync(count.get)\n  return <output>{now}</output>\n})`
 
     expect(check("Count.tsx", source)).toMatchObject([
       { rule: "no-effect-run-in-views", file: "Count.tsx", line: 2, column: 15 },

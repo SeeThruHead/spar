@@ -1,40 +1,45 @@
 import { Schema } from "effect"
-import { Props, UiState, View } from "spar"
+import { Component, Props, UiState } from "spar"
 
-const LabelView = View.make("LabelView", { text: Schema.String }, ({ text }) => <span>{text}</span>)
+const LabelView = Component.make({ text: Schema.String }, function LabelView({ text }) {
+  return <span>{text}</span>
+})
 
-export const DraftView = View.make(
-  "DraftView",
+export const DraftView = Component.make(
   {
     draft: Props.State(Schema.String),
     urgent: Props.State(Schema.Boolean),
     saved: Props.Reactive(Schema.String),
     onSave: Props.Action,
   },
-  ({ draft, urgent, saved, onSave }) => (
-    <>
-      <label>
-        <LabelView text="Note" />
-        <input value={draft} onInput={(event) => UiState.set(draft, event.currentTarget.value)} />
-      </label>
-      <label>
-        <LabelView text="Urgent" />
-        <input type="checkbox" checked={urgent} onChange={UiState.update(urgent, (on) => !on)} />
-      </label>
-      <button disabled={false} hidden={urgent} onClick={[onSave, UiState.set(draft, "")]}>
-        Save note
-      </button>
-      <output aria-label="Saved">{saved}</output>
-    </>
-  ),
+  function DraftView({ draft, urgent, saved, onSave }) {
+    return (
+      <>
+        <label>
+          <LabelView text="Note" />
+          <input value={draft} onInput={(event) => UiState.set(draft, event.currentTarget.value)} />
+        </label>
+        <label>
+          <LabelView text="Urgent" />
+          <input type="checkbox" checked={urgent} onChange={UiState.update(urgent, (on) => !on)} />
+        </label>
+        <button disabled={false} hidden={urgent} onClick={[onSave, UiState.set(draft, "")]}>
+          Save note
+        </button>
+        <output aria-label="Saved">{saved}</output>
+      </>
+    )
+  },
 )
 
-export const SpanView = View.make("SpanView", { span: Schema.String }, ({ span }) => (
-  <p role="note">{span}</p>
-))
+export const SpanView = Component.make({ span: Schema.String }, function SpanView({ span }) {
+  return <p role="note">{span}</p>
+})
 
-export const EmptyView = View.make("EmptyView", {}, () => <p role="status">Nothing here</p>)
+export const EmptyView = Component.make({}, function EmptyView() {
+  return <p role="status">Nothing here</p>
+})
 
-export const CountView = View.make("CountView", { count: Schema.Finite }, ({ count }) => (
-  <p role="status">{count} items</p>
-))
+export const CountView = Component.make({ count: Schema.Finite }, function CountView({ count }) {
+  return <p role="status">{count} items</p>
+})

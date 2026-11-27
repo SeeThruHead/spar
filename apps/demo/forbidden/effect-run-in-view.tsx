@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect"
-import { Props, View } from "spar"
+import { Component, Props } from "spar"
 
-export const CountView = View.make(
-  "CountView",
+export const CountView = Component.make(
   { count: Props.Reactive(Schema.Finite) },
-  ({ count }) => <output>{Effect.runSync(count.get)}</output>,
+  function CountView({ count }) {
+    return <output>{Effect.runSync(count.get)}</output>
+  },
 )

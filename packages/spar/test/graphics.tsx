@@ -1,53 +1,60 @@
 import { Schema } from "effect"
-import { Props, Reactive, View } from "spar"
+import { Component, Props, Reactive } from "spar"
 import { Item } from "./views.tsx"
 
-export const BadgeView = View.make(
-  "BadgeView",
+export const BadgeView = Component.make(
   {
     active: Props.Reactive(Schema.Boolean),
     tone: Props.Reactive(Schema.NullOr(Schema.String)),
     label: Schema.String,
   },
-  ({ active, tone, label }) => (
-    <button
-      class={{ badge: true, "is-active is-loud": active }}
-      style={{ color: tone, fontWeight: "bold", "--gap": 4 }}
-      aria-pressed={active}
-      data-selected={active}
-      data-kind="badge"
-      data-tone={tone}
-      title={label}
-    >
-      <span class="badge-label">{label}</span>
-    </button>
-  ),
+  function BadgeView({ active, tone, label }) {
+    return (
+      <button
+        class={{ badge: true, "is-active is-loud": active }}
+        style={{ color: tone, fontWeight: "bold", "--gap": 4 }}
+        aria-pressed={active}
+        data-selected={active}
+        data-kind="badge"
+        data-tone={tone}
+        title={label}
+      >
+        <span class="badge-label">{label}</span>
+      </button>
+    )
+  },
 )
 
-export const IconView = View.make(
-  "IconView",
+export const IconView = Component.make(
   { size: Props.Reactive(Schema.Finite) },
-  ({ size }) => (
-    <svg viewBox="0 0 10 10" width={size} role="img" aria-label="Dot">
-      <circle cx="5" cy="5" r="4" class={{ dot: true }} tabIndex={0} />
-      <foreignObject>
-        <p>Inside the drawing</p>
-      </foreignObject>
-    </svg>
-  ),
+  function IconView({ size }) {
+    return (
+      <svg viewBox="0 0 10 10" width={size} role="img" aria-label="Dot">
+        <circle cx="5" cy="5" r="4" class={{ dot: true }} tabIndex={0} />
+        <foreignObject>
+          <p>Inside the drawing</p>
+        </foreignObject>
+      </svg>
+    )
+  },
 )
 
-export const PairView = View.make("PairView", { item: Props.Reactive(Item) }, ({ item }) => (
-  <>
-    <dt>{Reactive.map(item, (current) => current.id)}</dt>
-    <dd>{Reactive.map(item, (current) => current.label)}</dd>
-  </>
-))
+export const PairView = Component.make({ item: Props.Reactive(Item) }, function PairView({ item }) {
+  return (
+    <>
+      <dt>{Reactive.map(item, (current) => current.id)}</dt>
+      <dd>{Reactive.map(item, (current) => current.label)}</dd>
+    </>
+  )
+})
 
-export const GlossaryView = View.make("GlossaryView", { rows: Props.Element }, ({ rows }) => (
-  <dl aria-label="Glossary">{rows}</dl>
-))
+export const GlossaryView = Component.make(
+  { rows: Props.Element },
+  function GlossaryView({ rows }) {
+    return <dl aria-label="Glossary">{rows}</dl>
+  },
+)
 
-export const RowsView = View.make("RowsView", { rows: Props.Element }, ({ rows }) => (
-  <ul aria-label="Rows">{rows}</ul>
-))
+export const RowsView = Component.make({ rows: Props.Element }, function RowsView({ rows }) {
+  return <ul aria-label="Rows">{rows}</ul>
+})

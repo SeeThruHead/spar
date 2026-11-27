@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema, SubscriptionRef, pipe } from "effect"
-import { Props, Reactive, UiState, View, compose, uses, withHandlers, withProps } from "spar"
+import { Component, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 import { fragment } from "../src/internal/element.ts"
 import { allShown } from "../src/internal/props.ts"
@@ -12,37 +12,57 @@ import {
   sourceOf,
   sourced,
 } from "../src/internal/inspect.ts"
-import { Toolbar } from "./composed.tsx"
+import { Toolbar } from "./components.tsx"
 import { BadgeView } from "./made.tsx"
 import { NoteView, TwiceView } from "./tree.tsx"
 
 class Lost extends Schema.TaggedError<Lost, { readonly brand: unique symbol }>()("Lost", {}) {}
 
-const Pair = View.make("Pair", { left: Props.Element, right: Props.Element }, ({ left, right }) =>
-  fragment([left, "and", right]),
+const Pair = Component.make(
+  { left: Props.Element, right: Props.Element },
+  function Pair({ left, right }) {
+    return fragment([left, "and", right])
+  },
 )
 
-const Sorry = View.make("Sorry", { error: Schema.Unknown }, () => fragment(["Sorry"]))
+const Sorry = Component.make({ error: Schema.Unknown }, function Sorry() {
+  return fragment(["Sorry"])
+})
 
-const Listed = View.make("Listed", { rows: Props.Element }, ({ rows }) => rows)
+const Listed = Component.make({ rows: Props.Element }, function Listed({ rows }) {
+  return rows
+})
 
-const Note = compose(withProps({ id: Schema.String }), uses(["Notes", "Router.Router"]), ({ id }) =>
-  Effect.map(UiState.make("text", Schema.String, "new"), (text) => ({
-    id,
-    text,
-    onClear: UiState.set(text, ""),
-  })),
-)(NoteView)
+const Note = Component.uses(
+  ["Notes", "Router.Router"],
+  Component.make(
+    { id: Schema.String },
+    function* Note() {
+      const text = yield* UiState.make("text", Schema.String, "new")
 
-const Twice = compose(uses(["Clock"]), () =>
-  Effect.map(UiState.make("same", Schema.String, "one"), (first) => ({ first })),
-)(TwiceView)
+      return { text, onClear: UiState.set(text, "") }
+    },
+    NoteView,
+  ),
+)
 
-const Board = (items: Reactive.Reactive<ReadonlyArray<string>>) =>
-  compose(
-    Effect.fnUntraced(function* () {
+const Twice = Component.uses(
+  ["Clock"],
+  Component.make(
+    {},
+    function* Twice() {
+      return { first: yield* UiState.make("same", Schema.String, "one") }
+    },
+    TwiceView,
+  ),
+)
+
+const makeBoard = (items: Reactive.Reactive<ReadonlyArray<string>>) =>
+  Component.make(
+    {},
+    function* Board() {
       return {
-        left: yield* View.child(Twice, {}),
+        left: yield* Twice.mount({}),
         right: fragment([
           yield* pipe(
             items,
@@ -55,22 +75,35 @@ const Board = (items: Reactive.Reactive<ReadonlyArray<string>>) =>
           BadgeView({ text: "badge" }),
         ]),
       }
-    }),
-  )(Pair)
+    },
+    Pair,
+  )
 
-const Rows = compose(() =>
-  Effect.map(
-    pipe(
-      Reactive.succeed(["a"]),
-      Reactive.mapBy(
-        (id: string) => id,
-        BadgeView,
-        (_item, id) => ({ text: `row ${id}` }),
+const Rows = Component.make(
+  {},
+  function* Rows() {
+    return {
+      rows: yield* pipe(
+        Reactive.succeed(["a"]),
+        Reactive.mapBy(
+          (id: string) => id,
+          BadgeView,
+          (_item, id) => ({ text: `row ${id}` }),
+        ),
       ),
-    ),
-    (rows) => ({ rows }),
-  ),
-)(Listed)
+    }
+  },
+  Listed,
+)
+
+const shown = (text: string) =>
+  Component.make(
+    {},
+    function* Badge() {
+      return yield* Effect.succeed({ text })
+    },
+    BadgeView,
+  )
 
 const inspected = <A, E, R>(use: (inspector: Inspecting) => Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
@@ -92,10 +125,16 @@ const onPage = (): ReadonlySet<number> =>
 
 const calm: "calm" | "loud" = "calm"
 
-const NamedBadge = compose(
-  uses(["Clock"]),
-  withHandlers(() => ({ text: "named badge", tone: calm })),
-)(BadgeView)
+const NamedBadge = Component.uses(
+  ["Clock"],
+  Component.make(
+    {},
+    function* NamedBadge() {
+      return yield* Effect.succeed({ text: "named badge", tone: calm })
+    },
+    BadgeView,
+  ),
+)
 
 describe("what the inspector knows about a composed component", () => {
   it.live("with a named view at the end: that view's name, and the services it uses", () =>
@@ -137,7 +176,7 @@ describe("what the inspector knows about what is on the page", () => {
       Effect.fnUntraced(function* (inspector) {
         const items = yield* SubscriptionRef.make<ReadonlyArray<string>>(["a"])
 
-        yield* Testing.mount(Board(Reactive.fromSubscriptionRef(items)))
+        yield* Testing.mount(makeBoard(Reactive.fromSubscriptionRef(items)))
 
         const badge = yield* Testing.findText("badge")
         const seen = Option.getOrThrow(inspector.find(idOf(badge)))
@@ -158,7 +197,7 @@ describe("what the inspector knows about what is on the page", () => {
       Effect.fnUntraced(function* (inspector) {
         const items = yield* SubscriptionRef.make<ReadonlyArray<string>>(["a", "b"])
 
-        yield* Testing.mount(Board(Reactive.fromSubscriptionRef(items)))
+        yield* Testing.mount(makeBoard(Reactive.fromSubscriptionRef(items)))
 
         const second = (yield* Testing.find("button", "Clear b")).closest("li")
         const note = Option.getOrThrow(inspector.find(idOf(second)))
@@ -166,11 +205,11 @@ describe("what the inspector knows about what is on the page", () => {
 
         expect([note.name, note.placed]).toEqual([
           "NoteView",
-          Option.some({ path: ["Pair", "Note[b]"], services: ["Notes", "Router.Router"] }),
+          Option.some({ path: ["Board", "Note[b]"], services: ["Notes", "Router.Router"] }),
         ])
         expect([twice.name, twice.placed]).toEqual([
           "TwiceView",
-          Option.some({ path: ["Pair", "Twice"], services: ["Clock"] }),
+          Option.some({ path: ["Board", "Twice"], services: ["Clock"] }),
         ])
         expect(allShown(NoteView.props, note.props)).toEqual({
           id: "b",
@@ -210,7 +249,7 @@ describe("what the inspector knows about what is on the page", () => {
       Effect.fnUntraced(function* (inspector) {
         yield* Testing.mount(
           pipe(
-            compose(() => Effect.succeed({ text: "safe" }))(BadgeView),
+            shown("safe"),
             View.recover(Lost, Sorry),
             View.recover(Schema.Struct({ error: Schema.String }), Sorry),
           ),
@@ -255,7 +294,7 @@ describe("what the inspector knows about what is on the page", () => {
 
   it.live("with no inspector nothing is marked", () =>
     Effect.gen(function* () {
-      yield* Testing.mount(compose(() => Effect.succeed({ text: "plain" }))(BadgeView))
+      yield* Testing.mount(shown("plain"))
       expect((yield* Testing.findText("plain")).getAttribute(mark)).toBeNull()
       expect(document.querySelector(`[${mark}]`)).toBeNull()
     }),

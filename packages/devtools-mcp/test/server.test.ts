@@ -6,17 +6,7 @@ import { McpClient, McpProtocol } from "effect/ai"
 import { Command } from "effect/cli"
 import { SecureRandom } from "effect/crypto"
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
-import {
-  Props,
-  Router,
-  State as OneState,
-  Store,
-  Timeline,
-  UiState,
-  View,
-  compose,
-  uses,
-} from "spar"
+import { Component, Props, Router, State as OneState, Store, Timeline, UiState } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
 import { jsx } from "spar/jsx-runtime"
@@ -103,20 +93,28 @@ const openInspected = Effect.fnUntraced(function* () {
   )
 })
 
-const NoteView = View.make(
-  "NoteView",
+const NoteView = Component.make(
   { text: Props.State(Schema.String), count: Props.Reactive(Schema.Finite) },
-  ({ text, count }) => jsx("p", { children: [text, count] }),
+  function NoteView({ text, count }) {
+    return jsx("p", { children: [text, count] })
+  },
 )
 
-const Note = compose(
-  uses(["Tally"]),
-  Effect.fnUntraced(function* () {
-    const tally = yield* Tally
+const Note = Component.uses(
+  ["Tally"],
+  Component.make(
+    {},
+    function* Note() {
+      const tally = yield* Tally
 
-    return { text: yield* UiState.make("text", Schema.String, "draft"), count: tally.select.count }
-  }),
-)(NoteView)
+      return {
+        text: yield* UiState.make("text", Schema.String, "draft"),
+        count: tally.select.count,
+      }
+    },
+    NoteView,
+  ),
+)
 
 const span = (
   name: string,
@@ -243,15 +241,14 @@ describe("the devtools server for agents", () => {
           moments: [{ seq: 2 }],
         })
         expect((yield* mcp.call("get_ui_state", {})).said).toEqual([
-          { path: ["NoteView"], name: "text", value: "draft" },
+          { path: ["Note"], name: "text", value: "draft" },
         ])
         expect(
-          (yield* mcp.call("set_ui_state", { path: ["NoteView"], name: "text", value: "typed" }))
-            .said,
-        ).toEqual([{ path: ["NoteView"], name: "text", value: "typed" }])
+          (yield* mcp.call("set_ui_state", { path: ["Note"], name: "text", value: "typed" })).said,
+        ).toEqual([{ path: ["Note"], name: "text", value: "typed" }])
 
         const refused = yield* mcp.call("set_ui_state", {
-          path: ["NoteView"],
+          path: ["Note"],
           name: "text",
           value: 5,
         })
@@ -263,20 +260,20 @@ describe("the devtools server for agents", () => {
 
         yield* mcp.call("load_session", {
           stores: [],
-          ui: [{ path: ["NoteView"], name: "text", value: "from a session" }],
+          ui: [{ path: ["Note"], name: "text", value: "from a session" }],
         })
 
         expect((yield* mcp.call("get_ui_state", {})).said).toEqual([
-          { path: ["NoteView"], name: "text", value: "from a session" },
+          { path: ["Note"], name: "text", value: "from a session" },
         ])
-        yield* mcp.call("set_ui_state", { path: ["NoteView"], name: "text", value: "typed" })
+        yield* mcp.call("set_ui_state", { path: ["Note"], name: "text", value: "typed" })
         expect((yield* mcp.call("list_components", {})).said).toEqual([
-          { name: "NoteView", place: "NoteView" },
+          { name: "NoteView", place: "Note" },
         ])
         expect((yield* mcp.call("list_components", { name: "Other" })).said).toEqual([])
-        expect((yield* mcp.call("get_component", { place: "NoteView" })).said).toEqual({
+        expect((yield* mcp.call("get_component", { place: "Note" })).said).toEqual({
           name: "NoteView",
-          place: "NoteView",
+          place: "Note",
           services: ["Tally"],
           recovers: [],
           props: { text: "typed", count: 7 },

@@ -1,5 +1,4 @@
-import { Effect } from "effect"
-import { Handle, Router, View, compose } from "spar"
+import { Component, Handle, Router } from "spar"
 import { Toast } from "@spar/ui"
 import {
   CalendarStory,
@@ -29,8 +28,9 @@ const combobox = Router.route("/combobox")
 const calendar = Router.route("/calendar")
 const datePicker = Router.route("/date-picker")
 
-export const Shell = compose(
-  Effect.fnUntraced(function* () {
+export const Shell = Component.make(
+  {},
+  function* Shell() {
     const router = yield* Router.Router
     const main = yield* Handle.make
 
@@ -68,7 +68,8 @@ export const Shell = compose(
         ],
         otherwise: MissingView,
       }),
-      toasts: yield* View.child(Toast.Viewport, {}),
+      toasts: yield* Toast.Viewport.mount({}),
     }
-  }),
-)(ShellView)
+  },
+  ShellView,
+)

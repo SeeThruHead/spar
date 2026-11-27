@@ -1,13 +1,14 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Option, Ref, Schema } from "effect"
-import { State, Timeline, UiState, compose } from "spar"
+import { Component, State, Timeline, UiState } from "spar"
 import * as Testing from "spar/testing"
 import * as Dom from "../src/internal/dom.ts"
 import { DraftView } from "./typing.tsx"
 
-const Draft = compose(
-  Effect.fnUntraced(function* () {
+const Draft = Component.make(
+  {},
+  function* Draft() {
     const text = yield* UiState.make("text", Schema.String, "")
 
     return {
@@ -20,8 +21,9 @@ const Draft = compose(
       }),
       onClear: UiState.set(text, ""),
     }
-  }),
-)(DraftView)
+  },
+  DraftView,
+)
 
 const typedIn = (
   tag: string,

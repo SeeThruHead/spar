@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema, SubscriptionRef } from "effect"
-import { Form, Handle, Overlay, Props, Reactive, Router, UiState, compose } from "spar"
+import { Component, Form, Handle, Overlay, Props, Reactive, Router, UiState } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
@@ -11,9 +11,10 @@ import { backedBy, fromCell } from "../src/internal/reactive.ts"
 import type { Kept } from "../src/internal/uiTree.ts"
 import { BadgeView, CardView } from "./made.tsx"
 
-const Card = (picked: SubscriptionRef.SubscriptionRef<string>) =>
-  compose(
-    Effect.fnUntraced(function* () {
+const makeCard = (picked: SubscriptionRef.SubscriptionRef<string>) =>
+  Component.make(
+    {},
+    function* Card() {
       const draft = yield* UiState.make("draft", Schema.String, "hello")
 
       return {
@@ -25,8 +26,9 @@ const Card = (picked: SubscriptionRef.SubscriptionRef<string>) =>
         onSave: SubscriptionRef.set(picked, "saved"),
         onPick: (id: string) => SubscriptionRef.set(picked, id),
       }
-    }),
-  )(CardView)
+    },
+    CardView,
+  )
 
 const kept = () => {
   const tree = Trees.makeTree()
@@ -47,7 +49,7 @@ describe("a view made from a Schema of its props", () => {
     Effect.gen(function* () {
       const picked = yield* SubscriptionRef.make("Notes")
 
-      yield* Testing.mount(Card(picked))
+      yield* Testing.mount(makeCard(picked))
       yield* Testing.find("heading", "Notes")
       expect((yield* Testing.findText("2 notes")).dataset["tone"]).toBe("calm")
       expect((yield* Testing.findText("inside")).dataset["tone"]).toBe("loud")
@@ -137,8 +139,8 @@ describe("a view made from a Schema of its props", () => {
     )
   })
 
-  it("the build check lets JSX be the body of View.make and nowhere else in a call", () => {
-    const made = `const AView = View.make("A", { text: Schema.String }, ({ text }) => <p>{text}</p>)`
+  it("the build check lets JSX be the body of Component.make and nowhere else in a call", () => {
+    const made = `const A = Component.make({ text: Schema.String }, function A({ text }) { return <p>{text}</p> })`
     const other = `const rows = items.map((item) => <li>{item}</li>)`
 
     expect(check("a.tsx", made)).toEqual([])

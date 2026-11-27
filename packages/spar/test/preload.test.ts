@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Context, Deferred, Effect, Layer, Ref, Schedule, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Query, Reactive, Router, compose, withProps } from "spar"
+import { Component, Query, Reactive, Router } from "spar"
 import * as Testing from "spar/testing"
 import { statusOf, valueOf } from "./results.ts"
 import { DoorView, HallView, OrdersView } from "./units.tsx"
@@ -50,36 +50,41 @@ const home = Router.route("/")
 
 const ordersOf = Router.route("/orders/:id", Schema.Struct({ id: Schema.FiniteFromString }))
 
-const Door = compose(
-  Effect.fnUntraced(function* () {
+const Door = Component.make(
+  {},
+  function* Door() {
     const router = yield* Router.Router
 
     return { orders: router.link(ordersOf, { id: 7 }) }
-  }),
-)(DoorView)
+  },
+  DoorView,
+)
 
-const OrdersPage = compose(
-  withProps({ id: Schema.Finite }),
-  Effect.fnUntraced(function* ({ id }) {
+const OrdersPage = Component.make(
+  { id: Schema.Finite },
+  function* OrdersPage({ id }) {
     const orders = yield* Orders.ask(id)
 
     return {
       status: statusOf(orders),
       count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
     }
-  }),
-)(OrdersView)
+  },
+  OrdersView,
+)
 
-const Hall = compose(
-  Effect.fnUntraced(function* () {
+const Hall = Component.make(
+  {},
+  function* Hall() {
     return {
       page: yield* Router.outlet({
         routes: [Router.on(home, Door), Router.on(ordersOf, OrdersPage)],
         otherwise: Door,
       }),
     }
-  }),
-)(HallView)
+  },
+  HallView,
+)
 
 const layer = Layer.mergeAll(Orders.live, Router.Router.layerMemory("/")).pipe(
   Layer.provideMerge(Shop.layer),

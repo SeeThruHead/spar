@@ -1,5 +1,5 @@
 import { Array, Effect, Option, pipe, Schema } from "effect"
-import { Events, Handle, Overlay, Props, Reactive, UiState, View, compose, withProps } from "spar"
+import { Component, Events, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { ListboxListView, ListboxOptionView, ListboxView } from "./ListboxView.tsx"
 import { Ids } from "./ids.ts"
 import { focusAt, target } from "./roving.ts"
@@ -32,8 +32,8 @@ const moveTo = (
 const choosing: ReadonlySet<string> = new Set(["Enter", " "])
 
 const List = pipe(
-  compose(
-    withProps({
+  Component.make(
+    {
       id: Schema.String,
       label: Schema.String,
       choices: Schema.Array(Choice),
@@ -41,8 +41,8 @@ const List = pipe(
       anchor: Props.Handle,
       onChange: Props.Callback(Schema.String),
       onClose: Props.Action,
-    }),
-    Effect.fnUntraced(function* (props) {
+    },
+    function* ListboxList(props) {
       const handles = yield* Effect.forEach(props.choices, () => Handle.make)
       const place = yield* Overlay.position(props.anchor)
       const current = yield* props.value.get
@@ -80,8 +80,9 @@ const List = pipe(
           }),
         ),
       }
-    }),
-  )(ListboxListView),
+    },
+    ListboxListView,
+  ),
   View.portal,
 )
 
@@ -93,15 +94,15 @@ const labelOf = (choices: ReadonlyArray<Choice>, value: string): string =>
     { onNone: () => "", onSome: (choice) => choice.label },
   )
 
-export const Listbox = compose(
-  withProps({
+export const Listbox = Component.make(
+  {
     label: Schema.String,
     name: Schema.String,
     choices: Schema.Array(Choice),
     value: Props.Reactive(Schema.String),
     onChange: Props.Callback(Schema.String),
-  }),
-  Effect.fnUntraced(function* (props) {
+  },
+  function* Listbox(props) {
     const ids = yield* Ids
     const listId = yield* ids.next
     const open = yield* UiState.make("open", Schema.Boolean, false)
@@ -132,5 +133,6 @@ export const Listbox = compose(
         opening.has(event.key) ? [Events.cancel(event), UiState.set(open, true)] : [],
       list,
     }
-  }),
-)(ListboxView)
+  },
+  ListboxView,
+)

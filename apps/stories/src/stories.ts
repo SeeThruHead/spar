@@ -1,5 +1,5 @@
 import { Effect, Schema, pipe } from "effect"
-import { Form, Reactive, Store, UiState, View, compose } from "spar"
+import { Component, Form, Reactive, Store, UiState } from "spar"
 import {
   Calendar,
   Combobox,
@@ -47,8 +47,9 @@ class Saved extends Store.Tag<Saved>()("stories/Saved", {
   },
 }) {}
 
-const ControlsForm = compose(
-  Effect.fnUntraced(function* () {
+const ControlsForm = Component.make(
+  {},
+  function* ControlsForm() {
     const store = yield* Saved
     const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
     const compact = yield* UiState.make("compact", Schema.Boolean, false)
@@ -75,15 +76,17 @@ const ControlsForm = compose(
       onToggleCompact: UiState.update(compact, (on) => !on),
       onReset: form.reset,
     }
-  }),
-)(ControlsView)
+  },
+  ControlsView,
+)
 
 export const Controls = Saved.with(ControlsForm)
 
-export const TabsStory = compose(
-  Effect.fnUntraced(function* () {
+export const TabsStory = Component.make(
+  {},
+  function* TabsStory() {
     return {
-      tabs: yield* View.child(Tabs, {
+      tabs: yield* Tabs.mount({
         label: "Project sections",
         tabs: [
           {
@@ -96,16 +99,18 @@ export const TabsStory = compose(
         ],
       }),
     }
-  }),
-)(TabsStoryView)
+  },
+  TabsStoryView,
+)
 
-export const MenuStory = compose(
-  Effect.fnUntraced(function* () {
+export const MenuStory = Component.make(
+  {},
+  function* MenuStory() {
     const chosen = yield* UiState.make("chosen", Schema.String, "none")
 
     return {
       chosen,
-      menu: yield* View.child(Menu, {
+      menu: yield* Menu.mount({
         label: "More actions",
         text: "More actions",
         items: [
@@ -115,11 +120,13 @@ export const MenuStory = compose(
         ],
       }),
     }
-  }),
-)(MenuStoryView)
+  },
+  MenuStoryView,
+)
 
-export const DialogStory = compose(
-  Effect.fnUntraced(function* () {
+export const DialogStory = Component.make(
+  {},
+  function* DialogStory() {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     return {
@@ -130,19 +137,21 @@ export const DialogStory = compose(
         Reactive.when(
           Dialog(
             { id: "details", title: "Project details" },
-            View.child(TextView, {
-              text: "Created last spring, three members, on the team plan.",
-            }),
+            Effect.sync(() =>
+              TextView({ text: "Created last spring, three members, on the team plan." }),
+            ),
           ),
           { onClose: UiState.set(open, false) },
         ),
       ),
     }
-  }),
-)(DialogStoryView)
+  },
+  DialogStoryView,
+)
 
-export const ToastStory = compose(
-  Effect.fnUntraced(function* () {
+export const ToastStory = Component.make(
+  {},
+  function* ToastStory() {
     const toasts = yield* Toast.Toasts
 
     return {
@@ -150,19 +159,23 @@ export const ToastStory = compose(
       onNotify: toasts.show("Your changes are saved", "success"),
       onWarn: toasts.show("The server could not be reached", "problem"),
     }
-  }),
-)(ToastStoryView)
+  },
+  ToastStoryView,
+)
 
-export const TooltipStory = compose(
-  Effect.fnUntraced(function* () {
+export const TooltipStory = Component.make(
+  {},
+  function* TooltipStory() {
     return { tip: yield* Tooltip.make("Removes the project for everyone on the team") }
-  }),
-)(TooltipStoryView)
+  },
+  TooltipStoryView,
+)
 
-export const PopoverStory = compose(
-  Effect.fnUntraced(function* () {
+export const PopoverStory = Component.make(
+  {},
+  function* PopoverStory() {
     return {
-      popover: yield* View.child(Popover, {
+      popover: yield* Popover.mount({
         label: "Sharing",
         text: "Share",
         content: TextView({
@@ -170,48 +183,54 @@ export const PopoverStory = compose(
         }),
       }),
     }
-  }),
-)(PopoverStoryView)
+  },
+  PopoverStoryView,
+)
 
-export const DatePickerStory = compose(
-  Effect.fnUntraced(function* () {
+export const DatePickerStory = Component.make(
+  {},
+  function* DatePickerStory() {
     const day = yield* UiState.make("start", Schema.String, "2026-11-26")
 
     return {
       day,
-      picker: yield* View.child(DatePicker, {
+      picker: yield* DatePicker.mount({
         label: "Start",
         name: "start",
         value: day,
         onChange: (picked) => UiState.set(day, picked),
       }),
     }
-  }),
-)(DatePickerStoryView)
+  },
+  DatePickerStoryView,
+)
 
-export const CalendarStory = compose(
-  Effect.fnUntraced(function* () {
+export const CalendarStory = Component.make(
+  {},
+  function* CalendarStory() {
     const day = yield* UiState.make("day", Schema.String, "2026-11-26")
 
     return {
       day,
-      calendar: yield* View.child(Calendar, {
+      calendar: yield* Calendar.mount({
         label: "Due date",
         value: day,
         autoFocus: false,
         onChange: (picked) => UiState.set(day, picked),
       }),
     }
-  }),
-)(CalendarStoryView)
+  },
+  CalendarStoryView,
+)
 
-export const ComboboxStory = compose(
-  Effect.fnUntraced(function* () {
+export const ComboboxStory = Component.make(
+  {},
+  function* ComboboxStory() {
     const fruit = yield* UiState.make("fruit", Schema.String, "")
 
     return {
       picked: fruit,
-      combobox: yield* View.child(Combobox, {
+      combobox: yield* Combobox.mount({
         label: "Fruit",
         name: "fruit",
         choices: [
@@ -224,16 +243,18 @@ export const ComboboxStory = compose(
         onChange: (value) => UiState.set(fruit, value),
       }),
     }
-  }),
-)(ComboboxStoryView)
+  },
+  ComboboxStoryView,
+)
 
-export const ListboxStory = compose(
-  Effect.fnUntraced(function* () {
+export const ListboxStory = Component.make(
+  {},
+  function* ListboxStory() {
     const size = yield* UiState.make("size", Schema.String, "m")
 
     return {
       chosen: size,
-      listbox: yield* View.child(Listbox, {
+      listbox: yield* Listbox.mount({
         label: "Size",
         name: "size",
         choices: [
@@ -245,5 +266,6 @@ export const ListboxStory = compose(
         onChange: (value) => UiState.set(size, value),
       }),
     }
-  }),
-)(ListboxStoryView)
+  },
+  ListboxStoryView,
+)

@@ -1,11 +1,12 @@
-import { Effect, pipe } from "effect"
-import { Reactive, compose } from "spar"
+import { pipe } from "effect"
+import { Component, Reactive } from "spar"
 import type { Row } from "../shared/rows.ts"
 import { TableStore } from "./TableStore.ts"
 import { RowView, TableView } from "./TableView.tsx"
 
-export const Table = compose(
-  Effect.fnUntraced(function* () {
+export const Table = Component.make(
+  {},
+  function* Table() {
     const store = yield* TableStore
     const rows = yield* pipe(
       store.select.rows,
@@ -32,5 +33,6 @@ export const Table = compose(
       onClear: store.commands.cleared(),
       onSwap: store.commands.swapped(),
     }
-  }),
-)(TableView)
+  },
+  TableView,
+)

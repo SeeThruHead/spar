@@ -1,14 +1,14 @@
 import { Schema } from "effect"
-import { Props, UiState, View } from "spar"
+import { Component, Props, UiState } from "spar"
 
-export const BadgeView = View.make(
-  "Badge",
+export const BadgeView = Component.make(
   { text: Schema.String, tone: Schema.optional(Schema.Literals(["calm", "loud"])) },
-  ({ text, tone }) => <span data-tone={tone ?? "calm"}>{text}</span>,
+  function Badge({ text, tone }) {
+    return <span data-tone={tone ?? "calm"}>{text}</span>
+  },
 )
 
-export const CardView = View.make(
-  "Card",
+export const CardView = Component.make(
   {
     title: Props.Reactive(Schema.String),
     draft: Props.State(Schema.String),
@@ -18,19 +18,21 @@ export const CardView = View.make(
     onSave: Props.Action,
     onPick: Props.Callback(Schema.String),
   },
-  ({ title, draft, count, body, field, onSave, onPick }) => (
-    <article>
-      <h2>{title}</h2>
-      <BadgeView text={`${count} notes`} />
-      <input
-        aria-label="Draft"
-        ref={field}
-        value={draft}
-        onInput={(event) => UiState.set(draft, event.currentTarget.value)}
-      />
-      {body}
-      <button onClick={onSave}>Save</button>
-      <button onClick={onPick("first")}>Pick first</button>
-    </article>
-  ),
+  function Card({ title, draft, count, body, field, onSave, onPick }) {
+    return (
+      <article>
+        <h2>{title}</h2>
+        <BadgeView text={`${count} notes`} />
+        <input
+          aria-label="Draft"
+          ref={field}
+          value={draft}
+          onInput={(event) => UiState.set(draft, event.currentTarget.value)}
+        />
+        {body}
+        <button onClick={onSave}>Save</button>
+        <button onClick={onPick("first")}>Pick first</button>
+      </article>
+    )
+  },
 )

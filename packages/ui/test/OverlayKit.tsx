@@ -1,9 +1,8 @@
 import { Schema } from "effect"
-import { Props, View } from "spar"
+import { Component, Props } from "spar"
 import { Tooltip } from "../src/index.ts"
 
-export const OverlayKitView = View.make(
-  "OverlayKitView",
+export const OverlayKitView = Component.make(
   {
     remove: Tooltip.Tooltip,
     archive: Tooltip.Tooltip,
@@ -14,22 +13,24 @@ export const OverlayKitView = View.make(
     chosen: Props.Reactive(Schema.String),
     picked: Props.Reactive(Schema.String),
   },
-  ({ remove, archive, popover, size, colour, fruit, chosen, picked }) => (
-    <main>
-      <button type="button" {...remove.trigger}>
-        Delete
-      </button>
-      {remove.bubble}
-      <button type="button" {...archive.trigger}>
-        Archive
-      </button>
-      {archive.bubble}
-      {popover}
-      {size}
-      {colour}
-      <output aria-label="Chosen size">{chosen}</output>
-      {fruit}
-      <output aria-label="Picked fruit">{picked}</output>
-    </main>
-  ),
+  function OverlayKitView({ remove, archive, popover, size, colour, fruit, chosen, picked }) {
+    return (
+      <main>
+        <button type="button" {...remove.trigger}>
+          Delete
+        </button>
+        {remove.bubble}
+        <button type="button" {...archive.trigger}>
+          Archive
+        </button>
+        {archive.bubble}
+        {popover}
+        {size}
+        {colour}
+        <output aria-label="Chosen size">{chosen}</output>
+        {fruit}
+        <output aria-label="Picked fruit">{picked}</output>
+      </main>
+    )
+  },
 )

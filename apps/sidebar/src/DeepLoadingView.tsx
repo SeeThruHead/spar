@@ -1,6 +1,9 @@
-import { Props, View } from "spar"
+import { Component, Props } from "spar"
 import { Org } from "./Deep.ts"
 
-export const DeepLoadingView = View.make("DeepLoadingView", { params: Props.Reactive(Org) }, () => (
-  <p role="status">Loading the page</p>
-))
+export const DeepLoadingView = Component.make(
+  { params: Props.Reactive(Org) },
+  function DeepLoadingView() {
+    return <p role="status">Loading the page</p>
+  },
+)

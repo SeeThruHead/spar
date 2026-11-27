@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Reactive, UiState, compose } from "spar"
+import { Component, Reactive, UiState } from "spar"
 import { AskView } from "./AskView.tsx"
 
 const guide = "https://spar.seethruhead.vip/llms.txt"
@@ -33,8 +33,9 @@ const copied = (text: string): Effect.Effect<string> =>
     }),
   )
 
-export const Ask = compose(
-  Effect.fnUntraced(function* () {
+export const Ask = Component.make(
+  {},
+  function* Ask() {
     const chosen = yield* UiState.make("ask", Choice, "short")
     const said = yield* UiState.make("ask said", Schema.String, "")
     const choose = (choice: Choice) => [UiState.set(chosen, choice), UiState.set(said, "")]
@@ -51,5 +52,6 @@ export const Ask = compose(
         (result) => UiState.set(said, result),
       ),
     }
-  }),
-)(AskView)
+  },
+  AskView,
+)

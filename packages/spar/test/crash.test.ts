@@ -1,21 +1,35 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Effect, Layer, SubscriptionRef, pipe, Schema } from "effect"
-import { App, Props, Reactive, View, compose, withProps } from "spar"
+import { App, Component, Props, Reactive, View } from "spar"
 import * as Testing from "spar/testing"
 import { BrokenPartView, FussyItemView, PageView, WidgetView } from "./crashes.tsx"
 import { RowsView } from "./graphics.tsx"
 import { Item, ItemView, LoadingView } from "./views.tsx"
 
+const corrupt = Effect.die("the widget's data is corrupt")
+
 const Widget = pipe(
-  compose(() => Effect.die("the widget's data is corrupt"))(WidgetView),
+  Component.make(
+    {},
+    function* Widget() {
+      return yield* corrupt
+    },
+    WidgetView,
+  ),
   View.crash(BrokenPartView),
 )
 
 const SlowWidget = pipe(
-  compose(withProps({ id: Schema.String }), ({ id }) =>
-    Effect.andThen(Effect.sleep("10 millis"), Effect.die(`${id} never loaded`)),
-  )(WidgetView),
+  Component.make(
+    { id: Schema.String },
+    function* SlowWidget({ id }) {
+      yield* Effect.sleep("10 millis")
+
+      return yield* Effect.die(`${id} never loaded`)
+    },
+    WidgetView,
+  ),
   View.pending(LoadingView),
   View.mapProps(() => ({ id: "report" })),
 )
@@ -26,21 +40,23 @@ const upper = (text: string): string => {
   return text.toUpperCase()
 }
 
-const Page = (widget: View.Mountable<App.NoProps>) =>
-  compose(
-    Effect.fnUntraced(function* () {
+const makePage = (widget: View.Component<App.NoProps>) =>
+  Component.make(
+    {},
+    function* Page() {
       const label = yield* SubscriptionRef.make("calm")
       const reports = yield* SubscriptionRef.make(0)
 
       return {
-        widget: yield* View.child(widget, {}),
+        widget: yield* widget.mount({}),
         label: Reactive.map(Reactive.fromSubscriptionRef(label), upper),
         reports: Reactive.fromSubscriptionRef(reports),
         onBreak: Effect.die("the button's action is broken"),
         onRename: SubscriptionRef.update(label, (text) => (text === "calm" ? "loud" : "explode")),
       }
-    }),
-  )(PageView)
+    },
+    PageView,
+  )
 
 class Reports extends Context.Service<
   Reports,
@@ -86,7 +102,7 @@ describe("crashes", () => {
       Effect.gen(function* () {
         const reports = yield* Reports
 
-        yield* Testing.mount(Page(Widget))
+        yield* Testing.mount(makePage(Widget))
 
         const alert = yield* Testing.find("alert")
 
@@ -107,7 +123,7 @@ describe("crashes", () => {
     Effect.gen(function* () {
       const reports = yield* Reports
 
-      yield* Testing.mount(Page(Widget))
+      yield* Testing.mount(makePage(Widget))
       yield* Testing.click("button", "Break")
       yield* Testing.click("button", "Break")
       yield* Testing.click("button", "Rename")
@@ -127,7 +143,7 @@ describe("crashes", () => {
       Effect.gen(function* () {
         const reports = yield* Reports
 
-        yield* Testing.mount(Page(SlowWidget))
+        yield* Testing.mount(makePage(SlowWidget))
         yield* Testing.click("button", "Rename")
         yield* Testing.click("button", "Rename")
         yield* Effect.sleep("50 millis")
@@ -148,16 +164,18 @@ describe("crashes", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
 
       yield* Testing.mount(
-        compose(
-          Effect.fnUntraced(function* () {
+        Component.make(
+          {},
+          function* Rows() {
             return {
               rows: yield* pipe(
                 Reactive.fromSubscriptionRef(list),
                 Reactive.mapBy(keyOf, ItemView, (item) => ({ item })),
               ),
             }
-          }),
-        )(RowsView),
+          },
+          RowsView,
+        ),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.set(list, [{ id: "broken", label: "Beta" }])
@@ -173,29 +191,32 @@ describe("crashes", () => {
       const reports = yield* Reports
       const released = yield* SubscriptionRef.make(0)
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
-      const Fragile = compose(
-        withProps({ item: Props.Reactive(Item) }),
-        Effect.fnUntraced(function* ({ item }) {
+      const Fragile = Component.make(
+        { item: Props.Reactive(Item) },
+        function* Fragile({ item }) {
           const now = yield* item.get
 
           yield* Effect.addFinalizer(() => SubscriptionRef.update(released, (count) => count + 1))
           if (now.label === "Beta") return yield* Effect.die("this row cannot be shown")
 
           return { item }
-        }),
-      )(ItemView)
+        },
+        ItemView,
+      )
 
       yield* Testing.mount(
-        compose(
-          Effect.fnUntraced(function* () {
+        Component.make(
+          {},
+          function* Rows() {
             return {
               rows: yield* pipe(
                 Reactive.fromSubscriptionRef(list),
                 Reactive.mapBy(keyOf, Fragile, (item) => ({ item })),
               ),
             }
-          }),
-        )(RowsView),
+          },
+          RowsView,
+        ),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.update(list, (all) => [
@@ -217,16 +238,18 @@ describe("crashes", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
 
       yield* Testing.mount(
-        compose(
-          Effect.fnUntraced(function* () {
+        Component.make(
+          {},
+          function* Rows() {
             return {
               rows: yield* pipe(
                 Reactive.fromSubscriptionRef(list),
                 Reactive.mapBy(keyOf, FussyItemView, (item) => ({ item })),
               ),
             }
-          }),
-        )(RowsView),
+          },
+          RowsView,
+        ),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.update(list, (all) => [
@@ -246,7 +269,7 @@ describe("crashes", () => {
 
   it.live("without a reporter a crash is logged and the page carries on", () =>
     Effect.gen(function* () {
-      yield* Testing.mount(Page(Widget))
+      yield* Testing.mount(makePage(Widget))
       yield* Testing.click("button", "Break")
       yield* Testing.click("button", "Rename")
       yield* Testing.eventually(() => expect(label()).toBe("LOUD"))

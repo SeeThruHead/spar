@@ -4,9 +4,9 @@ import { Deferred, Effect, Exit, Layer, Scope, SubscriptionRef } from "effect"
 import { App, Reactive, Renderer, Server } from "spar"
 import * as Testing from "spar/testing"
 import type { Fruit } from "./pages.tsx"
-import { Page, fruits } from "./shop.ts"
+import { fruits, makePage } from "./shop.ts"
 
-type Shop = ReturnType<typeof Page>
+type Shop = ReturnType<typeof makePage>
 
 const page = (target: HTMLElement) =>
   Effect.acquireRelease(
@@ -55,7 +55,7 @@ describe("taking over a page a server sent", () => {
   it.live("the server's nodes are kept, and the page works and matches a fresh one", () =>
     Effect.gen(function* () {
       const list = yield* SubscriptionRef.make(fruits)
-      const component = Page(Reactive.fromSubscriptionRef(list))
+      const component = makePage(Reactive.fromSubscriptionRef(list))
       const html = yield* Server.renderToString(component, { layer: Renderer.html })
       const fresh = yield* freshlyMounted(component)
       const { target, kept } = yield* shownWith(html, component, App.hydrate)
@@ -88,7 +88,7 @@ describe("taking over a page a server sent", () => {
   it.live("whatever the server sent that does not fit is put right", () =>
     Effect.gen(function* () {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Fruit>>(fruits)
-      const component = Page(Reactive.fromSubscriptionRef(list))
+      const component = makePage(Reactive.fromSubscriptionRef(list))
       const fresh = yield* freshlyMounted(component)
       const html = yield* Server.renderToString(component, { layer: Renderer.html })
       const spoiled = [
@@ -114,7 +114,7 @@ describe("taking over a page a server sent", () => {
 
   it.live("an app can say when its first picture is up, mounted or taken over", () =>
     Effect.gen(function* () {
-      const component = Page(Reactive.succeed(fruits))
+      const component = makePage(Reactive.succeed(fruits))
       const up = yield* Deferred.make<string>()
       const telling = (how: string) => Effect.asVoid(Deferred.succeed(up, how))
       const target = document.createElement("div")
@@ -132,7 +132,7 @@ describe("taking over a page a server sent", () => {
 
   it.live("an empty page is simply filled in", () =>
     Effect.gen(function* () {
-      const component = Page(Reactive.succeed(fruits))
+      const component = makePage(Reactive.succeed(fruits))
       const fresh = yield* freshlyMounted(component)
       const { target } = yield* shownWith("", component, App.hydrate)
 

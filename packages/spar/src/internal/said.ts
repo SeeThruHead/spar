@@ -50,7 +50,7 @@ export const atRun = {
   SPAR_COMPONENT_OUTSIDE_A_VIEW: {
     kind: "run",
     what: "A component was written in JSX that is not drawn by a component, so it has no services to run with.",
-    fix: "Put the component's JSX in the inline view at the end of a compose(...)(...), or in a For or Show inside one.",
+    fix: "Put the component's JSX in the view of a Component.make, the function after its Effect.",
   },
   SPAR_NO_PAGE_ON_SERVER: {
     kind: "run",

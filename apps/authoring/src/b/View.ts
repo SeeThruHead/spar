@@ -1,12 +1,15 @@
-import type { Context, Effect, Schema } from "effect"
-import type { Store, View } from "spar"
+import type { Context, Effect, Schema, Scope } from "effect"
+import type { Element, Store, View } from "spar"
 import type { All, Compose, Outside, Step } from "../lab/core.ts"
 
 export declare const compose: Compose
 
 export declare const all: All
 
-export declare const child: typeof View.child
+export declare const child: <Props, E, R>(
+  component: View.Component<Props, E, R>,
+  props: Props,
+) => Effect.Effect<Element, E, R | Scope.Scope>
 
 export declare const props: <const F extends Schema.Struct.Fields>(
   fields: F,

@@ -2,7 +2,7 @@ import { dirname, join } from "node:path"
 import { Array, Option, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
-import { composeNeeds, everyNode, isCapital, isDeclared } from "./services.ts"
+import { componentNeeds, everyNode, isCapital, isDeclared } from "./services.ts"
 
 export type Source = { readonly file: string; readonly source: string }
 
@@ -39,17 +39,15 @@ type Facts = {
 
 const Named = Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String })
 
-const isComposed = Schema.is(
+const isMade = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
     callee: Schema.Struct({
-      type: Schema.Literal("CallExpression"),
-      callee: Schema.Struct({
-        type: Schema.Literal("Identifier"),
-        name: Schema.Literal("compose"),
-      }),
-      arguments: Schema.Array(Schema.Unknown),
+      type: Schema.Literal("MemberExpression"),
+      object: Schema.Struct({ name: Schema.Literal("Component") }),
+      property: Schema.Struct({ name: Schema.Literal("make") }),
     }),
+    arguments: Schema.Array(Schema.Unknown),
   }),
 )
 
@@ -160,15 +158,15 @@ type Where = {
 
 const partOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
   const inside = everyNode(init)
-  const composed = inside.flatMap((node) => (isComposed(node) ? [node] : []))
+  const made = inside.flatMap((node) => (isMade(node) ? [node] : []))
   const beside = inside.flatMap((node) => (isBeside(node) ? [node.callee.object.name] : []))
-  if (composed.length === 0 && beside.length === 0) return Option.none()
+  if (made.length === 0 && beside.length === 0) return Option.none()
 
   return Option.some({
     name,
     file: where.file,
     source: where.source,
-    needs: composed.flatMap((node) => composeNeeds(node.callee.arguments, where.declared)),
+    needs: made.flatMap((node) => componentNeeds(node.arguments, where.declared)),
     gives: beside,
     uses: usesIn(init, name),
   })

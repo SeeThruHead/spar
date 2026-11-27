@@ -1,35 +1,37 @@
 import { Schema } from "effect"
-import { Overlay, Props, View } from "spar"
+import { Component, Overlay, Props } from "spar"
 import type { Action } from "spar"
 
-export const ComboboxOptionView = View.make(
-  "ComboboxOptionView",
+export const ComboboxOptionView = Component.make(
   {
     id: Schema.String,
     label: Schema.String,
     active: Props.Reactive(Schema.Boolean),
     onChoose: Props.Action,
   },
-  ({ id, label, active, onChoose }) => (
-    <li id={id} role="option" aria-selected={active} onClick={onChoose}>
-      {label}
-    </li>
-  ),
+  function ComboboxOptionView({ id, label, active, onChoose }) {
+    return (
+      <li id={id} role="option" aria-selected={active} onClick={onChoose}>
+        {label}
+      </li>
+    )
+  },
 )
 
-export const ComboboxListView = View.make(
-  "ComboboxListView",
+export const ComboboxListView = Component.make(
   {
     id: Schema.String,
     label: Schema.String,
     place: Overlay.Placement,
     options: Props.Element,
   },
-  ({ id, label, place, options }) => (
-    <ul id={id} role="listbox" class="spar-menu spar-listbox" aria-label={label} style={place}>
-      {options}
-    </ul>
-  ),
+  function ComboboxListView({ id, label, place, options }) {
+    return (
+      <ul id={id} role="listbox" class="spar-menu spar-listbox" aria-label={label} style={place}>
+        {options}
+      </ul>
+    )
+  },
 )
 
 const typedInto =
@@ -37,8 +39,7 @@ const typedInto =
   (event: { readonly currentTarget: { readonly value: string } }) =>
     onText(event.currentTarget.value)
 
-export const ComboboxView = View.make(
-  "ComboboxView",
+export const ComboboxView = Component.make(
   {
     label: Schema.String,
     listId: Schema.String,
@@ -52,25 +53,27 @@ export const ComboboxView = View.make(
     onKey: Props.Handler("keydown"),
     list: Props.Element,
   },
-  (props) => (
-    <span class="spar-anchor">
-      <input
-        ref={props.input}
-        type="text"
-        role="combobox"
-        class="spar-combobox"
-        aria-label={props.label}
-        aria-autocomplete="list"
-        aria-controls={props.listId}
-        aria-expanded={props.open}
-        aria-activedescendant={props.activeId}
-        autocomplete="off"
-        value={props.text}
-        onInput={typedInto(props.onText)}
-        onKeydown={props.onKey}
-      />
-      <input type="hidden" name={props.name} value={props.value} />
-      {props.list}
-    </span>
-  ),
+  function ComboboxView(props) {
+    return (
+      <span class="spar-anchor">
+        <input
+          ref={props.input}
+          type="text"
+          role="combobox"
+          class="spar-combobox"
+          aria-label={props.label}
+          aria-autocomplete="list"
+          aria-controls={props.listId}
+          aria-expanded={props.open}
+          aria-activedescendant={props.activeId}
+          autocomplete="off"
+          value={props.text}
+          onInput={typedInto(props.onText)}
+          onKeydown={props.onKey}
+        />
+        <input type="hidden" name={props.name} value={props.value} />
+        {props.list}
+      </span>
+    )
+  },
 )

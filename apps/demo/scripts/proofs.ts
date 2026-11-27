@@ -132,12 +132,6 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "CounterStore",
   },
   {
-    file: "enhancer-untyped-inline.tsx",
-    rule: "Writing an enhancer inline as an untyped function before other enhancers, so their props become unknown",
-    by: "build",
-    expect: "enhancers-typed-or-wrapped",
-  },
-  {
     file: "child-needs-a-service.tsx",
     rule: "Drawing a child component that needs a service the app's layer does not provide",
     by: "build",
@@ -181,9 +175,10 @@ const expectations: ReadonlyArray<Expectation> = [
   },
   {
     file: "component-props-without-a-schema.ts",
-    rule: "Giving a component outer props without withProps and a Schema for them",
+    rule: "Giving a component props without a Schema for each",
     by: "types",
-    expect: "is not assignable to parameter of type 'First<{ readonly start: number; }",
+    expect:
+      "component-props-without-a-schema.ts(4,41): error TS2769: No overload matches this call",
   },
   {
     file: "backend-error-unhandled.ts",

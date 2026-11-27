@@ -10,7 +10,7 @@ const Thread = Component.make(
 
     return { id: thread.id }
   },
-  ThreadSkeleton.view,
+  ThreadSkeleton,
 )
 
 export const program = App.mount(Thread, { target: document.body, layer: MailApi.layer })

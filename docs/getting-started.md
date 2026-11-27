@@ -23,28 +23,33 @@ with a Schema for each payload, and named selectors with a Schema for what each 
 
 ## A component
 
-A component is one expression: the behaviours it has, then its markup. `compose` takes
-enhancers, each a small function that adds props: a store's values and commands, UI state, a
-query, a key press. The last call is the view, written inline; its props are inferred from the
-enhancers, with nothing declared twice.
+A component is `Component.make` with three things: a Schema for each prop it takes, an Effect
+that builds what the view needs, and the view last. The Effect is a generator: it yields a store,
+UI state, a query or any Effect of your own, and returns the props for the view. The view is a
+plain function of those props.
 
 <<< apps/demo/src/counter/Counter.tsx
 
-The enhancers and the view run once, when the component mounts. A reactive value in the markup
+The Effect and the view run once, when the component mounts. A reactive value in the markup
 updates the one text node or attribute it sits in; nothing runs again. The component is named
-`Counter` in the devtools and the trace, taken from its constant by the build.
+`Counter` in the devtools and the trace, after its generator. What the Effect needs and how it
+can fail are in the component's type, read from what it yields.
 
-A component that takes props from its parent names them with a Schema in `withProps`, and its
-parent writes it in JSX like any element:
+A component that takes props from its parent names them with a Schema, and its parent writes it
+in JSX like any element:
 
-<<< packages/spar/test/composed.tsx#Dropdown
+<<< packages/spar/test/components.tsx#Dropdown
 
-<<< packages/spar/test/composed.tsx#Toolbar
+<<< packages/spar/test/components.tsx#Toolbar
 
-That file also has a query, `For`, `Show` and an enhancer of its own. An enhancer is a plain
-function from the props so far to an Effect of what it adds, so your own is one line:
-`(props: { readonly name: string }) => Effect.succeed({ initials: props.name.slice(0, 1) })`. A
-group of enhancers is `compose(...)` without a view, and is used like any other.
+Shared behaviour is a plain Effect that returns props, yielded and spread wherever it is wanted:
+
+<<< packages/spar/test/components.tsx#hovering
+
+<<< packages/spar/test/components.tsx#Avatar
+
+A component with nothing to build is only its view:
+`Component.make({ title: Schema.String }, function Title({ title }) { return <h1>{title}</h1> })`.
 
 ## Mount it
 

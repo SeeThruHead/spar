@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Deferred, Effect, Layer, Option, Ref, Schema, SubscriptionRef } from "effect"
-import { Form, Reactive, Timeline, compose } from "spar"
+import { Component, Form, Reactive, Timeline } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { SignupView } from "./signup.tsx"
@@ -24,13 +24,14 @@ const Signup = Schema.Struct({
 
 type Account = typeof Signup.Type
 
-const SignupForm = (
+const makeSignupForm = (
   accounts: Ref.Ref<ReadonlyArray<Account>>,
   server: Deferred.Deferred<void, Form.Rejected>,
   clearing: boolean,
 ) =>
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* SignupForm() {
       const form = yield* Form.make(Signup, { email: "", age: "", terms: false })
       const welcome = yield* SubscriptionRef.make("")
       const save = Effect.fnUntraced(function* (account: Account) {
@@ -49,14 +50,15 @@ const SignupForm = (
         onReset: form.reset,
         onSubmit: clearing ? form.submitThen(save, form.reset) : form.submit(save),
       }
-    }),
-  )(SignupView)
+    },
+    SignupView,
+  )
 
 const startedWith = Effect.fnUntraced(function* (clearing: boolean) {
   const accounts = yield* Ref.make<ReadonlyArray<Account>>([])
   const server = yield* Deferred.make<void, Form.Rejected>()
 
-  yield* Testing.mount(SignupForm(accounts, server, clearing))
+  yield* Testing.mount(makeSignupForm(accounts, server, clearing))
 
   return { accounts: Ref.get(accounts), server }
 })
@@ -77,8 +79,9 @@ const fillValid = Effect.gen(function* () {
   yield* Testing.click("checkbox", "I accept the terms")
 })
 
-const TwoForms = compose(
-  Effect.fnUntraced(function* () {
+const TwoForms = Component.make(
+  {},
+  function* TwoForms() {
     const first = yield* Form.make(Signup, { email: "", age: "", terms: false })
     const second = yield* Form.make(Signup, { email: "", age: "", terms: false })
 
@@ -92,8 +95,9 @@ const TwoForms = compose(
       onReset: first.reset,
       onSubmit: first.submit(() => Effect.void),
     }
-  }),
-)(SignupView)
+  },
+  SignupView,
+)
 
 describe("a form's state is the component's UI state", () => {
   it.live("typing, leaving a field and a refused submit are in the log, and can be put back", () =>
@@ -118,8 +122,8 @@ describe("a form's state is the component's UI state", () => {
 
       expect(JSON.stringify(before)).toContain('"email":"ada"')
       expect(yield* names).toEqual([
-        "ui SignupView . form (email, age, terms)",
-        "ui SignupView . form (email, age, terms)",
+        "ui SignupForm . form (email, age, terms)",
+        "ui SignupForm . form (email, age, terms)",
       ])
 
       yield* Testing.fill("textbox", "Email", "ada@example.com")

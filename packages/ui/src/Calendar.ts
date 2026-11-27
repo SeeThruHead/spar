@@ -1,5 +1,5 @@
 import { Array, DateTime, Effect, Option, Schema } from "effect"
-import { Events, Handle, Props, Reactive, UiState, compose, withProps } from "spar"
+import { Component, Events, Handle, Props, Reactive, UiState } from "spar"
 import { CalendarDayView, CalendarView, CalendarWeekView } from "./CalendarView.tsx"
 import {
   dayIn,
@@ -17,14 +17,14 @@ import { focusAt } from "./roving.ts"
 const startingDay = (value: string): Effect.Effect<string> =>
   value === "" ? Effect.map(DateTime.now, isoDay) : Effect.succeed(value)
 
-export const Calendar = compose(
-  withProps({
+export const Calendar = Component.make(
+  {
     label: Schema.String,
     value: Props.Reactive(Schema.String),
     autoFocus: Schema.Boolean,
     onChange: Props.Callback(Schema.String),
-  }),
-  Effect.fnUntraced(function* (props) {
+  },
+  function* Calendar(props) {
     const first = yield* Effect.flatMap(props.value.get, startingDay)
     const focused = yield* UiState.make("focused", Schema.String, first)
     const handles = yield* Effect.forEach(Array.range(0, 41), () => Handle.make)
@@ -68,5 +68,6 @@ export const Calendar = compose(
       onPrevious: UiState.update(focused, (day) => shiftedMonth(day, -1)),
       onNext: UiState.update(focused, (day) => shiftedMonth(day, 1)),
     }
-  }),
-)(CalendarView)
+  },
+  CalendarView,
+)

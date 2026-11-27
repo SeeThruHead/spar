@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { App, Router, State as OneState, Store, UiState, compose, uses } from "spar"
+import { App, Component, Router, State as OneState, Store, UiState } from "spar"
 import { install, reported, uninstall } from "spar/devtools/client"
 import { FetchHttpClient } from "effect/http"
 import * as Cell from "../src/internal/cell.ts"
@@ -27,20 +27,24 @@ class Tally extends Store.Tag<Tally>()("test/Tally", {
 
 const next = Router.route("/next")
 
-const Desk = compose(
-  uses(["Tally", "Router.Router"]),
-  Effect.fnUntraced(function* () {
-    const tally = yield* Tally
-    const router = yield* Router.Router
+const Desk = Component.uses(
+  ["Tally", "Router.Router"],
+  Component.make(
+    {},
+    function* Desk() {
+      const tally = yield* Tally
+      const router = yield* Router.Router
 
-    return {
-      count: tally.select.count,
-      draft: yield* UiState.make("draft", Schema.String, ""),
-      onAdd: tally.commands.added({ by: 1 }),
-      onGo: router.go(next, {}),
-    }
-  }),
-)(DeskView)
+      return {
+        count: tally.select.count,
+        draft: yield* UiState.make("draft", Schema.String, ""),
+        onAdd: tally.commands.added({ by: 1 }),
+        onGo: router.go(next, {}),
+      }
+    },
+    DeskView,
+  ),
+)
 
 const layer = Layer.mergeAll(Tally.layer, Router.Router.layerMemory("/")).pipe(
   Layer.provide(SecureRandom.layerWebCrypto),

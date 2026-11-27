@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { View } from "spar"
+import { Component } from "spar"
 import { CounterStore } from "../src/counter/CounterStore.ts"
 
 const increment = Effect.gen(function* () {
@@ -8,6 +8,6 @@ const increment = Effect.gen(function* () {
   yield* store.commands.incremented({ by: 1 })
 })
 
-export const ButtonView = View.make("ButtonView", {}, () => (
-  <button onClick={increment}>Add one</button>
-))
+export const ButtonView = Component.make({}, function ButtonView() {
+  return <button onClick={increment}>Add one</button>
+})

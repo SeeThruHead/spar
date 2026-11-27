@@ -1,17 +1,6 @@
 import { Effect, Option, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import {
-  Events,
-  Markup,
-  Props,
-  Reactive,
-  Router,
-  UiState,
-  View,
-  compose,
-  withProps,
-  withStore,
-} from "spar"
+import { Component, Events, Markup, Props, Reactive, Router, UiState } from "spar"
 import type { Heading, Hit, Page } from "./api.ts"
 import { Ask } from "./Ask.ts"
 import { Loads } from "./Loads.ts"
@@ -47,13 +36,9 @@ const groupFields = {
   current: Props.Reactive(Schema.String),
 }
 
-const NavGroup = compose(
-  withProps(groupFields),
-  Effect.fnUntraced(function* ({
-    title,
-    entries,
-    current,
-  }: Schema.Struct<typeof groupFields>["Type"]) {
+const NavGroup = Component.make(
+  groupFields,
+  function* NavGroup({ title, entries, current }: Schema.Struct<typeof groupFields>["Type"]) {
     const router = yield* Router.Router
 
     return {
@@ -71,8 +56,9 @@ const NavGroup = compose(
         ),
       ),
     }
-  }),
-)(NavGroupView)
+  },
+  NavGroupView,
+)
 
 const docFields = { params: Props.Reactive(DocParams) }
 
@@ -94,9 +80,10 @@ const sectionTitle = (slug: string): string =>
 export const titleOf = (page: string | undefined): string =>
   page === undefined ? "Spar" : `${page} · Spar`
 
-const DocPage = compose(
-  withProps(docFields),
-  Effect.fnUntraced(function* ({ params }: Schema.Struct<typeof docFields>["Type"]) {
+const DocPage = Component.make(
+  docFields,
+  function* DocPage({ params }) {
+    const router = yield* Router.Router
     const page = yield* PageQuery.ask(Reactive.map(params, (now) => now.slug))
     const latest = Reactive.map(page.result, shownIn)
     const current = Reactive.map(params, (now) => now.slug)
@@ -107,7 +94,7 @@ const DocPage = compose(
 
     return {
       groups: yield* Effect.forEach(groups, (group) =>
-        View.child(NavGroup, { title: group.title, entries: group.entries, current }),
+        NavGroup.mount({ title: group.title, entries: group.entries, current }),
       ),
       body: Reactive.map(latest, (shown) => Markup.trusted(shown?.html ?? "")),
       headings: yield* pipe(
@@ -129,13 +116,15 @@ const DocPage = compose(
       sectionsSaid: Reactive.map(sectionsOpen, String),
       onSections: UiState.update(sectionsOpen, (open) => !open),
       onPicked: UiState.set(sectionsOpen, false),
+      onLink: router.followLinks,
     }
-  }),
-  withStore(Router.Router, (router) => ({ onLink: router.followLinks })),
-)(DocView)
+  },
+  DocView,
+)
 
-const Home = compose(
-  Effect.fnUntraced(function* () {
+const Home = Component.make(
+  {},
+  function* Home() {
     const router = yield* Router.Router
     const page = yield* PageQuery.ask("home")
 
@@ -145,15 +134,16 @@ const Home = compose(
       before: Reactive.map(page.result, (result) => partOf(shownIn(result), 0)),
       between: Reactive.map(page.result, (result) => partOf(shownIn(result), 1)),
       after: Reactive.map(page.result, (result) => partOf(shownIn(result), 2)),
-      loads: yield* View.child(Loads, {}),
-      store: yield* View.child(StoreDemo, {}),
-      ask: yield* View.child(Ask, {}),
+      loads: yield* Loads.mount({}),
+      store: yield* StoreDemo.mount({}),
+      ask: yield* Ask.mount({}),
       start: router.link(docRoute, { slug: "getting-started" }),
       principles: router.link(docRoute, { slug: "principles" }),
       onLink: router.followLinks,
     }
-  }),
-)(HomeView)
+  },
+  HomeView,
+)
 
 const wanted = (text: string): Option.Option<string> =>
   text.trim().length < 2 ? Option.none() : Option.some(text.trim())
@@ -166,8 +156,9 @@ const summaryOf = (status: string, found: number): string => {
   return found === 1 ? "1 place" : `${found} places`
 }
 
-export const Site = compose(
-  Effect.fnUntraced(function* () {
+export const Site = Component.make(
+  {},
+  function* Site() {
     const router = yield* Router.Router
     const text = yield* UiState.make("search", Schema.String, "")
     const hits = yield* SearchQuery.ask(Reactive.map(text, wanted))
@@ -201,5 +192,6 @@ export const Site = compose(
         otherwise: MissingView,
       }),
     }
-  }),
-)(SiteView)
+  },
+  SiteView,
+)

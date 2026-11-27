@@ -1,7 +1,7 @@
 import { Clock, Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Duration } from "effect"
-import { Props, Query, Reactive, UiState, View, compose, withProps } from "spar"
+import { Component, Props, Query, Reactive, UiState } from "spar"
 import { LoadRowView, LoadsView } from "./LoadsView.tsx"
 
 const Run = Schema.Struct({ run: Schema.Int, at: Schema.Finite })
@@ -54,15 +54,9 @@ const rowFields = {
   run: Props.Reactive(Schema.NullOr(Run)),
 }
 
-const LoadRow = compose(
-  withProps(rowFields),
-  Effect.fnUntraced(function* ({
-    name,
-    note,
-    status,
-    value,
-    run,
-  }: Schema.Struct<typeof rowFields>["Type"]) {
+const LoadRow = Component.make(
+  rowFields,
+  function* LoadRow({ name, note, status, value, run }: Schema.Struct<typeof rowFields>["Type"]) {
     const seen = yield* Reactive.zip(value, run)
     const span = Reactive.map(seen, ([timedNow, runNow]) =>
       timedNow === null || runNow === null
@@ -81,8 +75,9 @@ const LoadRow = compose(
       left: Reactive.map(span, (now) => percent(now.left)),
       width: Reactive.map(span, (now) => percent(now.width)),
     }
-  }),
-)(LoadRowView)
+  },
+  LoadRowView,
+)
 
 const endOf = (found: Timed | null): number => found?.endedAt ?? 0
 
@@ -107,8 +102,9 @@ const told = (run: Run | null, ends: ReadonlyArray<number>): string => {
   return `Three requests that take 1,300 ms between them were done ${Math.max(...ends) - run.at} ms after the press.`
 }
 
-export const Loads = compose(
-  Effect.fnUntraced(function* () {
+export const Loads = Component.make(
+  {},
+  function* Loads() {
     const run = yield* UiState.make("run", Schema.NullOr(Run), null)
     const asked = Reactive.map(run, Option.fromNullOr)
     const profile = yield* Effect.map(ProfileQuery.ask(asked), shownOf)
@@ -128,9 +124,9 @@ export const Loads = compose(
 
     return {
       rows: yield* Effect.all([
-        View.child(LoadRow, { name: "Profile", note: "needs nothing", ...profile, run }),
-        View.child(LoadRow, { name: "Orders", note: "needs nothing", ...orders, run }),
-        View.child(LoadRow, {
+        LoadRow.mount({ name: "Profile", note: "needs nothing", ...profile, run }),
+        LoadRow.mount({ name: "Orders", note: "needs nothing", ...orders, run }),
+        LoadRow.mount({
           name: "Suggestions",
           note: "needs the profile",
           ...suggestions,
@@ -147,5 +143,6 @@ export const Loads = compose(
         yield* UiState.set(run, { run: (before?.run ?? 0) + 1, at })
       }),
     }
-  }),
-)(LoadsView)
+  },
+  LoadsView,
+)

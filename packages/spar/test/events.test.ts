@@ -3,7 +3,7 @@ import { vi } from "vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, pipe, Predicate, Schedule, Schema, Stream, SubscriptionRef } from "effect"
 import { TestClock } from "effect/testing"
-import { Events, Reactive, UiState, compose } from "spar"
+import { Component, Events, Reactive, UiState } from "spar"
 import { MenuItemsView, MenuView, SearchView, StatusView } from "./menus.tsx"
 import { eventually, find, gone, mount } from "spar/testing"
 import { OnServer } from "../src/internal/server.ts"
@@ -26,8 +26,9 @@ const narrowTo = (width: number) =>
     Reflect.apply(controls.setViewport, controls, [{ width, height: 800 }])
   })
 
-const Menu = compose(
-  Effect.fnUntraced(function* () {
+const Menu = Component.make(
+  {},
+  function* Menu() {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     yield* Events.onDocument("pointerdown", UiState.set(open, false))
@@ -36,22 +37,26 @@ const Menu = compose(
     )
 
     return { open, menu: yield* pipe(open, Reactive.when(MenuItemsView, {})) }
-  }),
-)(MenuView)
+  },
+  MenuView,
+)
 
-const Search = compose(
-  Effect.fnUntraced(function* () {
+const Search = Component.make(
+  {},
+  function* Search() {
     const searches = yield* SubscriptionRef.make(0)
 
     return {
       searches: Reactive.fromSubscriptionRef(searches),
       onSearch: SubscriptionRef.update(searches, (count) => count + 1),
     }
-  }),
-)(SearchView)
+  },
+  SearchView,
+)
 
-const Status = compose(
-  Effect.fnUntraced(function* () {
+const Status = Component.make(
+  {},
+  function* Status() {
     const online = yield* Events.online
     const visible = yield* Events.visible
     const wide = yield* Events.mediaQuery("(min-width: 600px)")
@@ -75,8 +80,9 @@ const Status = compose(
       keys,
       ticks,
     }
-  }),
-)(StatusView)
+  },
+  StatusView,
+)
 
 const open = Effect.gen(function* () {
   const button = yield* find("button", "Options")

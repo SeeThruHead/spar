@@ -153,7 +153,7 @@ describe("one trace from a click to the server and back", () => {
         ),
       )
 
-      const page = named(inBrowser.recent(), "ServerRecordView").at(-1)
+      const page = named(inBrowser.recent(), "ServerRecord").at(-1)
       const click = named(inBrowser.recent(), "on click").at(-1)
       const asked = yield* spansOf(origin, click?.traceId ?? "")
 

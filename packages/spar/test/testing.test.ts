@@ -1,12 +1,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema, SubscriptionRef } from "effect"
-import { Events, Reactive, UiState, compose } from "spar"
+import { Component, Events, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { DraftView } from "./forms.tsx"
 import { LoadedView } from "./views.tsx"
 
-const Draft = compose(
-  Effect.fnUntraced(function* () {
+const Draft = Component.make(
+  {},
+  function* Draft() {
     const draft = yield* UiState.make("draft", Schema.String, "")
     const urgent = yield* UiState.make("urgent", Schema.Boolean, false)
     const saved = yield* SubscriptionRef.make("")
@@ -21,8 +22,9 @@ const Draft = compose(
       saved: Reactive.fromSubscriptionRef(saved),
       onSave: Effect.flatMap(draft.get, (text) => SubscriptionRef.set(saved, text)),
     }
-  }),
-)(DraftView)
+  },
+  DraftView,
+)
 
 describe("spar/testing", () => {
   it.live("a pure view is rendered with plain props and found by role and name", () =>

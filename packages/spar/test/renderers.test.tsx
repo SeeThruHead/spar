@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Ref, Schedule, Schema } from "effect"
-import { App, Renderer, Server, State, Store, compose, withStore } from "spar"
+import { App, Component, Renderer, Server, State, Store } from "spar"
 import * as Memory from "spar/renderer/memory"
 import * as Terminal from "spar/renderer/terminal"
 
@@ -17,19 +17,25 @@ class Tally extends Store.Tag<Tally>()("test/renderers/Tally", {
   selectors: { count: Store.selector(Schema.Int, (state: Counting) => state.count) },
 }) {}
 
-const Counter = compose(
-  withStore(Tally, (tally) => ({ count: tally.select.count, onAdd: tally.commands.added() })),
-)((props) => (
-  <section aria-label="Counter">
-    <h2>Counter</h2>
-    <p>
-      Count <output aria-label="Count">{props.count}</output>
-    </p>
-    <button type="button" onClick={props.onAdd}>
-      Add one
-    </button>
-  </section>
-))
+const Counter = Component.make(
+  {},
+  function* Counter() {
+    const tally = yield* Tally
+
+    return { count: tally.select.count, onAdd: tally.commands.added() }
+  },
+  (props) => (
+    <section aria-label="Counter">
+      <h2>Counter</h2>
+      <p>
+        Count <output aria-label="Count">{props.count}</output>
+      </p>
+      <button type="button" onClick={props.onAdd}>
+        Add one
+      </button>
+    </section>
+  ),
+)
 
 const until = <A,>(effect: Effect.Effect<A>, holds: (value: A) => boolean) =>
   Effect.repeat(effect, { until: holds, schedule: Schedule.spaced("5 millis") }).pipe(

@@ -1,8 +1,8 @@
-## A component is enhancers, then a view
+## A component is an Effect, then a view
 
-Enhancers make a component's props; the view comes last and only draws. An enhancer is a plain
-function from the props so far to an Effect. What the enhancers need and how they can fail are in
-the component's type, all the way up the tree.
+A component's generator yields what it needs, a store here, and returns the view's props; the
+view comes last and only draws. What the generator yields, the services it needs and the ways it
+can fail, is in the component's type, all the way up the tree.
 
 <<< apps/demo/src/counter/Counter.tsx#Counter
 

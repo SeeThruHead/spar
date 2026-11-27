@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
-import { Query, Reactive, Renderer, Router, Server, Store, compose } from "spar"
+import { Component, Query, Reactive, Renderer, Router, Server, Store } from "spar"
 import { NothingView, ShelfView, TeaView } from "./instantData.tsx"
 import { valueOf } from "./results.ts"
 
@@ -13,21 +13,25 @@ class TeaQuery extends Query.Tag<TeaQuery>()("test/Tea", {
 
 const home = Router.route("/")
 
-const Tea = compose(
-  Effect.fnUntraced(function* () {
+const Tea = Component.make(
+  {},
+  function* Tea() {
     const tea = yield* TeaQuery.ask("green")
 
     return { name: Reactive.map(valueOf(tea), (found) => found ?? "none yet") }
-  }),
-)(TeaView)
+  },
+  TeaView,
+)
 
-const Shelf = compose(
-  Effect.fnUntraced(function* () {
+const Shelf = Component.make(
+  {},
+  function* Shelf() {
     return {
       page: yield* Router.outlet({ routes: [Router.on(home, Tea)], otherwise: NothingView }),
     }
-  }),
-)(ShelfView)
+  },
+  ShelfView,
+)
 
 class VisitsStore extends Store.Tag<VisitsStore>()("test/Visits", {
   state: Schema.Struct({ visits: Schema.Int }),
@@ -43,24 +47,28 @@ class VisitsStore extends Store.Tag<VisitsStore>()("test/Visits", {
 }) {}
 
 const Restless = VisitsStore.with(
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* Restless() {
       const store = yield* VisitsStore
 
       yield* store.commands.visited()
 
       return { name: Reactive.map(store.select.visits, String) }
-    }),
-  )(TeaView),
+    },
+    TeaView,
+  ),
 )
 
-const RestlessShelf = compose(
-  Effect.fnUntraced(function* () {
+const RestlessShelf = Component.make(
+  {},
+  function* RestlessShelf() {
     return {
       page: yield* Router.outlet({ routes: [Router.on(home, Restless)], otherwise: NothingView }),
     }
-  }),
-)(ShelfView)
+  },
+  ShelfView,
+)
 
 describe("a server render of a routed page whose data arrives at once", () => {
   it.live("draws the data, not the moment before it", () =>

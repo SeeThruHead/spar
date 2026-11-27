@@ -11,7 +11,7 @@ const Loaded = Component.make(
 
     return { id: thread.id }
   },
-  ThreadSkeleton.view,
+  ThreadSkeleton,
 )
 
 export const Waiting = pipe(Loaded, View.pending(ThreadSkeleton))

@@ -1,19 +1,4 @@
 export * as App from "./App.ts"
-export {
-  For,
-  Show,
-  compose,
-  uses,
-  withEffect,
-  withEffectProps,
-  withHandlers,
-  withKey,
-  withProps,
-  withQuery,
-  withStore,
-  withUiState,
-} from "./Compose.ts"
-export type { Enhancer } from "./Compose.ts"
 export * as Backend from "./Backend.ts"
 export * as Component from "./Component.ts"
 export * as Events from "./Events.ts"

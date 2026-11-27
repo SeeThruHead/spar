@@ -1,5 +1,5 @@
-import { Effect, Schema } from "effect"
-import { Events, For, Form, Reactive, Store, compose, withProps, withStore } from "spar"
+import { Effect, Schema, pipe } from "effect"
+import { Component, Events, Form, Props, Reactive, Store } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -31,43 +31,51 @@ const Draft = Schema.Struct({
   text: Schema.String.check(Schema.makeFilter((text) => text.trim().length > 0 || "Write a note")),
 })
 
-const withDraft = (props: { readonly onAdd: (text: string) => Effect.Effect<void> }) =>
+const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
   Effect.map(Form.make(Draft, { text: "" }), (form) => ({
     field: form.field("text"),
     busy: form.submitting,
-    onSubmit: form.submitThen(({ text }) => props.onAdd(text.trim()), form.reset),
+    onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NotesPanel = compose(
-  withProps({ id: Schema.String, title: Schema.String }),
-  withStore(NotesStore, (store) => ({
-    count: store.select.count,
-    notes: store.select.notes,
-    onAdd: store.commands.added,
-  })),
-  withDraft,
-)((props) => (
-  <section class="notes" aria-label={props.title}>
-    <h2>{props.title}</h2>
-    <p>
-      <output aria-label={`${props.title} count`}>{props.count}</output>
-    </p>
-    <ul>
-      <For each={props.notes} by={(note) => String(note.id)}>
-        {(note) => <li>{Reactive.map(note, (now) => now.text)}</li>}
-      </For>
-    </ul>
-    <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
-      <TextField
-        id={props.id}
-        label="Note"
-        hint={`Kept in ${props.title}`}
-        type="text"
-        field={props.field}
-      />
-      <SubmitButton label="Add note" busy={props.busy} />
-    </form>
-  </section>
-))
+const NoteRow = Component.make({ note: Props.Reactive(Note) }, function NoteRow({ note }) {
+  return <li>{Reactive.map(note, (now) => now.text)}</li>
+})
+
+const NotesPanel = Component.make(
+  { id: Schema.String, title: Schema.String },
+  function* NotesPanel() {
+    const store = yield* NotesStore
+    const notes = yield* pipe(
+      store.select.notes,
+      Reactive.mapBy(
+        (note: Note) => String(note.id),
+        NoteRow,
+        (note) => ({ note }),
+      ),
+    )
+
+    return { count: store.select.count, notes, ...(yield* drafting(store.commands.added)) }
+  },
+  (props) => (
+    <section class="notes" aria-label={props.title}>
+      <h2>{props.title}</h2>
+      <p>
+        <output aria-label={`${props.title} count`}>{props.count}</output>
+      </p>
+      <ul>{props.notes}</ul>
+      <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
+        <TextField
+          id={props.id}
+          label="Note"
+          hint={`Kept in ${props.title}`}
+          type="text"
+          field={props.field}
+        />
+        <SubmitButton label="Add note" busy={props.busy} />
+      </form>
+    </section>
+  ),
+)
 
 export const Notes = NotesStore.with(NotesPanel)

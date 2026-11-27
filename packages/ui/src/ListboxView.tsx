@@ -1,8 +1,7 @@
 import { Schema } from "effect"
-import { Overlay, Props, View } from "spar"
+import { Component, Overlay, Props } from "spar"
 
-export const ListboxOptionView = View.make(
-  "ListboxOptionView",
+export const ListboxOptionView = Component.make(
   {
     label: Schema.String,
     handle: Props.Handle,
@@ -10,37 +9,39 @@ export const ListboxOptionView = View.make(
     onChoose: Props.Action,
     onKey: Props.Handler("keydown"),
   },
-  ({ label, handle, selected, onChoose, onKey }) => (
-    <li
-      ref={handle}
-      role="option"
-      tabIndex={-1}
-      aria-selected={selected}
-      onClick={onChoose}
-      onKeydown={onKey}
-    >
-      {label}
-    </li>
-  ),
+  function ListboxOptionView({ label, handle, selected, onChoose, onKey }) {
+    return (
+      <li
+        ref={handle}
+        role="option"
+        tabIndex={-1}
+        aria-selected={selected}
+        onClick={onChoose}
+        onKeydown={onKey}
+      >
+        {label}
+      </li>
+    )
+  },
 )
 
-export const ListboxListView = View.make(
-  "ListboxListView",
+export const ListboxListView = Component.make(
   {
     id: Schema.String,
     label: Schema.String,
     place: Overlay.Placement,
     options: Schema.Array(Props.Element),
   },
-  ({ id, label, place, options }) => (
-    <ul id={id} role="listbox" class="spar-menu spar-listbox" aria-label={label} style={place}>
-      {options}
-    </ul>
-  ),
+  function ListboxListView({ id, label, place, options }) {
+    return (
+      <ul id={id} role="listbox" class="spar-menu spar-listbox" aria-label={label} style={place}>
+        {options}
+      </ul>
+    )
+  },
 )
 
-export const ListboxView = View.make(
-  "ListboxView",
+export const ListboxView = Component.make(
   {
     label: Schema.String,
     listId: Schema.String,
@@ -53,24 +54,26 @@ export const ListboxView = View.make(
     onKey: Props.Handler("keydown"),
     list: Props.Element,
   },
-  (props) => (
-    <span class="spar-anchor">
-      <button
-        ref={props.trigger}
-        type="button"
-        role="combobox"
-        class="spar-button spar-quiet spar-listbox-button"
-        aria-label={props.label}
-        aria-haspopup="listbox"
-        aria-controls={props.listId}
-        aria-expanded={props.open}
-        onClick={props.onToggle}
-        onKeydown={props.onKey}
-      >
-        {props.shown}
-      </button>
-      <input type="hidden" name={props.name} value={props.value} />
-      {props.list}
-    </span>
-  ),
+  function ListboxView(props) {
+    return (
+      <span class="spar-anchor">
+        <button
+          ref={props.trigger}
+          type="button"
+          role="combobox"
+          class="spar-button spar-quiet spar-listbox-button"
+          aria-label={props.label}
+          aria-haspopup="listbox"
+          aria-controls={props.listId}
+          aria-expanded={props.open}
+          onClick={props.onToggle}
+          onKeydown={props.onKey}
+        >
+          {props.shown}
+        </button>
+        <input type="hidden" name={props.name} value={props.value} />
+        {props.list}
+      </span>
+    )
+  },
 )

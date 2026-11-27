@@ -42,9 +42,9 @@ describe("a recursive component: a folder tree", () => {
           .filter((piece) => piece.name === "open")
           .map((piece) => [piece.path.join(" / "), piece.value]),
       ).toEqual([
-        ["FolderTree / FolderRow", true],
-        ["FolderTree / FolderRow / FolderRow[music]", false],
-        ["FolderTree / FolderRow / FolderRow[photos]", false],
+        ["Branch", true],
+        ["Branch / Branch[music]", false],
+        ["Branch / Branch[photos]", false],
       ])
     }).pipe(Effect.provideService(Trees.Tree, Trees.makeTree())),
   )

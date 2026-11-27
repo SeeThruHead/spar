@@ -9,7 +9,7 @@ const Dialog = Component.make(
 
     return { id: "settings" }
   },
-  ThreadSkeleton.view,
+  ThreadSkeleton,
 )
 
 export const program = App.mount(Dialog, { target: document.body, layer: Layer.empty })

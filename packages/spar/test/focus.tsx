@@ -1,8 +1,7 @@
 import { Schema } from "effect"
-import { Props, View } from "spar"
+import { Component, Props } from "spar"
 
-export const PickerView = View.make(
-  "PickerView",
+export const PickerView = Component.make(
   {
     open: Props.State(Schema.Boolean),
     trigger: Props.Handle,
@@ -13,30 +12,33 @@ export const PickerView = View.make(
     onFocusMissing: Props.Action,
     onFocusQuietly: Props.Action,
   },
-  (props) => (
-    <section aria-label="Picker">
-      <button ref={props.trigger} aria-expanded={props.open} onClick={props.onOpen}>
-        Pick a colour
-      </button>
-      {props.options}
-      <button onClick={props.onMeasure}>Measure</button>
-      <button onClick={props.onFocusMissing}>Focus something missing</button>
-      <button onClick={props.onFocusQuietly}>Focus the picker without scrolling</button>
-      <output aria-label="Note">{props.note}</output>
-    </section>
-  ),
+  function PickerView(props) {
+    return (
+      <section aria-label="Picker">
+        <button ref={props.trigger} aria-expanded={props.open} onClick={props.onOpen}>
+          Pick a colour
+        </button>
+        {props.options}
+        <button onClick={props.onMeasure}>Measure</button>
+        <button onClick={props.onFocusMissing}>Focus something missing</button>
+        <button onClick={props.onFocusQuietly}>Focus the picker without scrolling</button>
+        <output aria-label="Note">{props.note}</output>
+      </section>
+    )
+  },
 )
 
-export const OptionsView = View.make(
-  "OptionsView",
+export const OptionsView = Component.make(
   { first: Props.Handle, onClose: Props.Action },
-  ({ first, onClose }) => (
-    <ul role="listbox" aria-label="Colours">
-      <li>
-        <button ref={first} role="option" onClick={onClose}>
-          Red
-        </button>
-      </li>
-    </ul>
-  ),
+  function OptionsView({ first, onClose }) {
+    return (
+      <ul role="listbox" aria-label="Colours">
+        <li>
+          <button ref={first} role="option" onClick={onClose}>
+            Red
+          </button>
+        </li>
+      </ul>
+    )
+  },
 )

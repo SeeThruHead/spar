@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema, pipe } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { vi } from "vitest"
-import { Reactive, Store, compose } from "spar"
+import { Component, Reactive, Store } from "spar"
 import * as Testing from "spar/testing"
 import { LineView, MarkView } from "./units.tsx"
 
@@ -46,8 +46,9 @@ class Page extends Store.Tag<Page>()("test/QuietPage", {
 
 const read = vi.fn((line: Line) => line.text)
 
-const Shown = compose(
-  Effect.fnUntraced(function* () {
+const Shown = Component.make(
+  {},
+  function* Shown() {
     const page = yield* Page
 
     return {
@@ -61,8 +62,9 @@ const Shown = compose(
         ),
       ),
     }
-  }),
-)(MarkView)
+  },
+  MarkView,
+)
 
 const layer = Layer.provide(Page.layer, SecureRandom.layerWebCrypto)
 
