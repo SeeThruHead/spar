@@ -111,7 +111,7 @@ const waitsForContent = Effect.gen(function* () {
 })
 
 export const pending =
-  <Props>(placeholder: View<Props>) =>
+  <Props>(placeholder: Mountable<Props, never, never, Props>) =>
   <R = never, ViewProps = never>(
     self: Mountable<Props, never, R, ViewProps>,
   ): Component<Props, never, R, ViewProps> =>
@@ -121,7 +121,7 @@ export const pending =
         const settled = yield* waitsForContent
         if (settled) return yield* child(self, props)
 
-        const current = Cell.make<Shown>({ key: "pending", element: placeholder(props) })
+        const current = Cell.make<Shown>({ key: "pending", element: viewOf(placeholder)(props) })
 
         yield* Effect.forkScoped(
           child(self, props).pipe(

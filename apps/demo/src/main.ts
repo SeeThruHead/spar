@@ -3,7 +3,7 @@ import { Otlp } from "effect/observability"
 import { KeyValueStore } from "effect/persistence"
 import { App, Backend } from "spar"
 import * as DevtoolsLink from "@spar/devtools-mcp/client"
-import { Root, layer } from "./Root.ts"
+import { Root, layer } from "./Root.tsx"
 
 const telemetry = Otlp.layerJson({
   baseUrl: `${location.origin}/otlp`,

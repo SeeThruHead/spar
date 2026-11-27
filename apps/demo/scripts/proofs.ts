@@ -105,7 +105,7 @@ const expectations: ReadonlyArray<Expectation> = [
     file: "mount-unhandled-error.ts",
     rule: "Mounting a component whose error nobody recovers",
     by: "types",
-    expect: "mount: (props: unknown) => Effect<Element, ThreadLoadFailed",
+    expect: "mount: (props: {}) => Effect<Element, ThreadLoadFailed",
   },
   {
     file: "pending-before-recover.ts",
@@ -189,7 +189,7 @@ const expectations: ReadonlyArray<Expectation> = [
     file: "backend-error-unhandled.ts",
     rule: "Mounting a component that calls the backend without handling the failure its contract names",
     by: "types",
-    expect: "mount: (props: unknown) => Effect<Element, ThreadGone",
+    expect: "mount: (props: {}) => Effect<Element, ThreadGone",
   },
   {
     file: "store-without-a-state-schema.ts",

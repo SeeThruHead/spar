@@ -1,15 +1,16 @@
-import { Effect } from "effect"
-import { App, compose } from "spar"
+import { App, Component } from "spar"
 import { MailApi } from "../src/server/MailApi.ts"
-import { ThreadSkeletonView } from "../src/mail/ThreadView.tsx"
+import { ThreadSkeleton } from "../src/mail/Thread.tsx"
 
-const Thread = compose(
-  Effect.fnUntraced(function* () {
+const Thread = Component.make(
+  {},
+  function* Thread() {
     const api = yield* MailApi
     const thread = yield* api.loadThread("welcome")
 
     return { id: thread.id }
-  }),
-)(ThreadSkeletonView)
+  },
+  ThreadSkeleton.view,
+)
 
 export const program = App.mount(Thread, { target: document.body, layer: MailApi.layer })

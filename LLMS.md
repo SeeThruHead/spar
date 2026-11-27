@@ -3058,27 +3058,33 @@ query, a key press. The last call is the view, written inline; its props are inf
 enhancers, with nothing declared twice.
 
 ```tsx
-import { compose, withStore } from "spar"
+import { Component } from "spar"
 import { CounterStore } from "./CounterStore.ts"
 
-export const Counter = compose(
-  withStore(CounterStore, (store) => ({
-    count: store.select.count,
-    doubled: store.select.doubled,
-    onIncrement: store.commands.incremented({ by: 1 }),
-    onReset: store.commands.reset(),
-  })),
-)((props) => (
-  <section aria-label="Counter">
-    <h2>Counter</h2>
-    <p>
-      Count <output aria-label="Count">{props.count}</output>, doubled{" "}
-      <output aria-label="Doubled">{props.doubled}</output>
-    </p>
-    <button onClick={props.onIncrement}>Add one</button>
-    <button onClick={props.onReset}>Reset</button>
-  </section>
-))
+export const Counter = Component.make(
+  {},
+  function* Counter() {
+    const store = yield* CounterStore
+
+    return {
+      count: store.select.count,
+      doubled: store.select.doubled,
+      onIncrement: store.commands.incremented({ by: 1 }),
+      onReset: store.commands.reset(),
+    }
+  },
+  (props) => (
+    <section aria-label="Counter">
+      <h2>Counter</h2>
+      <p>
+        Count <output aria-label="Count">{props.count}</output>, doubled{" "}
+        <output aria-label="Doubled">{props.doubled}</output>
+      </p>
+      <button onClick={props.onIncrement}>Add one</button>
+      <button onClick={props.onReset}>Reset</button>
+    </section>
+  ),
+)
 ```
 
 (`apps/demo/src/counter/Counter.tsx`)
@@ -3221,7 +3227,7 @@ Use `effect/socket`. Decode each message with a Schema, then either show it
 
 ### Close something on Escape or an outside press
 
-```ts
+```tsx
 const closedOnEscapeOrOutside = Effect.fnUntraced(function* (open: UiState.UiState<boolean>) {
   yield* Events.onDocument("pointerdown", UiState.set(open, false))
   yield* Events.onDocument("keydown", (event) =>
@@ -3230,7 +3236,7 @@ const closedOnEscapeOrOutside = Effect.fnUntraced(function* (open: UiState.UiSta
 })
 ```
 
-(`apps/demo/src/mail/Thread.ts`)
+(`apps/demo/src/mail/Thread.tsx`)
 
 and stop presses inside from reaching the document: `<span onPointerdown={Events.stop([])}>`.
 For a layer above the page use `View.portal` with `Overlay.dismissable`.

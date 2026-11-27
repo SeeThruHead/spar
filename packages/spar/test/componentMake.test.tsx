@@ -1,9 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema, pipe } from "effect"
+import type { Scope } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Component, Props, Query, State, Store, UiState } from "spar"
-import type { Reactive, View } from "spar"
+import { Component, Props, Query, State, Store, UiState, View } from "spar"
+import type { Element, Reactive } from "spar"
 import * as Testing from "spar/testing"
 import { Inspecting, inspecting, mark } from "../src/internal/inspect.ts"
 
@@ -33,37 +34,55 @@ class Greeting extends Query.Tag<Greeting>()("test/componentMake/Greeting", {
   load: (name: string) => Effect.succeed(`Hello, ${name}`),
 }) {}
 
+const counting = Effect.map(Effect.service(CounterStore), (store) => ({
+  count: store.select.count,
+  onAdd: store.commands.incremented(),
+}))
+
+const toggling = Effect.map(UiState.make("open", Schema.Boolean, false), (open) => ({
+  open,
+  onToggle: UiState.update(open, (shown) => !shown),
+}))
+
+const greeted = (name: string) =>
+  Effect.map(Greeting.ask(name), (greeting) => ({
+    greeting: Query.shown(greeting, {
+      loading: "",
+      failed: (error) => error.reason,
+      loaded: (text) => text,
+    }),
+  }))
+
 export const Counter = Component.make(
   { name: Schema.String, label: Props.Reactive(Schema.String) },
   function* Counter(props) {
-    const store = yield* CounterStore
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const greeting = yield* Greeting.ask(props.name)
-
-    return (
-      <section aria-label={props.name}>
-        <h2>{props.label}</h2>
-        <output aria-label="Count">{store.select.count}</output>
-        <output aria-label="Greeting">
-          {Query.shown(greeting, {
-            loading: "",
-            failed: (error) => error.reason,
-            loaded: (text) => text,
-          })}
-        </output>
-        <button aria-expanded={open} onClick={store.commands.incremented()}>
-          Add one
-        </button>
-        <button onClick={UiState.update(open, (shown) => !shown)}>Toggle</button>
-      </section>
-    )
+    return { ...(yield* counting), ...(yield* toggling), ...(yield* greeted(props.name)) }
   },
+  (props) => (
+    <section aria-label={props.name}>
+      <h2>{props.label}</h2>
+      <output aria-label="Count">{props.count}</output>
+      <output aria-label="Greeting">{props.greeting}</output>
+      <button aria-expanded={props.open} onClick={props.onAdd}>
+        Add one
+      </button>
+      <button onClick={props.onToggle}>Toggle</button>
+    </section>
+  ),
 )
 
-export const Page = Component.make({}, function* Page() {
-  const label = yield* UiState.make("label", Schema.String, "Counter")
+export const Page = Component.make(
+  {},
+  function* Page() {
+    return { label: yield* UiState.make("label", Schema.String, "Counter") }
+  },
+  (props) => <Counter name="Ada" label={props.label} />,
+)
 
-  return <Counter name="Ada" label={label} />
+export const AllInOne = Component.make({}, function* AllInOne() {
+  const store = yield* CounterStore
+
+  return <output aria-label="Count">{store.select.count}</output>
 })
 
 const profileOf = (id: string): Effect.Effect<string, Unreachable> =>
@@ -75,6 +94,30 @@ export const Profile = Component.make({ id: Schema.String }, function* Profile(p
   return <p>{shown}</p>
 })
 
+const Skeleton = Component.make({ id: Schema.String }, function Skeleton({ id }) {
+  return <p role="status">Loading {id}</p>
+})
+
+const Slow = Component.make(
+  { id: Schema.String },
+  function* Slow({ id }) {
+    yield* Effect.sleep("20 millis")
+
+    return { text: `Loaded ${id}` }
+  },
+  (props) => <p>{props.text}</p>,
+)
+
+const Waiting = pipe(Slow, View.pending(Skeleton))
+
+const Shelf = Component.make({}, function Shelf() {
+  return (
+    <section aria-label="Shelf">
+      <Waiting id="a" />
+    </section>
+  )
+})
+
 const layer = Layer.mergeAll(CounterStore.layer, Greeting.live).pipe(
   Layer.provideMerge(SecureRandom.layerWebCrypto),
   Layer.provideMerge(State.layer),
@@ -84,9 +127,11 @@ describe("a component made from one Effect", () => {
   it("has its requirements and its errors in its type", () => {
     type CounterProps = { readonly name: string; readonly label: Reactive.Reactive<string> }
 
-    expectTypeOf(Counter).toEqualTypeOf<
-      View.Component<CounterProps, never, CounterStore | Greeting, CounterProps>
+    expectTypeOf(Counter.mount).toEqualTypeOf<
+      (props: CounterProps) => Effect.Effect<Element, never, CounterStore | Greeting | Scope.Scope>
     >()
+    expectTypeOf(Counter.view).parameter(0).toHaveProperty("onToggle")
+    expectTypeOf(AllInOne).toEqualTypeOf<View.Component<{}, never, CounterStore, {}>>()
     expectTypeOf(Profile).toEqualTypeOf<
       View.Component<{ readonly id: string }, Unreachable, never, { readonly id: string }>
     >()
@@ -133,6 +178,29 @@ describe("a component made from one Effect", () => {
       yield* Testing.mount(Anonymous)
       yield* Testing.findText("plain")
     }).pipe(Effect.scoped, Effect.provide(layer)),
+  )
+
+  it.live("still allows the view inside the generator", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(AllInOne)
+      yield* Testing.eventually(() => expect(screen.getByLabelText("Count").textContent).toBe("0"))
+    }).pipe(Effect.scoped, Effect.provide(layer)),
+  )
+
+  it("keeps its view a plain function of its props, callable without the effect", () => {
+    expect(Slow.view({ id: "x", text: "Loaded x" })).toMatchObject({
+      tag: "p",
+      props: { children: "Loaded x" },
+    })
+  })
+
+  it.live("can be only a view, with a slow child that shows a placeholder first", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Shelf)
+      yield* Testing.findText("Loading a")
+      yield* Testing.findText("Loaded a")
+      expect(screen.getByRole("region", { name: "Shelf" })).toBeDefined()
+    }).pipe(Effect.scoped),
   )
 
   it.live("mounts once, reads its store, UI state and query, and updates in place", () =>
