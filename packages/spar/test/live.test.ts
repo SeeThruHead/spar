@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Fiber, Stream, SubscriptionRef } from "effect"
+import { Effect, Stream, SubscriptionRef } from "effect"
 import { Reactive } from "spar"
+import { eventually } from "spar/testing"
 import type { Kept } from "../src/internal/uiTree.ts"
 import * as Trees from "../src/internal/uiTrees.ts"
 import { Schema } from "effect"
@@ -72,18 +73,18 @@ describe("what an expression in a view reads", () => {
   it.live("follows a value it cannot read at once, with one it can", () =>
     Effect.gen(function* () {
       const ref = yield* SubscriptionRef.make(1)
+      const seen = Cell.make<ReadonlyArray<unknown>>([])
       const both = reactive(hole([Reactive.fromRef(ref), 5, Reactive.succeed(10)], sum))
 
       expect(yield* both.get).toBe(16)
-
-      const seen = yield* Effect.forkScoped(Stream.runCollect(Stream.take(both.changes, 2)), {
-        startImmediately: true,
-      })
-
-      expect(isReactive(both)).toBe(true)
-      yield* Effect.sleep("5 millis")
+      yield* Effect.forkScoped(
+        Stream.runForEach(both.changes, (value) =>
+          Effect.sync(() => seen.write([...seen.read(), value])),
+        ),
+      )
+      yield* eventually(() => expect(seen.read()).toEqual([16]))
       yield* SubscriptionRef.set(ref, 2)
-      expect(yield* Fiber.join(seen)).toEqual([16, 17])
+      yield* eventually(() => expect(seen.read()).toEqual([16, 17]))
       expect(() => now(both)).toThrow("SPAR_NO_VALUE_NOW")
       expect(() => now(Reactive.fromRef(ref))).toThrow("SPAR_NO_VALUE_NOW")
     }),
@@ -92,18 +93,16 @@ describe("what an expression in a view reads", () => {
   it.live("is watched where it cannot be read at once", () =>
     Effect.gen(function* () {
       const ref = yield* SubscriptionRef.make(1)
-      const cell = Cell.make(10)
       const seen = Cell.make<ReadonlyArray<unknown>>([])
-      const both = reactive(hole([Reactive.fromRef(ref), fromCell(cell)], sum))
+      const both = reactive(hole([Reactive.fromRef(ref), fromCell(Cell.make(10))], sum))
       const stop = yield* both[Observe](
         (value) => seen.write([...seen.read(), value]),
         () => undefined,
       )
 
-      yield* Effect.sleep("5 millis")
+      yield* eventually(() => expect(seen.read()).toEqual([11]))
       yield* SubscriptionRef.set(ref, 2)
-      yield* Effect.sleep("5 millis")
-      expect(seen.read()).toEqual([11, 12])
+      yield* eventually(() => expect(seen.read()).toEqual([11, 12]))
       stop()
     }),
   )
