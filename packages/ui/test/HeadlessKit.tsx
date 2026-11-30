@@ -43,11 +43,11 @@ const MenuPanel = pipe(
       return yield* Headless.Menu.popup(menu, { label: "Actions", items })
     },
     Effect.map(
-      View.of(({ part, items: rows }) => (
+      View.of(({ part, rows }) => (
         <div use={part}>
           {rows.map((row) => (
-            <a key={row.index} use={row.part}>
-              {row.label}
+            <a key={row.key} use={row.part}>
+              {row.kind === "leaf" ? row.label : ""}
             </a>
           ))}
         </div>

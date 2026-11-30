@@ -3,14 +3,14 @@ import { Events, Handle, Held, Part, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import { along, focusAt } from "../roving.ts"
 import { stateOf } from "./disclosure.ts"
-import { Item } from "./Menu.ts"
+import { Entry, below } from "./Menu.ts"
 
-export { Item, popup } from "./Menu.ts"
+export { Entry, Item, popup, submenu } from "./Menu.ts"
 
 export const BarMenu = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
-  items: Schema.Array(Item),
+  items: Schema.Array(Entry),
 })
 
 export type BarMenu = typeof BarMenu.Type
@@ -44,6 +44,7 @@ export const make = Effect.fnUntraced(function* (options: {
       return {
         ...menu,
         opener: {
+          ...below,
           anchor: handle,
           onAcross: (by: number) => idAt((index + by + ids.length) % ids.length),
           onClose: (reason: Held.Reason): Action => [

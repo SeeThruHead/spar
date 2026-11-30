@@ -2,7 +2,7 @@ export { Button, Checkbox, Select, SubmitButton, Switch, TextField } from "./Con
 export type { Tone } from "./Controls.tsx"
 export { Dialog } from "./Dialog.tsx"
 export { Menu } from "./Menu.tsx"
-export type { Item as MenuItem } from "./Menu.tsx"
+export type { Entry as MenuEntry, Item as MenuItem } from "./Menu.tsx"
 export { Tabs } from "./Tabs.tsx"
 export type { Tab } from "./Tabs.tsx"
 export * as Toast from "./Toast.tsx"

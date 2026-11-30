@@ -49,7 +49,7 @@ there is nothing, only that nothing was found by reading their props, parts and 
 | FileDrop          | `FileDrop`          | Disabled                                                                                                | Names what was refused, in an alert                     |
 | Form              | `FormRoot`          |                                                                                                         | Waits for the server's answer before it moves focus     |
 | Input             | `Input`             |                                                                                                         |                                                         |
-| Menu              | `Menu`              | Submenus, checkbox and radio items, groups, links, separators, search, opening on hover                 |                                                         |
+| Menu              | `Menu`              | A search box in the menu, a vertical or sideways choice, opening the first menu on hover, modal         |                                                         |
 | Menubar           | `Menubar`           | Vertical, modal, what `Menu` does less                                                                  |                                                         |
 | Meter             | `Meter`             |                                                                                                         |                                                         |
 | NavigationMenu    | `NavigationMenu`    | Vertical                                                                                                | Lists of links that open; theirs is a list of links     |
