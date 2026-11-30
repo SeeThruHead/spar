@@ -1280,7 +1280,8 @@ As the last step of a component, inline or by name:
   `value={props.draft}`, `UiState.set(props.draft, text)`. To show or test its value, give the view
   `UiState.value(open)` and type the prop as the value. A handle that arrives where the type is of a
   value is followed as its value where only the value can be meant (`count + 1`, `open ? a : b`), and
-  refused where either could be (`f(count)`, `SPAR_HANDLE_IN_A_CALL`).
+  refused where either could be (`f(count)`, `SPAR_HANDLE_IN_A_CALL`). A component that takes a
+  `Reactive` may be given UI state, so it gives its view `UiState.value(props.value)` too.
 - An expression that follows a change must give a value: one that gives a `Reactive` is refused
   (`SPAR_REACTIVE_IN_A_HOLE`).
 - A component reads its props once. Giving one a value that changes is refused when it mounts

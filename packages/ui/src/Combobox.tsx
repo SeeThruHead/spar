@@ -1,9 +1,8 @@
 import { Events, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, pipe, Schema } from "effect"
-import { ComboboxListView, ComboboxOptionView, ComboboxView } from "./ComboboxView.tsx"
 import { Ids } from "./ids.ts"
-import { Choice } from "./Listbox.ts"
+import { Choice, labelOf } from "./Listbox.tsx"
 import { target } from "./roving.ts"
 
 export const matching = (choices: ReadonlyArray<Choice>, typed: string): ReadonlyArray<Choice> =>
@@ -18,14 +17,14 @@ export const steppedTo = (key: string, active: number, count: number): number =>
   return Option.getOrElse(target(key, active, count), () => active)
 }
 
-const labelOf = (choices: ReadonlyArray<Choice>, value: string): string =>
-  Option.match(
-    Array.findFirst(choices, (choice) => choice.value === value),
-    { onNone: () => "", onSome: (choice) => choice.label },
-  )
-
 const idOf = (listId: string, choices: ReadonlyArray<Choice>, value: string): string =>
   `${listId}-${choices.findIndex((choice) => choice.value === value)}`
+
+const activeId = (
+  listId: string,
+  choices: ReadonlyArray<Choice>,
+  active: Choice | undefined,
+): string | null => (active === undefined ? null : idOf(listId, choices, active.value))
 
 const List = pipe(
   Effect.fn("ComboboxList")(
@@ -40,30 +39,39 @@ const List = pipe(
       readonly onClose: Action
     }) {
       const place = yield* Overlay.position(props.anchor)
-      const seen = yield* Reactive.zip(props.shown, props.active)
 
       yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
 
       return {
-        id: props.id,
-        label: props.label,
+        ...props,
         place,
-        options: yield* pipe(
-          props.shown,
-          Reactive.mapBy(
-            (choice: Choice) => choice.value,
-            ComboboxOptionView,
-            (choice, value) => ({
-              id: idOf(props.id, props.choices, value),
-              label: labelOf(props.choices, value),
-              active: Reactive.map(seen, ([list, index]) => list[index]?.value === value),
-              onChoose: Effect.map(choice.get, props.onChoose),
-            }),
-          ),
-        ),
+        shown: UiState.value(props.shown),
+        active: UiState.value(props.active),
       }
     },
-    Effect.map(ComboboxListView),
+    Effect.map(
+      View.of((props) => (
+        <ul
+          id={props.id}
+          role="listbox"
+          class="spar-menu spar-listbox"
+          aria-label={props.label}
+          style={props.place}
+        >
+          {props.shown.map((choice) => (
+            <li
+              key={choice.value}
+              id={idOf(props.id, props.choices, choice.value)}
+              role="option"
+              aria-selected={props.shown[props.active]?.value === choice.value}
+              onClick={() => props.onChoose(choice)}
+            >
+              {choice.label}
+            </li>
+          ))}
+        </ul>
+      )),
+    ),
     Props.of({
       id: Schema.String,
       label: Schema.String,
@@ -103,19 +111,6 @@ export const Combobox = Effect.fn("Combobox")(
       ...closed,
       Handle.focus(input),
     ]
-    const list = yield* pipe(
-      Reactive.map(listed, ([isOpen, all]) => isOpen && all.length > 0),
-      Reactive.when(List, {
-        id: listId,
-        label: props.label,
-        choices: props.choices,
-        shown,
-        active,
-        anchor: input,
-        onChoose: chose,
-        onClose: closed,
-      }),
-    )
     const keyed = Effect.fnUntraced(function* (event: KeyboardEvent) {
       const [all, index] = yield* seen.get
       const isOpen = yield* open.get
@@ -137,28 +132,58 @@ export const Combobox = Effect.fn("Combobox")(
     })
 
     return {
-      label: props.label,
+      ...props,
+      value: UiState.value(props.value),
       listId,
-      name: props.name,
-      value: props.value,
       text,
       input,
+      shown,
+      active: UiState.value(active),
       open: Reactive.map(listed, ([isOpen, all]) => isOpen && all.length > 0),
-      activeId: Reactive.map(seen, ([all, index]) =>
-        Option.getOrNull(
-          Option.map(Array.get(all, index), (choice) => idOf(listId, props.choices, choice.value)),
-        ),
-      ),
+      chose,
+      closed,
       onText: (typed: string) => [
         UiState.set(text, typed),
         UiState.set(open, true),
         UiState.set(active, 0),
       ],
       onKey: keyed,
-      list,
     }
   },
-  Effect.map(ComboboxView),
+  Effect.map(
+    View.of((props) => (
+      <span class="spar-anchor">
+        <input
+          ref={props.input}
+          type="text"
+          role="combobox"
+          class="spar-combobox"
+          aria-label={props.label}
+          aria-autocomplete="list"
+          aria-controls={props.listId}
+          aria-expanded={props.open}
+          aria-activedescendant={activeId(props.listId, props.choices, props.shown[props.active])}
+          autocomplete="off"
+          value={props.text}
+          onInput={(event) => props.onText(event.currentTarget.value)}
+          onKeydown={props.onKey}
+        />
+        <input type="hidden" name={props.name} value={props.value} />
+        {props.open ? (
+          <List
+            id={props.listId}
+            label={props.label}
+            choices={props.choices}
+            shown={View.live(props.shown)}
+            active={View.live(props.active)}
+            anchor={props.input}
+            onChoose={props.chose}
+            onClose={props.closed}
+          />
+        ) : null}
+      </span>
+    )),
+  ),
   Props.of({
     label: Schema.String,
     name: Schema.String,
