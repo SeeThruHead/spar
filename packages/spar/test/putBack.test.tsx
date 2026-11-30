@@ -151,7 +151,11 @@ const taken =
 
 const stateNow = (): unknown => JSON.parse(screen.getByLabelText("told").textContent)
 
-const frames = Effect.sleep("40 millis")
+const frame = Effect.callback<void>((resume) => {
+  requestAnimationFrame(() => resume(Effect.void))
+})
+
+const frames = Effect.repeat(frame, { times: 2 })
 
 describe("a control whose change an app does not take", () => {
   it.live("is put back, with the radios that moved with it", () =>
