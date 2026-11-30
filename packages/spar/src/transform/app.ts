@@ -1,6 +1,7 @@
 import { Array, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
+import { isEffectComponent } from "./services.ts"
 
 export type Rule =
   | "state-only-through-spar"
@@ -52,7 +53,7 @@ const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "Func
 type Where = "outside" | "entering" | "body" | "nested"
 
 const inside = (node: unknown, type: string, where: Where): Where => {
-  if (isComponent(node)) return "entering"
+  if (isComponent(node) || isEffectComponent(node)) return "entering"
   if (!functions.has(type)) return where
   if (where === "entering") return "body"
 

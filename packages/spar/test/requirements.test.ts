@@ -108,6 +108,11 @@ const drawing = (tag: string) =>
 const named = (declared: string) =>
   builtPage(`${declared}\nconst Page = () => Effect.sync(() => <main><Elsewhere /></main>)`)
 
+const ordersBeside = (body: string) =>
+  named(
+    `const Elsewhere = OrdersStore.with(Effect.fn("Elsewhere")(${body}, Effect.map(NotesView)))`,
+  )
+
 const inside = (expression: string) =>
   builtPage(
     `const Inside = () => Effect.sync(() => <i>{${expression}}</i>)\nconst Page = () => Effect.sync(() => <main><Inside /></main>)`,
@@ -361,6 +366,22 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
     }
 
     expect(unprovided([two])).toEqual([])
+  })
+
+  it("reads an Effect component written inside what puts a store beside it", () => {
+    expect(ordersBeside("function* () { return yield* NotesStore }")).toEqual([
+      "Elsewhere, drawn in Page, needs NotesStore",
+    ])
+    expect(ordersBeside("function* () { return yield* OrdersStore }")).toEqual([])
+    expect(ordersBeside("function* () { return {} }")).toEqual([])
+    expect(
+      ordersBeside("function* () { return yield* Effect.provide(NotesStore, NotesStore.layer) }"),
+    ).toEqual([])
+    expect(
+      named(
+        `const Elsewhere = pipe(Effect.fn("Elsewhere")(function* () { return yield* NotesStore }, Effect.map(NotesView)), View.portal)`,
+      ),
+    ).toEqual(["Elsewhere, drawn in Page, needs NotesStore"])
   })
 
   it("walks through a plain view, and does not take a component that is mapped as a service", () => {

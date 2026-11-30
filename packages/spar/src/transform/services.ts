@@ -97,6 +97,25 @@ const isEffectFn = Schema.is(
   }),
 )
 
+export const isEffectComponent = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("CallExpression"),
+      callee: Schema.Struct({
+        object: Schema.Struct({ name: Schema.Literal("Effect") }),
+        property: Schema.Struct({ name: Schema.Literal("fn") }),
+      }),
+      arguments: Schema.TupleWithRest(
+        Schema.Tuple([
+          Schema.Struct({ value: Schema.String.check(Schema.isPattern(/^[A-Z]\w*$/)) }),
+        ]),
+        [Schema.Unknown],
+      ),
+    }),
+  }),
+)
+
 export const componentNeeds = (
   args: ReadonlyArray<unknown>,
   declared: ReadonlyMap<string, unknown>,
