@@ -65,6 +65,17 @@ const staysOnScreen = async (page: Page, role: "tooltip" | "dialog" | "listbox")
   }
 }
 
+const optionIsInView = (page: Page, name: string): Promise<unknown> =>
+  page.waitForFunction((expected) => {
+    const list = document.querySelector('[role="listbox"]')?.getBoundingClientRect()
+    const option = document.activeElement
+    const box = option?.getBoundingClientRect()
+    if (list === undefined || box === undefined) return false
+    if (option?.textContent?.trim() !== expected) return false
+
+    return box.top >= list.top - 1 && box.bottom <= list.bottom + 1
+  }, name)
+
 const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction((expected) => {
     const active = document.activeElement
@@ -277,6 +288,18 @@ const stories: ReadonlyArray<Story> = [
       await page.getByRole("combobox", { name: "Size" }).click()
       await page.getByRole("option", { name: "Small" }).click()
       await shows(page, "Chosen size", "s")
+      await page.getByRole("combobox", { name: "Size" }).click()
+      await page.getByRole("option", { name: "Large" }).click()
+      await shows(page, "Chosen size", "l")
+      await page.addStyleTag({
+        content: '[role="listbox"] { max-block-size: 60px !important; overflow: auto !important }',
+      })
+      await page.getByRole("combobox", { name: "Size" }).focus()
+      await page.keyboard.press("ArrowDown")
+      await page.getByRole("listbox", { name: "Size" }).waitFor()
+      await optionIsInView(page, "Large")
+      await page.keyboard.press("Escape")
+      await page.getByRole("listbox").waitFor({ state: "detached" })
       await page.getByRole("combobox", { name: "Size" }).click()
       await page.getByRole("listbox", { name: "Size" }).waitFor()
       await staysOnScreen(page, "listbox")

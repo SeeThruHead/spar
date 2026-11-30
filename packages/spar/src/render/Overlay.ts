@@ -27,7 +27,7 @@ const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Action) 
 const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
   if (Dom.holds(layer, document.activeElement)) return
 
-  Dom.focus(node)
+  Dom.focusInPlace(node)
 }
 
 const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<void> =>
@@ -46,6 +46,18 @@ const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<
     return Effect.sync(() => watching.disconnect())
   })
 
+const nextFrame: Effect.Effect<void> = Effect.callback((resume) => {
+  const frame = requestAnimationFrame(() => resume(Effect.void))
+
+  return Effect.sync(() => cancelAnimationFrame(frame))
+})
+
+const intoView = (node: Dom.Host): void => {
+  if (document.activeElement !== node) return
+
+  Dom.scrollIntoView(node)
+}
+
 export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) {
   yield* ViewScope
 
@@ -55,7 +67,7 @@ export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) 
     Effect.raceFirst(
       insideAtOnce(layer.element, handle),
       withNode(handle, (node) => takeFocus(layer.element, node)),
-    ),
+    ).pipe(Effect.andThen(nextFrame), Effect.andThen(withNode(handle, intoView))),
     { startImmediately: true },
   )
 })

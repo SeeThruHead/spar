@@ -149,6 +149,36 @@ describe("overlays", () => {
     }),
   )
 
+  it.live("what has the first focus is brought into view once the layer is placed", () =>
+    Effect.gen(function* () {
+      const brought = vi.spyOn(HTMLElement.prototype, "scrollIntoView")
+
+      yield* Effect.addFinalizer(() => Effect.sync(() => brought.mockRestore()))
+      yield* Testing.mount(Page)
+      yield* openSettings
+
+      const close = yield* Testing.find("button", "Close Settings")
+
+      yield* Testing.eventually(() => expect(brought.mock.contexts).toEqual([close]))
+    }).pipe(Effect.scoped),
+  )
+
+  it.live("what someone has since left is not brought into view", () =>
+    Effect.gen(function* () {
+      const brought = vi.spyOn(HTMLElement.prototype, "scrollIntoView")
+
+      yield* Effect.addFinalizer(() => Effect.sync(() => brought.mockRestore()))
+      yield* Testing.mount(Page)
+      yield* openSettings
+
+      const other = yield* Testing.find("button", "Ask to confirm")
+
+      yield* Effect.sync(() => other.focus())
+      yield* Effect.sleep("60 millis")
+      expect(brought).not.toHaveBeenCalled()
+    }).pipe(Effect.scoped),
+  )
+
   it.live("with two dialogs open, Escape closes the top one and the lower one wakes up", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Page)
