@@ -72,10 +72,15 @@ export const atRun = {
     what: "A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.",
     fix: "Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.",
   },
+  SPAR_PARTS_DISAGREE: {
+    kind: "run",
+    what: "Two parts used on one element each set the same attribute, to different values.",
+    fix: "Set it on the element itself, which wins over its parts, or use the parts on two elements.",
+  },
   SPAR_ATTRIBUTE_NOT_SET: {
     kind: "run",
     what: "An element was given an attribute, class, style, ref, markup or handler that it cannot be.",
-    fix: "An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.",
+    fix: "An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, use takes Parts, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.",
   },
   SPAR_NOT_AN_ACTION: {
     kind: "run",

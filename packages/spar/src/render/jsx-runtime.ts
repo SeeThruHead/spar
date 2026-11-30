@@ -6,6 +6,8 @@ import { fragment, intrinsic } from "./internal/element.ts"
 import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
 import { drawnPlainly } from "./internal/inspect.ts"
+import { withParts } from "./internal/parts.ts"
+import type { Part } from "./internal/parts.ts"
 import { placedIn } from "./internal/placed.ts"
 import type { Derived, Reactive, TypeId as ReactiveId, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
@@ -62,9 +64,50 @@ export type Styles = { readonly [K in StyleNames]?: Attribute<string | number | 
 
 export type Classes = Readonly<Record<string, Attribute<boolean>>>
 
+type Used = Part | Nothing | ReadonlyArray<Part | Nothing>
+
+type PartNames =
+  | "autocomplete"
+  | "checked"
+  | "dir"
+  | "disabled"
+  | "hidden"
+  | "href"
+  | "id"
+  | "indeterminate"
+  | "inert"
+  | "inputMode"
+  | "max"
+  | "min"
+  | "multiple"
+  | "name"
+  | "noValidate"
+  | "placeholder"
+  | "readOnly"
+  | "required"
+  | "spellcheck"
+  | "step"
+  | "tabIndex"
+  | "title"
+  | "type"
+
+type Placed = Omit<Html<"input">, "value"> & Html<"form"> & Html<"a">
+
+export type PartAttributes = Pick<Placed, PartNames> &
+  Events<HTMLElement, HTMLElementEventMap> &
+  Pick<Common, "for" | "ref" | "role"> & {
+    readonly style?: Styles
+    readonly value?: TypedValue
+  } & {
+    readonly [name: `aria-${string}` | `data-${string}`]: Attribute<
+      string | number | boolean | null
+    >
+  }
+
 type Common = {
   readonly children?: Children
   readonly ref?: Handle
+  readonly use?: Used
   readonly key?: string | number
   readonly class?: Attribute<string> | Classes
   readonly style?: Attribute<string> | Styles
@@ -191,11 +234,15 @@ export declare namespace JSX {
 const isBare = (tag: View<never> | Built<never>): boolean =>
   tag !== Fragment && !Predicate.hasProperty(tag, TypeId)
 
+const attributesOf = (
+  props: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> => ("use" in props ? withParts(props) : props)
+
 export const jsx = <Props extends Readonly<Record<string, unknown>>>(
   tag: string | View<Props> | Built<Props>,
   props: Props,
 ): SparElement => {
-  if (Predicate.isString(tag)) return intrinsic(tag, props, drawingView())
+  if (Predicate.isString(tag)) return intrinsic(tag, attributesOf(props), drawingView())
 
   const drawn = tag(props)
   if (!Effect.isEffect(drawn))

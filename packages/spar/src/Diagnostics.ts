@@ -28,6 +28,11 @@ const atBuild = {
     what: "View.of was given something other than a view's name or a function written in place, or Props.view something other than a function written in place, so the build cannot see what it reads.",
     fix: "Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).",
   },
+  SPAR_TWO_SPREADS: {
+    kind: "build",
+    what: "An element has two spreads. The second silently replaces what both have: a handler, a ref, an id.",
+    fix: "Give behaviour as parts, which are joined: <button use={[tip.trigger, menu.trigger]}>. Put plain props in one record.",
+  },
   SPAR_JSX_OUTSIDE_VIEW: {
     kind: "build",
     what: "JSX is in a place the build does not follow: a call, || or ??, or an expression of a function that is not a view.",

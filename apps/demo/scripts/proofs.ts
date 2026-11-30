@@ -192,6 +192,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "is not assignable to type 'boolean | Derived<boolean>'",
   },
   {
+    file: "two-spreads.tsx",
+    rule: "Spreading two records on one element, where the second replaces the first's handlers",
+    by: "build",
+    expect: "two-spreads",
+  },
+  {
+    file: "part-with-a-class.ts",
+    rule: "Giving a part a class: a part is behaviour, and looks are the element's own",
+    by: "types",
+    expect: "'class' does not exist in type",
+  },
+  {
     file: "function-tag-wrong-prop.tsx",
     rule: "Giving a function used as a tag a Reactive of another type than its prop",
     by: "types",
@@ -364,8 +376,12 @@ const expectations: ReadonlyArray<Expectation> = [
 const compilerOutput = async (): Promise<ReadonlyArray<string>> => {
   const child = Bun.spawn(["bun", "run", "typecheck:forbidden"], { cwd: root, stdout: "pipe" })
   const text = await new Response(child.stdout).text()
+  const code = await child.exited
+  const found = text.split("\n").filter((line) => line.includes("error TS"))
+  if (found.length > 0) return found
 
-  return text.split("\n").filter((line) => line.includes("error TS"))
+  console.error(`The type checker found nothing in forbidden/, exit ${code}. It said: ${text}`)
+  process.exit(1)
 }
 
 const typeErrors = (lines: ReadonlyArray<string>, file: string): ReadonlyArray<string> =>

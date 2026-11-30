@@ -207,6 +207,25 @@ has no other children. It is drawn the same on the server, and hydrating keeps t
 server sent. Use it for HTML you made yourself, such as rendered markdown; never for text a user
 typed.
 
+## Part
+
+A part is what one element needs to take part in a behaviour: attributes, a ref and handlers, never
+looks. `Part.make({ ... })` makes one, in an Effect that a component yields, and an element takes it
+with `use`:
+
+<<< packages/spar/test/parts.test.tsx#menu
+
+`<button use={menu.trigger} class="mine" onClick={mine}>`, or several, `use={[tip.trigger, menu.trigger]}`.
+They are joined, on the page and the server:
+
+- every handler runs, in order, the element's own last, and every ref attaches;
+- `aria-describedby`, `aria-labelledby`, `aria-controls` and the like hold what all of them say;
+- any other attribute is the element's own if it sets it, and the parts' if not. Two parts that set one
+  differently die (`SPAR_PARTS_DISAGREE`).
+
+Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), because the second silently
+replaces what both have. A part given as a component's prop has the Schema `Part.Part`.
+
 ## Reactive
 
 A `Reactive<A>` is a value that changes: `get` reads it and `changes` is a stream that starts with
