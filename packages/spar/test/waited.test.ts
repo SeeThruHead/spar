@@ -81,6 +81,24 @@ describe("a component that makes everything below it wait", () => {
     )
   })
 
+  it("the build refuses one written into an Effect component, wherever it is made", () => {
+    const body = `function* () {\n  yield* Effect.sleep("1 second")\n  return {}\n}, Effect.map(PageView)`
+
+    expect(rules(`const Page = Effect.fn("Page")(${body})`)).toEqual(["no-waiting-in-components"])
+    expect(
+      rules(`const Page = pipe(Effect.fn("Page", { kind: "client" })(${body}), wrap)`),
+    ).toEqual(["no-waiting-in-components"])
+    expect(rules(`const load = Effect.fn("load")(${body})`)).toEqual([])
+    expect(rules(`const load = Effect.fn("Page.load")(${body})`)).toEqual([])
+    expect(rules(`const load = Effect.fnUntraced("Page")(${body})`)).toEqual([])
+    expect(rules(`const load = Other.fn("Page")(${body})`)).toEqual([])
+    expect(
+      rules(
+        `const Page = Effect.fn("Page")(function* () { return { onSave: Effect.fnUntraced(function* () { yield* Effect.sleep("1 second") }) } }, Effect.map(PageView))`,
+      ),
+    ).toEqual([])
+  })
+
   it("and lets through a wait in a handler, in a store, or anywhere outside a component", () => {
     expect(
       rules(

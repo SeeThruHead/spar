@@ -2,7 +2,14 @@ import { dirname, join } from "node:path"
 import { Array, Option, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
-import { atTopLevel, componentNeeds, everyNode, isCapital, isDeclared } from "./services.ts"
+import {
+  atTopLevel,
+  componentNeeds,
+  everyNode,
+  isCapital,
+  isDeclared,
+  isEffectComponent,
+} from "./services.ts"
 
 export type Source = { readonly file: string; readonly source: string }
 
@@ -242,11 +249,13 @@ const isProvided = Schema.is(
 const behaviours = (topLevel: ReadonlyMap<string, unknown>): ReadonlyMap<string, unknown> =>
   new Map([...topLevel].filter(([name]) => !isCapital(name)))
 
+const isDrawn = (node: unknown): boolean => isJsx(node) || isEffectComponent(node)
+
 const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
   if (!isCapital(name)) return Option.none()
 
   const inside = everyNode(init)
-  if (!isEffectBuilt(init) && !inside.some(isJsx)) return Option.none()
+  if (!isEffectBuilt(init) && !inside.some(isDrawn)) return Option.none()
 
   return Option.some({
     name,
@@ -268,13 +277,18 @@ const madeOf = (where: Where, name: string, init: unknown): Option.Option<Part> 
   const beside = inside.flatMap((node) => (isBeside(node) ? [node.callee.object.name] : []))
   if (made.length === 0 && beside.length === 0) return Option.none()
 
+  const built = Option.toArray(builtOf(where, name, init))
+
   return Option.some({
     name,
     file: where.file,
     source: where.source,
-    needs: made.flatMap((node) => componentNeeds(node.arguments, where.topLevel)),
+    needs: Array.dedupe([
+      ...made.flatMap((node) => componentNeeds(node.arguments, where.topLevel)),
+      ...built.flatMap(({ needs }) => needs.filter((need) => !beside.includes(need))),
+    ]),
     gives: beside,
-    layers: [],
+    layers: built.flatMap(({ layers }) => layers),
     uses: usesIn(init, name),
   })
 }
