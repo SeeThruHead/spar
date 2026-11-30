@@ -5,8 +5,8 @@ import * as App from "../App.ts"
 import * as Renderer from "../render/Renderer.ts"
 import { page } from "../renderer/memory.ts"
 import type * as View from "../render/View.ts"
-import * as Diagnostics from "../render/internal/said.ts"
-import { OnBrowserScheduler } from "../render/internal/soon.ts"
+import * as Diagnostics from "../render/build/diagnostics.ts"
+import { OnBrowserScheduler } from "../render/host/scheduler.ts"
 
 export class NotSettled extends Schema.TaggedError<NotSettled, { readonly brand: unique symbol }>()(
   "NotSettled",

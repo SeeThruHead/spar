@@ -3,7 +3,7 @@ import { Effect, Layer, Option, Schema, pipe } from "effect"
 import type { Scope } from "effect"
 import * as App from "./App.ts"
 import * as View from "./render/View.ts"
-import * as Diagnostics from "./render/internal/said.ts"
+import * as Diagnostics from "./render/build/diagnostics.ts"
 
 export { NotOnPage, NotSettled, play } from "./internal/play.ts"
 export type { Play } from "./internal/play.ts"

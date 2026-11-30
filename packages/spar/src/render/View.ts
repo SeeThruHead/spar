@@ -11,6 +11,7 @@ import { Hydrating, OnServer } from "./internal/server.ts"
 import { recovering } from "./internal/inspect.ts"
 import type { Fields } from "./internal/props.ts"
 import { SlowAfter, child, component, viewOf } from "./internal/viewParts.ts"
+import type { ViewScope } from "./internal/viewScope.ts"
 
 export type View<Props> = (props: Props) => Element
 
@@ -29,7 +30,7 @@ export type Declared = {
 
 export type Built<Props, E = never, R = never> = (
   props: Props,
-) => Effect.Effect<Element, E, R | Scope.Scope>
+) => Effect.Effect<Element, E, R | Scope.Scope | ViewScope>
 
 export type Mountable<Props, E = never, R = never, ViewProps = never> =
   | (View<Props> & View<ViewProps> & Declared)

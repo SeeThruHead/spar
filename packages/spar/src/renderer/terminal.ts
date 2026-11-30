@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema } from "effect"
 import { PropertySymbol } from "happy-dom"
-import { starter } from "../render/internal/listen.ts"
+import { starter } from "../render/host/listen.ts"
 import { Renderer } from "../render/Renderer.ts"
 import { page } from "./memory.ts"
 
