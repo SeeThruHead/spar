@@ -1,4 +1,4 @@
-import { Events, Handle, Overlay, Reactive, UiState, View } from "spar"
+import { Events, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, pipe, Schema } from "effect"
 import { ListboxListView, ListboxOptionView, ListboxView } from "./ListboxView.tsx"
@@ -33,51 +33,63 @@ const moveTo = (
 const choosing: ReadonlySet<string> = new Set(["Enter", " "])
 
 const List = pipe(
-  Effect.fn("ListboxList")(function* (props: {
-    readonly id: string
-    readonly label: string
-    readonly choices: ReadonlyArray<Choice>
-    readonly value: Reactive.Reactive<string>
-    readonly anchor: Handle.Handle
-    readonly onChange: (given: string) => Action
-    readonly onClose: Action
-  }) {
-    const handles = yield* Effect.forEach(props.choices, () => Handle.make)
-    const place = yield* Overlay.position(props.anchor)
-    const current = yield* props.value.get
-    const start = Option.getOrElse(
-      Array.findFirstIndex(props.choices, (choice) => choice.value === current),
-      () => 0,
-    )
+  Effect.fn("ListboxList")(
+    function* (props: {
+      readonly id: string
+      readonly label: string
+      readonly choices: ReadonlyArray<Choice>
+      readonly value: Reactive.Reactive<string>
+      readonly anchor: Handle.Handle
+      readonly onChange: (given: string) => Action
+      readonly onClose: Action
+    }) {
+      const handles = yield* Effect.forEach(props.choices, () => Handle.make)
+      const place = yield* Overlay.position(props.anchor)
+      const current = yield* props.value.get
+      const start = Option.getOrElse(
+        Array.findFirstIndex(props.choices, (choice) => choice.value === current),
+        () => 0,
+      )
 
-    yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
-    yield* Effect.forEach(Option.toArray(Array.get(handles, start)), Overlay.initialFocus)
+      yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
+      yield* Effect.forEach(Option.toArray(Array.get(handles, start)), Overlay.initialFocus)
 
-    return {
-      id: props.id,
-      label: props.label,
-      place,
-      options: Array.zip(props.choices, handles).map(([choice, handle], index) =>
-        ListboxOptionView({
-          label: choice.label,
-          handle,
-          selected: Reactive.map(props.value, (value) => value === choice.value),
-          onChoose: [props.onChange(choice.value), props.onClose],
-          onKey: (event) => {
-            if (event.key === "Tab") return props.onClose
-            if (choosing.has(event.key)) {
-              return [Events.cancel(event), props.onChange(choice.value), props.onClose]
-            }
+      return {
+        id: props.id,
+        label: props.label,
+        place,
+        options: Array.zip(props.choices, handles).map(([choice, handle], index) =>
+          ListboxOptionView({
+            label: choice.label,
+            handle,
+            selected: Reactive.map(props.value, (value) => value === choice.value),
+            onChoose: [props.onChange(choice.value), props.onClose],
+            onKey: (event) => {
+              if (event.key === "Tab") return props.onClose
+              if (choosing.has(event.key)) {
+                return [Events.cancel(event), props.onChange(choice.value), props.onClose]
+              }
 
-            return Option.match(moveTo(props.choices, event.key, index), {
-              onNone: () => [],
-              onSome: (next) => focusAt(handles, next),
-            })
-          },
-        }),
-      ),
-    }
-  }, Effect.map(ListboxListView)),
+              return Option.match(moveTo(props.choices, event.key, index), {
+                onNone: () => [],
+                onSome: (next) => focusAt(handles, next),
+              })
+            },
+          }),
+        ),
+      }
+    },
+    Effect.map(ListboxListView),
+    Props.of({
+      id: Schema.String,
+      label: Schema.String,
+      choices: Schema.Array(Choice),
+      value: Props.Reactive(Schema.String),
+      anchor: Props.Handle,
+      onChange: Props.Callback(Schema.String),
+      onClose: Props.Action,
+    }),
+  ),
   View.portal,
 )
 
@@ -89,41 +101,51 @@ const labelOf = (choices: ReadonlyArray<Choice>, value: string): string =>
     { onNone: () => "", onSome: (choice) => choice.label },
   )
 
-export const Listbox = Effect.fn("Listbox")(function* (props: {
-  readonly label: string
-  readonly name: string
-  readonly choices: ReadonlyArray<Choice>
-  readonly value: Reactive.Reactive<string>
-  readonly onChange: (given: string) => Action
-}) {
-  const ids = yield* Ids
-  const listId = yield* ids.next
-  const open = yield* UiState.make("open", Schema.Boolean, false)
-  const trigger = yield* Handle.make
-  const list = yield* pipe(
-    open,
-    Reactive.when(List, {
-      id: listId,
-      label: props.label,
-      choices: props.choices,
-      value: props.value,
-      anchor: trigger,
-      onChange: props.onChange,
-      onClose: [UiState.set(open, false), Handle.focus(trigger)],
-    }),
-  )
+export const Listbox = Effect.fn("Listbox")(
+  function* (props: {
+    readonly label: string
+    readonly name: string
+    readonly choices: ReadonlyArray<Choice>
+    readonly value: Reactive.Reactive<string>
+    readonly onChange: (given: string) => Action
+  }) {
+    const ids = yield* Ids
+    const listId = yield* ids.next
+    const open = yield* UiState.make("open", Schema.Boolean, false)
+    const trigger = yield* Handle.make
+    const list = yield* pipe(
+      open,
+      Reactive.when(List, {
+        id: listId,
+        label: props.label,
+        choices: props.choices,
+        value: props.value,
+        anchor: trigger,
+        onChange: props.onChange,
+        onClose: [UiState.set(open, false), Handle.focus(trigger)],
+      }),
+    )
 
-  return {
-    label: props.label,
-    listId,
-    name: props.name,
-    value: props.value,
-    shown: Reactive.map(props.value, (value) => labelOf(props.choices, value)),
-    trigger,
-    open,
-    onToggle: UiState.update(open, (shown) => !shown),
-    onKey: (event: KeyboardEvent) =>
-      opening.has(event.key) ? [Events.cancel(event), UiState.set(open, true)] : [],
-    list,
-  }
-}, Effect.map(ListboxView))
+    return {
+      label: props.label,
+      listId,
+      name: props.name,
+      value: props.value,
+      shown: Reactive.map(props.value, (value) => labelOf(props.choices, value)),
+      trigger,
+      open,
+      onToggle: UiState.update(open, (shown) => !shown),
+      onKey: (event: KeyboardEvent) =>
+        opening.has(event.key) ? [Events.cancel(event), UiState.set(open, true)] : [],
+      list,
+    }
+  },
+  Effect.map(ListboxView),
+  Props.of({
+    label: Schema.String,
+    name: Schema.String,
+    choices: Schema.Array(Choice),
+    value: Props.Reactive(Schema.String),
+    onChange: Props.Callback(Schema.String),
+  }),
+)

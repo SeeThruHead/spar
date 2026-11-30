@@ -5,7 +5,7 @@ import { drawingView, writtenHere } from "./internal/drawing.ts"
 import { fragment, intrinsic } from "./internal/element.ts"
 import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
-import { drawn as inspected } from "./internal/inspect.ts"
+import { drawnPlainly } from "./internal/inspect.ts"
 import { placedIn } from "./internal/placed.ts"
 import type { Reactive, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
@@ -185,7 +185,7 @@ export const jsx = <Props extends Readonly<Record<string, unknown>>>(
 
   const drawn = tag(props)
   if (!Effect.isEffect(drawn))
-    return isBare(tag) ? inspected(nameOf(tag), undefined, props, drawn) : drawn
+    return isBare(tag) ? drawnPlainly(tag, nameOf(tag), props, drawn) : drawn
 
   const name = nameOf(tag)
 

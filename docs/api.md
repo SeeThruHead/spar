@@ -153,6 +153,9 @@ of `Effect.fn`. It is optional. With it the inspector and the MCP tools show eac
 without it, the props that are plain JSON as they are. A Schema that is not of the props does not
 compile. What crosses a boundary always has one: store and UI state, query answers, route params.
 
+A plain view takes them in `Props.view({ ... })(({ label }) => <b>{label}</b>)`, which is where its
+props' types come from. Every public component of `@spar/ui` gives its props Schemas.
+
 <<< packages/spar/test/inspectEffect.test.tsx#Typed
 
 For a type of your own, `Schema.declare(guard)` is a prop kind like any other. The inspector and

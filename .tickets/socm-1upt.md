@@ -12,3 +12,9 @@ assignee: Shane Keulen
 
 Tabs.test.ts, 'a tab hears what other tabs announce under a name', failed once in a full check on 30 Nov 2026 (timed out after 2s), and passes 8 of 8 alone. It sleeps 5 ms for the stream to subscribe, then announces once; under load the message can go out before anything listens. Not reproduced.
 
+
+## Notes
+
+**2026-11-30T14:28:46Z**
+
+The same kind in crash.test.ts, 'a value that cannot be shown and a load that dies behind a placeholder are reported': failed once in a full check on 30 Nov 2026 (one of two reports in), passes 6 of 6 alone. It sleeps 50 ms for the second report.

@@ -1,13 +1,13 @@
-import { Reactive } from "spar"
-import type { Form } from "spar"
+import { Schema } from "effect"
+import { Form, Props, Reactive } from "spar"
 import { RadioGroupView, RadioView } from "./RadioGroupView.tsx"
 
-export const RadioGroup = (props: {
-  readonly id: string
-  readonly label: string
-  readonly field: Form.Field<string>
-  readonly choices: ReadonlyArray<{ readonly value: string; readonly label: string }>
-}) =>
+export const RadioGroup = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  field: Form.Field(Schema.String),
+  choices: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+})((props) =>
   RadioGroupView({
     id: props.id,
     label: props.label,
@@ -23,4 +23,5 @@ export const RadioGroup = (props: {
         onLeave: props.field.touch,
       }),
     ),
-  })
+  }),
+)

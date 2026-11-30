@@ -4,13 +4,17 @@ import { Ids } from "./ids.ts"
 import { TooltipBubbleView } from "./TooltipView.tsx"
 
 const Bubble = pipe(
-  Effect.fn("TooltipBubble")(function* (props: {
-    readonly id: string
-    readonly text: string
-    readonly anchor: Handle.Handle
-  }) {
-    return { id: props.id, text: props.text, place: yield* Overlay.position(props.anchor) }
-  }, Effect.map(TooltipBubbleView)),
+  Effect.fn("TooltipBubble")(
+    function* (props: {
+      readonly id: string
+      readonly text: string
+      readonly anchor: Handle.Handle
+    }) {
+      return { id: props.id, text: props.text, place: yield* Overlay.position(props.anchor) }
+    },
+    Effect.map(TooltipBubbleView),
+    Props.of({ id: Schema.String, text: Schema.String, anchor: Props.Handle }),
+  ),
   View.portal,
 )
 

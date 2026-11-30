@@ -5,7 +5,7 @@ import { drawingIn, writtenHere } from "./drawing.ts"
 import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
 import type { Frame } from "./frame.ts"
-import { drawn, placed } from "./inspect.ts"
+import { drawn, drawnPlainly, placed } from "./inspect.ts"
 import { knownOf } from "./known.ts"
 import { placedIn } from "./placed.ts"
 import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
@@ -43,11 +43,12 @@ export const viewOf = <Props, E, R, ViewProps>(
 }
 
 const placedOnce = <E, R>(
+  mountable: { readonly name: string },
   name: string,
   props: unknown,
   made: Element | Effect.Effect<Element, E, R | Scope.Scope | ViewScope>,
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
-  if (!Effect.isEffect(made)) return Effect.succeed(drawn(name, undefined, props, made))
+  if (!Effect.isEffect(made)) return Effect.succeed(drawnPlainly(mountable, name, props, made))
 
   return mountedEffect(name, props, made)
 }
@@ -61,7 +62,7 @@ export const child = <Props, E = never, R = never, ViewProps = never>(
   return Effect.flatMap(Effect.context(), (context) =>
     Effect.flatMap(
       drawingIn(context, () => mountable(props)),
-      (made) => placedOnce(nameOf(mountable), props, made),
+      (made) => placedOnce(mountable, nameOf(mountable), props, made),
     ),
   )
 }
