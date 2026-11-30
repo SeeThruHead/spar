@@ -2,7 +2,7 @@ import { Context, Effect, Predicate } from "effect"
 import type { Scope } from "effect"
 import * as Cell from "./cell.ts"
 import * as Dom from "./dom.ts"
-import { TypeId, isElement } from "./element.ts"
+import { TypeId, isElement, toldBy } from "./element.ts"
 import type { Element, Intrinsic, Rows } from "./element.ts"
 import { isHandle } from "./handle.ts"
 import { fromCell, isReactive } from "./reactive.ts"
@@ -133,9 +133,11 @@ const rowElement = <A>(rows: Rows<A>, item: A): Effect.Effect<Element, never, Sc
   const key = rows.key(item)
   const shown = fromCell(Cell.make(item))
 
-  return rows.kind === "drawn"
-    ? Effect.sync(() => rows.draw(key, shown, item))
-    : rows.mount(key, shown)
+  const told = toldBy(rows, [[key, item]])
+
+  return told.kind === "drawn"
+    ? Effect.sync(() => told.draw(key, shown, item))
+    : told.mount(key, shown)
 }
 
 const list = <A>(rows: Rows<A>): Pieces =>

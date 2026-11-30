@@ -1,12 +1,11 @@
-import { pipe } from "effect"
-import { Component, Reactive } from "spar"
+import { Effect, pipe } from "effect"
+import { Reactive } from "spar"
 import type { Row } from "../shared/rows.ts"
 import { TableStore } from "../spar/TableStore.ts"
 import { RowView } from "../spar/TableView.tsx"
 
-export const Table = Component.make(
-  {},
-  function* Table() {
+export const Table = Effect.fn("Table")(
+  function* () {
     const store = yield* TableStore
     const rows = yield* pipe(
       store.select.rows,
@@ -34,7 +33,7 @@ export const Table = Component.make(
       onSwap: store.commands.swapped(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <div id="main">
       <div class="jumbotron">
         <h1>Spar, composed</h1>
@@ -64,5 +63,5 @@ export const Table = Component.make(
         <tbody id="tbody">{props.rows}</tbody>
       </table>
     </div>
-  ),
+  )),
 )

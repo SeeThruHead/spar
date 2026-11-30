@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Component, Reactive, Store } from "spar"
+import { Reactive, Store } from "spar"
 
 const State = Schema.Struct({ count: Schema.Finite })
 
@@ -25,9 +25,8 @@ export class CounterStore extends Store.Tag<CounterStore>()("site/Counter", {
   },
 }) {}
 
-const Panel = Component.make(
-  {},
-  function* Panel() {
+const Panel = Effect.fn("Panel")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -39,7 +38,7 @@ const Panel = Component.make(
       onReset: store.tasks.reset(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="demo" aria-label="Live example: a store and a reset">
       <p class="demo-label">Live example</p>
       <p class="demo-count">
@@ -60,7 +59,7 @@ const Panel = Component.make(
         Press Reset twice: the second press is ignored, because the reset is already running.
       </p>
     </section>
-  ),
+  )),
 )
 
 export const StoreDemo = CounterStore.with(Panel)

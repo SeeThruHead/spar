@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Deferred, Effect, Layer, Schema, pipe } from "effect"
-import { App, Reactive, Store, UiState, View } from "spar"
+import { screen } from "@testing-library/dom"
+import { App, Reactive, Renderer, Server, Store, UiState, View } from "spar"
 import type { Element } from "spar"
 import * as Testing from "spar/testing"
 
@@ -68,7 +69,67 @@ const Listed = Effect.fn("Listed")(
   )),
 )
 
+const Served = Effect.fn("Served")(
+  function* () {
+    const items = Reactive.succeed<ReadonlyArray<string>>(["a", "b"])
+    const rowsOf = (Each: typeof Row | typeof PlainRow) =>
+      pipe(
+        items,
+        Reactive.mapBy(
+          (item: string) => item,
+          Each,
+          (item) => ({ item }),
+        ),
+      )
+
+    return { plain: yield* rowsOf(PlainRow), built: yield* rowsOf(Row) }
+  },
+  Effect.map(({ plain, built }) => (
+    <ul>
+      {plain}
+      {built}
+    </ul>
+  )),
+)
+
 const Owned = Tally.with(Counting)
+
+const PlainRow = ({ item }: { readonly item: Reactive.Reactive<string> }) => <li>{item}</li>
+
+const Adding = Effect.fn("Adding")(
+  function* () {
+    const items = yield* UiState.make("items", Schema.Array(Schema.String), [])
+    const rowsOf = (Each: typeof Row | typeof PlainRow) =>
+      pipe(
+        items,
+        Reactive.mapBy(
+          (item: string) => item,
+          Each,
+          (item) => ({ item }),
+        ),
+      )
+
+    return {
+      plain: yield* rowsOf(PlainRow),
+      built: yield* rowsOf(Row),
+      onAdd: UiState.update(items, (all) => [...all, `row ${all.length}`]),
+      onClear: UiState.set(items, []),
+    }
+  },
+  Effect.map(({ plain, built, onAdd, onClear }) => (
+    <div>
+      <ul aria-label="plain">{plain}</ul>
+      <ul aria-label="built">{built}</ul>
+      <button onClick={onAdd}>add</button>
+      <button onClick={onClear}>clear</button>
+    </div>
+  )),
+)
+
+const listed = (label: string) => screen.getByLabelText(label).textContent
+
+const reading = (text: string) =>
+  Testing.eventually(() => expect([listed("plain"), listed("built")]).toEqual([text, text]))
 
 const Twice = Effect.fn("Twice")(
   function* () {
@@ -124,6 +185,30 @@ describe("an Effect component", () => {
       yield* Testing.mount(Owned)
       yield* Testing.click("button", "count 0")
       yield* Testing.find("button", "count 1")
+    }),
+  )
+
+  it.live("is a row as a plain view is, in a list that starts empty, fills, and is cleared", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Adding)
+      yield* reading("")
+      yield* Testing.click("button", "add")
+      yield* Testing.click("button", "add")
+      yield* reading("row 0row 1")
+      yield* Testing.click("button", "clear")
+      yield* reading("")
+      yield* Testing.click("button", "add")
+      yield* reading("row 0")
+    }),
+  )
+
+  it.live("is a row a server draws, as a plain view is", () =>
+    Effect.gen(function* () {
+      const html = yield* Server.renderToString(Served, { layer: Renderer.html })
+
+      expect(html.replaceAll(/<!--.*?-->/g, "")).toContain(
+        "<li>a</li><li>b</li><li>a</li><li>b</li>",
+      )
     }),
   )
 
