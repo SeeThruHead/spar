@@ -1,9 +1,8 @@
-import { Component } from "spar"
+import { Effect } from "effect"
 import { CounterStore } from "./CounterStore.ts"
 
-export const Counter = Component.make(
-  {},
-  function* Counter() {
+export const Counter = Effect.fn("Counter")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -13,7 +12,7 @@ export const Counter = Component.make(
       onReset: store.commands.reset(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <h2>Counter</h2>
       <p>
@@ -23,5 +22,5 @@ export const Counter = Component.make(
       <button onClick={props.onIncrement}>Add one</button>
       <button onClick={props.onReset}>Reset</button>
     </section>
-  ),
+  )),
 )

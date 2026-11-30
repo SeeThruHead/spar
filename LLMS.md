@@ -3564,18 +3564,17 @@ export class CounterStore extends Store.Tag<CounterStore>()("demo/counter/Counte
 
 ### A component
 
-A component is `Component.make` with three things: a Schema for each prop it takes, an Effect
-that builds what the view needs, and the view last. The Effect is a generator: it yields a store,
-UI state, a query or any Effect of your own, and returns the props for the view. The view is a
-plain function of those props.
+A component is a function that returns an Effect, made and named with `Effect.fn`. The Effect is a
+generator: it yields a store, UI state, a query or any Effect of your own, and returns the props for
+the view. The view comes last, in `Effect.map`, and is a plain function of those props. (Some examples
+below still use `Component.make`, the older form, which does the same.)
 
 ```tsx
-import { Component } from "spar"
+import { Effect } from "effect"
 import { CounterStore } from "./CounterStore.ts"
 
-export const Counter = Component.make(
-  {},
-  function* Counter() {
+export const Counter = Effect.fn("Counter")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -3585,7 +3584,7 @@ export const Counter = Component.make(
       onReset: store.commands.reset(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <h2>Counter</h2>
       <p>
@@ -3595,7 +3594,7 @@ export const Counter = Component.make(
       <button onClick={props.onIncrement}>Add one</button>
       <button onClick={props.onReset}>Reset</button>
     </section>
-  ),
+  )),
 )
 ```
 
