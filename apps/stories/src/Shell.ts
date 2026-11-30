@@ -18,6 +18,14 @@ import {
   ToastStory,
   TooltipStory,
 } from "./stories.ts"
+import {
+  AvatarStory,
+  BreadcrumbStory,
+  PaginationStory,
+  ProgressStory,
+  ToggleGroupStory,
+  ToggleStory,
+} from "./SmallStories.tsx"
 import { LinkView, MissingView, ShellView, WelcomeView } from "./StoryViews.tsx"
 
 const home = Router.route("/")
@@ -36,6 +44,12 @@ const listbox = Router.route("/listbox")
 const combobox = Router.route("/combobox")
 const calendar = Router.route("/calendar")
 const datePicker = Router.route("/date-picker")
+const toggle = Router.route("/toggle")
+const toggleGroup = Router.route("/toggle-group")
+const progress = Router.route("/progress")
+const avatar = Router.route("/avatar")
+const breadcrumb = Router.route("/breadcrumb")
+const pagination = Router.route("/pagination")
 
 export const Shell = Effect.fn("Shell")(function* () {
   const router = yield* Router.Router
@@ -61,6 +75,12 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Combobox", link: router.link(combobox, {}) }),
       LinkView({ title: "Calendar", link: router.link(calendar, {}) }),
       LinkView({ title: "Date picker", link: router.link(datePicker, {}) }),
+      LinkView({ title: "Toggle", link: router.link(toggle, {}) }),
+      LinkView({ title: "Toggle group", link: router.link(toggleGroup, {}) }),
+      LinkView({ title: "Progress", link: router.link(progress, {}) }),
+      LinkView({ title: "Avatar", link: router.link(avatar, {}) }),
+      LinkView({ title: "Breadcrumb", link: router.link(breadcrumb, {}) }),
+      LinkView({ title: "Pagination", link: router.link(pagination, {}) }),
     ],
     page: yield* Router.outlet({
       routes: [
@@ -80,6 +100,12 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(combobox, ComboboxStory),
         Router.on(calendar, CalendarStory),
         Router.on(datePicker, DatePickerStory),
+        Router.on(toggle, ToggleStory),
+        Router.on(toggleGroup, ToggleGroupStory),
+        Router.on(progress, ProgressStory),
+        Router.on(avatar, AvatarStory),
+        Router.on(breadcrumb, BreadcrumbStory),
+        Router.on(pagination, PaginationStory),
       ],
       otherwise: MissingView,
     }),

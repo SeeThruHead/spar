@@ -2281,7 +2281,7 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 - `Accordion` (`sections`, `several`): sections under headers that open and close, one at a time
   or several. The arrow keys, Home and End move along the headers. Headers are level 3 headings.
 - `AlertDialog` (`id`, `title`, `text`, `confirm`, `cancel`, `onConfirm`, `onCancel`): a question that
-  has to be answered, mounted with `Reactive.when`. Focus starts on cancel, Escape cancels, and a
+  has to be answered, shown with a ternary. Focus starts on cancel, Escape cancels, and a
   press outside does nothing.
 - `Slider` (`id`, `label`, `min`, `max`, `step`, `field`): a native range for one field of a form, with
   its value shown. The field holds text, as a form's fields do.
@@ -2304,6 +2304,18 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.
+- `Toggle` (`label`, `pressed`, `onToggle`): a button that says whether it is pressed.
+- `ToggleGroup` (`label`, `several`, `choices`, `value`, `onChange`): toggles as one named group and one
+  stop for Tab, with the arrow keys, Home and End inside it. It holds one or none, or any with
+  `several`.
+- `Progress` (`label`, `value`, `max`): how far something is. With `null` for `value` it says only that
+  something is going on.
+- `Avatar` (`name`, `src`): a picture named for its person, or their initials when there is none or
+  it does not load.
+- `Breadcrumb` (`label`, `crumbs`): the way here as links, the last being the page itself. A crumb is
+  `{ title, href, onClick }`, which a `router.link` gives.
+- `Pagination` (`label`, `page`, `pages`, `onPage`): Previous, Next, the ends, and the pages beside this
+  one. A gap stands only for two pages or more.
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a
 handler that only sometimes takes a key over.
@@ -4662,9 +4674,9 @@ docs show.
 - **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
   (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
   VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 20: Button, SubmitButton, TextField, Checkbox, Switch, Select,
+  Spar's kit, `@spar/ui`, has 26: Button, SubmitButton, TextField, Checkbox, Switch, Select,
   Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup,
-  Accordion, AlertDialog and Slider.
+  Accordion, AlertDialog, Slider, Toggle, ToggleGroup, Progress, Avatar, Breadcrumb and Pagination.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.
