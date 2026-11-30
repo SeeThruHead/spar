@@ -117,6 +117,18 @@ describe("what the build writes for a view with plain props", () => {
     expect(props("<p onClick={props.on ? props.a : []} />")).toBe(
       "<p onClick={__sparLive.handler(() => (__sparLive.now(props.on) ? __sparLive.now(props.a) : []))} />",
     )
+    expect(props("<Row onSave={props.a.b} />")).toBe(
+      "<Row onSave={__sparLive.act([props.a], () => (__sparLive.now(props.a).b))} />",
+    )
+    expect(props("<Row onSave={props.a ? props.b : props.a} />")).toContain(
+      "act([props.a, props.b], ",
+    )
+    expect(props("<Row onSave={() => props.a(props.b)} />")).toBe(
+      "<Row onSave={() => __sparLive.now(props.a)(__sparLive.now(props.b))} />",
+    )
+    expect(props("<Row onSave={props.a} onDrop={save} />")).toBe(
+      "<Row onSave={props.a} onDrop={save} />",
+    )
     expect(props("<p onClick={props.save} onInput={save} />")).toBe(
       "<p onClick={props.save} onInput={save} />",
     )

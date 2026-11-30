@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { check, format } from "spar/transform/check"
+import { digestOf } from "../src/transform/writtenBy.ts"
 import {
   sparRender as renderPlugin,
   sparJsx as vitePlugin,
@@ -10,6 +11,14 @@ import {
 const mapped = `export const rows = items.map((item) => <li>{item}</li>)`
 
 const clean = `export const Title = ({ title }) => <h1>{title}</h1>`
+
+const keysOf = (plugin: ReturnType<typeof sparJsxWith>): ReadonlyArray<string> => {
+  const told = vi.fn<(key: () => string) => void>()
+
+  plugin.configureVitest({ defineCacheKeyGenerator: told })
+
+  return told.mock.calls.map(([key]) => key())
+}
 
 const written = (options: { readonly locations?: boolean }) => [
   sparJsxWith(options).transform(clean, "/app/Title.tsx")?.code,
@@ -35,6 +44,16 @@ describe("the JSX build check in a build", () => {
     )
     expect(renderPlugin.transform(held, "/app/src/held.ts")).toBeNull()
     expect(() => vitePlugin.transform(held, "/app/src/held.ts")).toThrow("SPAR_STATE_OUTSIDE_STORE")
+  })
+
+  it("tells Vitest what its modules were written by, so a change to it is not a stale module", () => {
+    const [key, ...others] = keysOf(vitePlugin)
+
+    expect(others).toEqual([])
+    expect(key).toMatch(/^[0-9a-f]{64}$/)
+    expect(keysOf(vitePlugin)).toEqual([key])
+    expect(keysOf(sparJsxWith({ locations: false }))).not.toEqual([key])
+    expect(digestOf(["a", "b"])).not.toBe(digestOf(["a", "c"]))
   })
 
   it("the Vite plugins leave out locations when told to", () => {

@@ -1,5 +1,5 @@
 import { Effect, Function, Queue, Stream } from "effect"
-import { toAction } from "./action.ts"
+import { isAction, run, toAction } from "./action.ts"
 import * as Cell from "./cell.ts"
 import { drawnHere } from "./drawing.ts"
 import { fragment, isElement, keyed } from "./element.ts"
@@ -250,7 +250,18 @@ export const givenAll = <Props extends object>(tag: object, props: Props): Props
   return props
 }
 
-export const handler =
+const isAtHand = (value: unknown): boolean => !isLive(value) || value[Direct] !== undefined
+
+const present =
   (read: () => unknown) =>
   (event: Event): unknown =>
     toAction(read(), event)
+
+export const act = (values: Values, read: () => unknown): unknown => {
+  if (!values.some(isLive)) return read()
+  if (!values.every(isAtHand)) return present(read)
+
+  return isAction(read()) ? Effect.suspend(() => run(read())) : present(read)
+}
+
+export const handler = present
