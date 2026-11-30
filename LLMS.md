@@ -1653,6 +1653,9 @@ Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), becaus
 replaces what both have. So is a spread after a handler, a ref or a `use`
 (`SPAR_SPREAD_AFTER_HANDLER`); a spread before them leaves them as written. A part given as a component's prop has the Schema `Part.Part`.
 
+A plain view may build a part from its props, `use={partOf({ pressed, onToggle })}`, and it is followed as they
+change. It may not gain an attribute it did not start with (`SPAR_PART_GREW`): give it as `null`.
+
 `Part.forInput({ ... })` makes a part that only an `<input>` takes: its handlers are given an input, and the
 text it is bound to has to be UI state or a form's field, as an input's own has (`Part.InputPart`).
 
@@ -2563,8 +2566,8 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   was, and so does the focus.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
-- `Toggle.part({ pressed, onToggle })` and `RadioGroup.make({ id, field, choices })` hold nothing and are not
-  Effects.
+- `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,
+  `problem`) hold nothing, so a plain view builds them from its props.
 
 
 # State, events that interleave, and server data
@@ -5350,6 +5353,14 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.
 
 Fix: Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_PART_GREW
+
+A part that changes was given an attribute it did not start with, so nothing on the element follows it.
+
+Fix: Give the part every attribute it may have from the start, as null when it has none. To use a part only sometimes, choose between two elements with a ternary.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

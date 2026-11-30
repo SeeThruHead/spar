@@ -152,7 +152,7 @@ describe("what parts make together", () => {
     expect(refusedFor({ title: "a" })).toContain("SPAR_ATTRIBUTE_NOT_SET")
     expect(refusedFor("a")).toContain("string (a)")
     expect(refusedFor([a, 1])).toContain("SPAR_ATTRIBUTE_NOT_SET")
-    expect(refusedFor(Reactive.succeed(a))).toContain("SPAR_ATTRIBUTE_NOT_SET")
+    expect(refusedFor(Reactive.succeed(a))).toBe("title,data-x")
   })
 
   it("are told apart from an input's by their Schemas, and join with it on an input", () => {

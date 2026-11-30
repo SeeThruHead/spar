@@ -72,6 +72,11 @@ export const atRun = {
     what: "A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.",
     fix: "Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.",
   },
+  SPAR_PART_GREW: {
+    kind: "run",
+    what: "A part that changes was given an attribute it did not start with, so nothing on the element follows it.",
+    fix: "Give the part every attribute it may have from the start, as null when it has none. To use a part only sometimes, choose between two elements with a ternary.",
+  },
   SPAR_PARTS_DISAGREE: {
     kind: "run",
     what: "Two parts used on one element each set the same attribute, to different values.",
