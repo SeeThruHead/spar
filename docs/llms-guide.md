@@ -195,9 +195,10 @@ with async work. The short version:
   `refuses`.
 - To change one row of a long list in a reducer, return `Store.withRow(state.rows, index, row)`:
   the list rewrites that row only.
-- A query's handle is `{ result, refetch }`, `result` being Effect's `AsyncResult`. Read it with
-  `AsyncResult.match(result, { onInitial, onFailure, onSuccess })`, `AsyncResult.value(result)`
-  or `result.waiting`; never keep a loading flag of your own. While the next page or filter loads,
+- A query's handle is `{ result, refetch }`, `result` being Effect's `AsyncResult`. Show it with
+  `Query.shown(handle, { loading, failed, loaded })` or `Query.valueOr(handle, fallback)`, and use
+  `Query.valueOf(handle)` only for a query that cannot fail. Never keep a loading flag of your own.
+  While the next page or filter loads,
   `result` stays the last `Success`, marked `waiting`; for "load more", use `TheQuery.pages`.
 - A query with no input is asked for with no argument, `yield* TheQuery.ask()`. Giving it an
   input, such as one made from another query's value, does not compile (`SPAR_NEEDLESS_WAIT`).

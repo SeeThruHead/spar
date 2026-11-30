@@ -1,6 +1,6 @@
 ---
 id: sec-ewb1
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-30T09:27:17Z

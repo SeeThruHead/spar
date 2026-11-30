@@ -2,10 +2,9 @@ import { Effect, Option, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Component, Events, Markup, Props, Reactive, Router, UiState } from "spar"
 import type { Heading, Hit, Page } from "./api.ts"
-import { Ask } from "./Ask.ts"
-import { Loads } from "./Loads.ts"
+import { Loads } from "./Loads.tsx"
 import { entries as pages, groups } from "./nav.ts"
-import { StoreDemo } from "./StoreDemo.ts"
+import { StoreDemo } from "./StoreDemo.tsx"
 import { DocParams, PageQuery, SearchQuery, docRoute, home } from "./Shelves.ts"
 import {
   DocView,
@@ -136,7 +135,6 @@ const Home = Component.make(
       after: Reactive.map(page.result, (result) => partOf(shownIn(result), 2)),
       loads: yield* Loads.mount({}),
       store: yield* StoreDemo.mount({}),
-      ask: yield* Ask.mount({}),
       start: router.link(docRoute, { slug: "getting-started" }),
       principles: router.link(docRoute, { slug: "principles" }),
       onLink: router.followLinks,

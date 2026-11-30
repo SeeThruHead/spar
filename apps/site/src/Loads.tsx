@@ -2,7 +2,6 @@ import { Clock, Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Duration } from "effect"
 import { Component, Props, Query, Reactive, UiState } from "spar"
-import { LoadRowView, LoadsView } from "./LoadsView.tsx"
 
 const Run = Schema.Struct({ run: Schema.Int, at: Schema.Finite })
 
@@ -46,17 +45,15 @@ export const queries = Layer.mergeAll(ProfileQuery.live, OrdersQuery.live, Sugge
 
 const percent = (millis: number): string => `${Math.min(Math.max((millis / scale) * 100, 0), 100)}%`
 
-const rowFields = {
-  name: Schema.String,
-  note: Schema.String,
-  status: Props.Reactive(Schema.String),
-  value: Props.Reactive(Schema.NullOr(Timed)),
-  run: Props.Reactive(Schema.NullOr(Run)),
-}
-
 const LoadRow = Component.make(
-  rowFields,
-  function* LoadRow({ name, note, status, value, run }: Schema.Struct<typeof rowFields>["Type"]) {
+  {
+    name: Schema.String,
+    note: Schema.String,
+    status: Props.Reactive(Schema.String),
+    value: Props.Reactive(Schema.NullOr(Timed)),
+    run: Props.Reactive(Schema.NullOr(Run)),
+  },
+  function* LoadRow({ value, run }) {
     const seen = yield* Reactive.zip(value, run)
     const span = Reactive.map(seen, ([timedNow, runNow]) =>
       timedNow === null || runNow === null
@@ -68,15 +65,23 @@ const LoadRow = Component.make(
     )
 
     return {
-      name,
-      note,
-      status,
       took: Reactive.map(span, (now) => (now.width === 0 ? "" : `${now.width} ms`)),
       left: Reactive.map(span, (now) => percent(now.left)),
       width: Reactive.map(span, (now) => percent(now.width)),
     }
   },
-  LoadRowView,
+  (props) => (
+    <li class="load-row" data-status={props.status}>
+      <span class="load-name">{props.name}</span>
+      <span class="load-note">{props.note}</span>
+      <span class="load-track">
+        <span class="load-bar" style={{ marginInlineStart: props.left, inlineSize: props.width }} />
+      </span>
+      <output class="load-took" aria-label={`${props.name} took`}>
+        {props.took}
+      </output>
+    </li>
+  ),
 )
 
 const endOf = (found: Timed | null): number => found?.endedAt ?? 0
@@ -123,16 +128,10 @@ export const Loads = Component.make(
     const ends = yield* Reactive.zip(first, last)
 
     return {
-      rows: yield* Effect.all([
-        LoadRow.mount({ name: "Profile", note: "needs nothing", ...profile, run }),
-        LoadRow.mount({ name: "Orders", note: "needs nothing", ...orders, run }),
-        LoadRow.mount({
-          name: "Suggestions",
-          note: "needs the profile",
-          ...suggestions,
-          run,
-        }),
-      ]),
+      profile,
+      orders,
+      suggestions,
+      run,
       summary: Reactive.map(ends, ([[profiled, ordered], [suggested, now]]) =>
         told(now, [endOf(profiled), endOf(ordered), endOf(suggested)]),
       ),
@@ -144,5 +143,27 @@ export const Loads = Component.make(
       }),
     }
   },
-  LoadsView,
+  ({ profile, orders, suggestions, run, summary, onRun }) => (
+    <section class="demo" aria-label="Live example: three requests">
+      <p class="demo-label">Live example</p>
+      <p>
+        <button type="button" class="spar-button spar-primary" onClick={onRun}>
+          Load the page
+        </button>
+      </p>
+      <ul class="loads">
+        <LoadRow name="Profile" note="needs nothing" {...profile} run={run} />
+        <LoadRow name="Orders" note="needs nothing" {...orders} run={run} />
+        <LoadRow name="Suggestions" note="needs the profile" {...suggestions} run={run} />
+      </ul>
+      <p>
+        <output aria-label="What happened">{summary}</output>
+      </p>
+      <p class="hint">
+        The profile and the orders start together. The suggestions need the profile, so they start
+        when it lands and not before. Nothing in the component says when to fetch. Turn on the
+        devtools in the top bar and press again to see the same thing as a trace.
+      </p>
+    </section>
+  ),
 )
