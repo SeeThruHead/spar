@@ -3,7 +3,7 @@ import { screen } from "@testing-library/dom"
 import { Effect, Layer, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { KeyValueStore } from "effect/persistence"
-import { Component, Outbox, State as OneState, Store } from "spar"
+import { Component, Outbox, State as OneState, Store, View } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
 import { jsx } from "spar/jsx-runtime"
@@ -36,14 +36,11 @@ const Screen = Component.make(
   function* Screen() {
     const tally = yield* Tally
 
-    return { count: tally.select.count }
+    return { count: tally.select.count, panel: yield* View.mount(Devtools.Panel, {}) }
   },
-  ({ count }) =>
+  ({ count, panel }) =>
     jsx("main", {
-      children: [
-        jsx("output", { "aria-label": "Count", children: count }),
-        jsx(Devtools.Panel, {}),
-      ],
+      children: [jsx("output", { "aria-label": "Count", children: count }), panel],
     }),
 )
 
