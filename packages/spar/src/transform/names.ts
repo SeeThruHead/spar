@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { relative } from "node:path"
+import { isAbsolute, relative } from "node:path"
 import { parseSync } from "oxc-parser"
 import { locate } from "./check.ts"
 import { everyNode, isCapital } from "./services.ts"
@@ -107,24 +107,43 @@ type Edit = { readonly at: number; readonly text: string }
 
 type Span = { readonly start: number; readonly end: number }
 
-type Written = { readonly file: string; readonly source: string }
+export type Options = { readonly locations?: boolean }
+
+type Written = { readonly file: string; readonly source: string; readonly locations: boolean }
+
+const parentFolder = "../"
+
+const shortened = (file: string): string => {
+  const fromHere = relative(process.cwd(), file).replaceAll("\\", "/")
+  if (!fromHere.startsWith(parentFolder) && !isAbsolute(fromHere)) return fromHere
+
+  return file.replaceAll("\\", "/").split("/").slice(-3).join("/")
+}
 
 const placeOf = ({ file, source }: Written, offset: number): string => {
   const { line, column } = locate(source, offset)
 
-  return `"${relative(process.cwd(), file).replaceAll("\\", "/")}:${line}:${column}"`
+  return `"${shortened(file)}:${line}:${column}"`
 }
+
+const argument = (written: Written, offset: number): string =>
+  written.locations ? `, ${placeOf(written, offset)}` : ""
+
+const property = (written: Written, offset: number): string =>
+  written.locations
+    ? `, "~spar/at": { value: ${placeOf(written, offset)}, configurable: true }`
+    : ""
 
 const wrapped = (written: Written, name: string, { start, end }: Span): ReadonlyArray<Edit> => [
   { at: start, text: `/* @__PURE__ */ __sparNamed("${name}", ` },
-  { at: end, text: `, ${placeOf(written, start)})` },
+  { at: end, text: `${argument(written, start)})` },
 ]
 
 const saying = (written: Written, name: string, { start, end }: Span): ReadonlyArray<Edit> => [
   { at: start, text: "/* @__PURE__ */ Object.defineProperties(" },
   {
     at: end,
-    text: `, { name: { value: "${name}", configurable: true }, "~spar/at": { value: ${placeOf(written, start)}, configurable: true } })`,
+    text: `, { name: { value: "${name}", configurable: true }${property(written, start)} })`,
   },
 ]
 
@@ -161,13 +180,19 @@ const mayMakeOthers = (file: string, source: string): boolean => {
   return file.endsWith(".tsx") || source.includes('from "spar"')
 }
 
-export const nameComponents = (file: string, source: string): string => {
+export const nameComponents = (
+  file: string,
+  source: string,
+  { locations = true }: Options = {},
+): string => {
   const others = mayMakeOthers(file, source)
   if (!others && !source.includes("Effect.fn(")) return source
 
   const { program } = parseSync(file, source)
   const edits = everyNode(program)
-    .flatMap((node) => (others || isEffectFn(node) ? editsFor({ file, source }, node) : []))
+    .flatMap((node) =>
+      others || isEffectFn(node) ? editsFor({ file, source, locations }, node) : [],
+    )
     .toSorted((left, right) => right.at - left.at)
   const declared = (others ? declaredIn(program.body) : []).map(
     (name) => `__sparNamed("${name}", ${name}); `,

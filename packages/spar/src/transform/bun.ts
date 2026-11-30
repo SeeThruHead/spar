@@ -1,8 +1,9 @@
 import type { BunPlugin } from "bun"
 import { check, checkNames, format } from "./check.ts"
 import { nameComponents } from "./names.ts"
+import type { Options } from "./names.ts"
 
-export const sparJsx: BunPlugin = {
+export const sparJsxWith = (options: Options): BunPlugin => ({
   name: "spar-jsx",
   setup: (build) => {
     build.onLoad({ filter: /\.tsx?$/ }, async ({ path }) => {
@@ -12,9 +13,11 @@ export const sparJsx: BunPlugin = {
       if (violations.length > 0) throw new Error(format(violations))
 
       return {
-        contents: nameComponents(path, source),
+        contents: nameComponents(path, source, options),
         loader: path.endsWith(".tsx") ? "tsx" : "ts",
       }
     })
   },
-}
+})
+
+export const sparJsx = sparJsxWith({})
