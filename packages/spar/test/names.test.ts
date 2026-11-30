@@ -37,6 +37,25 @@ describe("naming components in a build, so a minifier cannot take their names aw
     )
   })
 
+  it("names an Effect component by what its Effect.fn says, wherever it is written", () => {
+    const made = `Effect.fn("Thread")(function* () {}, Effect.map(V))`
+
+    expect(nameComponents("a.tsx", `const Loaded = ${made}`)).toBe(
+      `${first}const Loaded = ${call("Thread", made)}`,
+    )
+    expect(nameComponents("a.tsx", `export const Thread = pipe(${made}, View.portal)`)).toBe(
+      `${first}export const Thread = pipe(${call("Thread", made)}, View.portal)`,
+    )
+    expect(nameComponents("a.tsx", `const make = () => ${made}`)).toBe(
+      `${first}const make = () => ${call("Thread", made)}`,
+    )
+    expect(nameComponents("a.tsx", `pipe(Effect.fn("A", { kind: "client" })(load), run)`)).toBe(
+      `${first}pipe(${call("A", `Effect.fn("A", { kind: "client" })(load)`)}, run)`,
+    )
+    unchanged(`const load = Effect.fn("Server.load")(function* () {})`)
+    unchanged(`const load = Effect.fn("load")(function* () {})`)
+  })
+
   it("names each constant of a file once, innermost and all", () => {
     expect(nameComponents("a.tsx", "const A = () => <p />\nconst B = () => <i />")).toBe(
       `${first}const A = ${call("A", "() => <p />")}\nconst B = ${call("B", "() => <i />")}`,
@@ -74,6 +93,38 @@ describe("naming components in a build, so a minifier cannot take their names aw
     unchanged("const run = () => { function Inner() { return <p /> } }")
     unchanged("export default <p />")
     unchanged("export { A } from './a.tsx'")
+  })
+
+  it("names a view with Schemas, and any Effect, after its constant", () => {
+    expect(nameComponents("a.tsx", "const A = Props.view({})(() => <p />)")).toBe(
+      `${first}const A = ${call("A", "Props.view({})(() => <p />)")}`,
+    )
+    expect(nameComponents("a.tsx", "const A = Effect.sync(() => 1)")).toBe(
+      `${first}const A = ${call("A", "Effect.sync(() => 1)")}`,
+    )
+    expect(nameComponents("a.tsx", "const A = Effect.with(1)(2)")).toBe(
+      `${first}const A = ${call("A", "Effect.with(1)(2)")}`,
+    )
+    expect(nameComponents("a.tsx", "const A = async function () {}, b = 2")).toBe(
+      `${first}const A = ${call("A", "async function () {}")}, b = 2`,
+    )
+  })
+
+  it("leaves what only looks like one of those", () => {
+    unchanged("const A = Other.view({})(() => 1)")
+    unchanged("const A = Props.other({})(() => 1)")
+    unchanged("const A = Props.view({})")
+    unchanged("const A = view({})(() => 1)")
+    unchanged("const A = new Effect.Request(1)")
+    unchanged("const A = Other.sync(() => 1)")
+    unchanged(`pipe(Other.fn("A")(load), run)`)
+    unchanged(`pipe(Effect.gen("A")(load), run)`)
+    unchanged(`pipe(fn("A")(load), run)`)
+    unchanged(`pipe(Effect.fn("server.A")(load), run)`)
+    unchanged(`pipe(Effect.fn("A.load")(load), run)`)
+    unchanged(`pipe(Effect.fn("aB")(load), run)`)
+    unchanged("pipe(Effect.fn(A)(load), run)")
+    unchanged("const [A] = [() => 1]")
   })
 
   it("leaves an installed package as it is", () => {
