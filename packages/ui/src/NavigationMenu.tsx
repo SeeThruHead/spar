@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Schema } from "effect"
 import { Events, Handle, Props, UiState, View } from "spar"
 import type { Action } from "spar"
-import { focusAt, target } from "./roving.ts"
+import { along, focusAt } from "./roving.ts"
 
 export const NavLink = Schema.Struct({
   title: Schema.String,
@@ -29,6 +29,7 @@ export const NavigationMenu = Effect.fn("NavigationMenu")(
     const open = yield* UiState.make("open", Schema.String, "")
     const handles = yield* Effect.forEach(props.entries, () => Handle.make)
     const close = UiState.set(open, "")
+    const target = yield* along
     const go = (event: KeyboardEvent, index: number): Action =>
       Option.toArray(target(event.key, index, props.entries.length)).map((next) => [
         Events.cancel(event),

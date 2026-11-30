@@ -89,6 +89,85 @@ const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
 
 const stories: ReadonlyArray<Story> = [
   {
+    path: "/collapsible",
+    title: "Collapsible",
+    play: async (page) => {
+      await page.getByRole("button", { name: "When does it ship?" }).press("Enter")
+      await page.getByText("Orders leave the warehouse every weekday.").waitFor()
+    },
+  },
+  {
+    path: "/menubar",
+    title: "Menubar",
+    play: async (page) => {
+      await page.getByRole("menuitem", { name: "File" }).focus()
+      await page.keyboard.press("ArrowDown")
+      await focusIsOn(page, "New")
+      await staysOnScreen(page, "menu")
+      await page.keyboard.press("ArrowRight")
+      await focusIsOn(page, "Undo")
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last choice", "Redo")
+      await page.getByRole("menuitem", { name: "File" }).click()
+      await page.getByRole("menuitem", { name: "Edit" }).hover()
+      await page.getByRole("menuitem", { name: "Undo" }).waitFor()
+    },
+  },
+  {
+    path: "/drawer",
+    title: "Drawer",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Show filters" }).click()
+      await page.getByRole("dialog", { name: "Filters" }).waitFor()
+      await staysOnScreen(page, "dialog")
+
+      const box = await page.getByRole("heading", { name: "Filters" }).boundingBox()
+      if (box === null) throw new Error("The drawer's heading has no place on the page")
+
+      await page.mouse.move(box.x + 20, box.y + 10)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 20, box.y + 60, { steps: 4 })
+      await page.mouse.move(box.x + 20, box.y + 130, { steps: 4 })
+      await page.mouse.up()
+      await page.getByRole("dialog").waitFor({ state: "detached" })
+      await page.getByRole("button", { name: "Show filters" }).click()
+      await page.getByRole("dialog", { name: "Filters" }).waitFor()
+    },
+  },
+  {
+    path: "/preview-card",
+    title: "Preview card",
+    play: async (page) => {
+      await page.getByRole("link", { name: "The testing report" }).hover()
+      await page.getByText("Forty pages on how the kit is tested").waitFor()
+      await page.keyboard.press("Escape")
+      await page.getByText("Forty pages on how the kit is tested").waitFor({ state: "detached" })
+      await page.getByRole("link", { name: "The testing report" }).focus()
+      await page.getByText("Forty pages on how the kit is tested").waitFor()
+    },
+  },
+  {
+    path: "/range-calendar",
+    title: "Range calendar",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Tuesday, November 17, 2026" }).click()
+      await page.getByRole("button", { name: "Thursday, November 19, 2026" }).hover()
+      await page.locator('[aria-selected="true"]', { hasText: "18" }).waitFor()
+      await page.getByRole("button", { name: "Thursday, November 19, 2026" }).click()
+      await shows(page, "Dates", "2026-11-17 to 2026-11-19")
+    },
+  },
+  {
+    path: "/direction",
+    title: "Direction",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Small" }).focus()
+      await page.keyboard.press("ArrowLeft")
+      await focusIsOn(page, "Medium")
+    },
+  },
+  {
     path: "/meter",
     title: "Meter",
     play: async (page) => {

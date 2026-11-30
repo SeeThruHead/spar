@@ -2,7 +2,7 @@ import { Array, Effect, Option, Schema } from "effect"
 import { Events, Handle, Props, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Choice } from "./Listbox.tsx"
-import { focusAt, target } from "./roving.ts"
+import { along, focusAt } from "./roving.ts"
 
 export const pressedAfter = (
   pressed: ReadonlyArray<string>,
@@ -24,6 +24,7 @@ export const ToggleGroup = Effect.fn("ToggleGroup")(
   }) {
     const at = yield* UiState.make("at", Schema.String, props.choices[0].value)
     const handles = yield* Effect.forEach(props.choices, () => Handle.make)
+    const target = yield* along
     const go = (event: KeyboardEvent, index: number): Action =>
       Option.toArray(target(event.key, index, props.choices.length)).map((next) => [
         Events.cancel(event),

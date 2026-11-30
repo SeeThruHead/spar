@@ -1,11 +1,20 @@
 import { Handle, Overlay, Props, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, pipe, Schema } from "effect"
-import { focusAt, target } from "./roving.ts"
+import { Direction, facing, focusAt, target } from "./roving.ts"
 
 export const Item = Schema.Struct({ label: Schema.String, onChoose: Props.Action })
 
 export type Item = typeof Item.Type
+
+const across: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 }
+
+type Across = ((by: number) => Action) | null
+
+const sideways = (onAcross: Across, key: string): Option.Option<Action> =>
+  Option.flatMap(Option.fromNullOr(onAcross), (move) =>
+    Option.map(Option.fromUndefinedOr(across[key]), move),
+  )
 
 export const MenuList = pipe(
   Effect.fn("MenuList")(
@@ -13,13 +22,16 @@ export const MenuList = pipe(
       label,
       items,
       anchor,
+      onAcross,
       onClose,
     }: {
       readonly label: string
       readonly items: ReadonlyArray<Item>
       readonly anchor: Handle.Handle
+      readonly onAcross: Across
       readonly onClose: Action
     }) {
+      const direction = yield* Direction
       const handles = yield* Effect.forEach(items, () => Handle.make)
       const place = yield* Overlay.position(anchor)
 
@@ -37,10 +49,14 @@ export const MenuList = pipe(
           onKey: (event: KeyboardEvent) => {
             if (event.key === "Tab") return onClose
 
-            return Option.match(target(event.key, index, items.length), {
-              onNone: () => [],
-              onSome: (next) => focusAt(handles, next),
-            })
+            const key = facing(direction, event.key)
+
+            return Option.getOrElse(sideways(onAcross, key), () =>
+              Option.match(target(key, index, items.length), {
+                onNone: () => [],
+                onSome: (next) => focusAt(handles, next),
+              }),
+            )
           },
         })),
       }
@@ -69,6 +85,7 @@ export const MenuList = pipe(
       label: Schema.String,
       items: Schema.Array(Item),
       anchor: Props.Handle,
+      onAcross: Schema.NullOr(Props.Callback(Schema.Int)),
       onClose: Props.Action,
     }),
   ),
@@ -111,6 +128,7 @@ export const Menu = Effect.fn("Menu")(
             label={props.label}
             items={props.items}
             anchor={props.trigger}
+            onAcross={null}
             onClose={props.onClose}
           />
         ) : null}

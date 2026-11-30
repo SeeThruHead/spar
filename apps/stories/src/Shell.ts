@@ -50,6 +50,14 @@ import {
   OTPFieldStory,
   SeparatorStory,
 } from "./FormStories.tsx"
+import {
+  CollapsibleStory,
+  DirectionStory,
+  DrawerStory,
+  MenubarStory,
+  PreviewCardStory,
+  RangeCalendarStory,
+} from "./LayerStories.tsx"
 import { LinkView, MissingView, ShellView, WelcomeView } from "./StoryViews.tsx"
 
 const home = Router.route("/")
@@ -92,6 +100,12 @@ const checkboxGroup = Router.route("/checkbox-group")
 const otpField = Router.route("/otp-field")
 const dateField = Router.route("/date-field")
 const autocomplete = Router.route("/autocomplete")
+const collapsible = Router.route("/collapsible")
+const menubar = Router.route("/menubar")
+const drawer = Router.route("/drawer")
+const previewCard = Router.route("/preview-card")
+const rangeCalendar = Router.route("/range-calendar")
+const direction = Router.route("/direction")
 
 export const Shell = Effect.fn("Shell")(function* () {
   const router = yield* Router.Router
@@ -141,6 +155,12 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "One-time code", link: router.link(otpField, {}) }),
       LinkView({ title: "Date field", link: router.link(dateField, {}) }),
       LinkView({ title: "Autocomplete", link: router.link(autocomplete, {}) }),
+      LinkView({ title: "Collapsible", link: router.link(collapsible, {}) }),
+      LinkView({ title: "Menubar", link: router.link(menubar, {}) }),
+      LinkView({ title: "Drawer", link: router.link(drawer, {}) }),
+      LinkView({ title: "Preview card", link: router.link(previewCard, {}) }),
+      LinkView({ title: "Range calendar", link: router.link(rangeCalendar, {}) }),
+      LinkView({ title: "Direction", link: router.link(direction, {}) }),
     ],
     page: yield* Router.outlet({
       routes: [
@@ -184,6 +204,12 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(otpField, OTPFieldStory),
         Router.on(dateField, DateFieldStory),
         Router.on(autocomplete, AutocompleteStory),
+        Router.on(collapsible, CollapsibleStory),
+        Router.on(menubar, MenubarStory),
+        Router.on(drawer, DrawerStory),
+        Router.on(previewCard, PreviewCardStory),
+        Router.on(rangeCalendar, RangeCalendarStory),
+        Router.on(direction, DirectionStory),
       ],
       otherwise: MissingView,
     }),

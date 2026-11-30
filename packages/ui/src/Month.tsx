@@ -12,7 +12,7 @@ import {
   movedBy,
   shiftedMonth,
 } from "./days.ts"
-import { focusAt } from "./roving.ts"
+import { Direction, facing, focusAt } from "./roving.ts"
 
 export type Range = { readonly from: string; readonly to: string }
 
@@ -32,6 +32,7 @@ export const month = Effect.fnUntraced(function* (props: {
   readonly range: Reactive.Reactive<Range>
   readonly autoFocus: boolean
   readonly onPick: (day: string) => Action
+  readonly onSeen: (day: string) => Action
 }) {
   const first = yield* Effect.flatMap(props.range.get, ({ from }) => startingDay(from))
   const focused = yield* UiState.make("focused", Schema.String, first)
@@ -40,10 +41,11 @@ export const month = Effect.fnUntraced(function* (props: {
 
   yield* Effect.forkScoped(Effect.forEach(Option.toArray(opening), Handle.focus))
   const movedTo = (day: string) => [UiState.set(focused, day), focusAt(handles, indexIn(day))]
+  const direction = yield* Direction
   const keyed = Effect.fnUntraced(function* (event: KeyboardEvent) {
     const now = yield* focused.get
 
-    return Option.match(movedBy(event.key, now), {
+    return Option.match(movedBy(facing(direction, event.key), now), {
       onNone: () => [],
       onSome: (day) => [Events.cancel(event), ...movedTo(day)],
     })
@@ -54,10 +56,13 @@ export const month = Effect.fnUntraced(function* (props: {
 
     return [props.onPick(day), UiState.set(focused, day)]
   })
+  const seenAt = (index: number) =>
+    Effect.map(focused.get, (now) => props.onSeen(dayAt(now, index)))
   const cells = Array.zip(Array.range(0, 41), handles).map(([index, handle]) => ({
     index,
     handle,
     onPick: pickedAt(index),
+    onSeen: seenAt(index),
   }))
 
   return {
@@ -72,7 +77,12 @@ export const month = Effect.fnUntraced(function* (props: {
   }
 })
 
-type Cell = { readonly index: number; readonly handle: Handle.Handle; readonly onPick: Action }
+type Cell = {
+  readonly index: number
+  readonly handle: Handle.Handle
+  readonly onPick: Action
+  readonly onSeen: Action
+}
 
 type Week = { readonly first: number; readonly days: ReadonlyArray<Cell> }
 
@@ -157,6 +167,8 @@ export const MonthView = (props: {
                   aria-label={dayTitle(dayAt(props.focused, cell.index))}
                   tabIndex={dayAt(props.focused, cell.index) === props.focused ? 0 : -1}
                   onClick={cell.onPick}
+                  onPointerenter={cell.onSeen}
+                  onFocus={cell.onSeen}
                   onKeydown={props.onKey}
                 >
                   {dayNumber(dayAt(props.focused, cell.index))}

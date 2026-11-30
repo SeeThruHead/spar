@@ -748,6 +748,17 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   as `YYYY-MM-DD`, kept when it is left or Enter is pressed.
 - `Autocomplete` (`label`, `name`, `suggestions`, `value`): a text input that suggests, and keeps whatever
   was typed.
+- `Collapsible` (`id`, `label`, `startsOpen`, `content`): a button that shows and hides what is under it.
+- `Menubar` (`label`, `menus`): a row of menus as one stop for Tab. The arrow keys move along it, and
+  across from one open menu to the next.
+- `Drawer({ id, title, side }, content)` is a dialog from an edge, mounted with `{ onClose }`. Its heading
+  is pulled towards that edge to close it.
+- `PreviewCard` (`text`, `href`, `content`, `openAfter`, `closeAfter`, `onClick`): a link that shows what it
+  leads to while it is hovered or focused. Nothing in the card is only there.
+- `RangeCalendar` (`label`, `value`, `autoFocus`, `onChange`): the month a `DateRangePicker` shows. The days
+  that would be picked show while the second is looked for.
+- `DirectionProvider(direction, content)` draws `content` from right to left or left to right, and turns the
+  sideways keys of what is in it around.
 - `Meter` (`label`, `value`, `min`, `max`, `text`): a measurement within a range. `Separator` (`isVertical`).
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a

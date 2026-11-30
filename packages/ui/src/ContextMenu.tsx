@@ -66,6 +66,7 @@ export const ContextMenu = Effect.fn("ContextMenu")(
             label={props.label}
             items={props.items}
             anchor={props.anchor}
+            onAcross={null}
             onClose={props.onClose}
           />
         ) : null}
