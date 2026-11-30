@@ -899,7 +899,8 @@ const Counter = Effect.fn("Counter")(function* (props: { readonly label: string 
 
 It is written as a tag like any other, `<Counter label="apples" />`, and runs with the services of
 the Effect whose view it is written in, so `Effect.provide` on that Effect gives them to its
-children too. One that can still fail is refused as a tag by its type. The services it needs are
+children too. With nothing to build, use `Effect.sync(() => <jsx />)`: JSX given to `Effect.succeed`
+is made before the Effect runs, and the build refuses it. One that can still fail is refused as a tag by its type. The services it needs are
 checked by the build, as above.
 
 A layer given with `Effect.provide` closes when the component has been built, so give it only
@@ -4313,6 +4314,14 @@ The same list is in `packages/spar/diagnostics.json` for tools.
 JSX can only be the body of a view. Inside an expression or a call it becomes template control flow.
 
 Fix: Give it its own view, and use Reactive.when or Reactive.mapBy in the component's Effect.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_JSX_BEFORE_ITS_EFFECT
+
+JSX given to Effect.succeed or Effect.as is made before that Effect runs, so the components in it miss the services it is provided and its place in the tree.
+
+Fix: Make the JSX when the Effect runs: Effect.map(effect, (props) => <jsx />), or Effect.sync(() => <jsx />) when there is nothing to build.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 

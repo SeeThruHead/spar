@@ -4,10 +4,11 @@ import { sparJsx as bunPlugin } from "spar/transform/bun"
 
 const fixture = (name: string): string => `${process.cwd()}/test/fixtures/${name}`
 
-const build = (name: string) =>
+const build = (name: string, minify = false) =>
   Effect.tryPromise(() =>
     Bun.build({
       entrypoints: [fixture(name)],
+      minify,
       plugins: [bunPlugin],
       external: ["spar", "spar/*"],
     }),
@@ -27,6 +28,17 @@ describe("the JSX build check in a Bun build", () => {
       const result = yield* build("Clean.tsx")
 
       expect(result.success).toBe(true)
+    }),
+  )
+
+  it.live("a component keeps its name in a minified build", () =>
+    Effect.gen(function* () {
+      const result = yield* build("Clean.tsx", true)
+      const texts = yield* Effect.tryPromise(() =>
+        Promise.all(result.outputs.map((output) => output.text())),
+      )
+
+      expect(texts.join("")).toContain('"CleanView"')
     }),
   )
 

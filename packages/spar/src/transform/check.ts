@@ -5,7 +5,11 @@ import { unprovided } from "./requirements.ts"
 import type { Source } from "./requirements.ts"
 
 export type Violation = {
-  readonly rule: "jsx-only-in-views" | "no-effect-run-in-views" | "child-needs-a-service"
+  readonly rule:
+    | "jsx-only-in-views"
+    | "jsx-inside-its-effect"
+    | "no-effect-run-in-views"
+    | "child-needs-a-service"
   readonly code: Diagnostics.Code
   readonly message: string
   readonly file: string
@@ -44,22 +48,44 @@ const jsxTypes: ReadonlySet<string> = new Set(["JSXElement", "JSXFragment"])
 
 const codes = {
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
+  "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
   "child-needs-a-service": "SPAR_CHILD_NEEDS_A_SERVICE",
 } as const satisfies Record<Violation["rule"], Diagnostics.Code>
 
+const isEagerCall = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({ name: Schema.Literals(["succeed", "as"]) }),
+    }),
+  }),
+)
+
+const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "FunctionExpression"])
+
+type Where = "view" | "hole" | "eager"
+
+const jsxRule: Readonly<Record<Where, ReadonlyArray<Violation["rule"]>>> = {
+  view: [],
+  hole: ["jsx-only-in-views"],
+  eager: ["jsx-inside-its-effect"],
+}
+
 const opensHole = (node: unknown, type: string): boolean =>
   type === "JSXExpressionContainer" || buildsList(node)
 
-const inHoleInside = (node: unknown, type: string, inHole: boolean): boolean =>
-  jsxTypes.has(type) ? false : inHole || opensHole(node, type)
+const whereInside = (node: unknown, type: string, where: Where): Where => {
+  if (jsxTypes.has(type)) return "view"
+  if (where === "hole" || opensHole(node, type)) return "hole"
+  if (isEagerCall(node)) return "eager"
 
-const ruleFor = (
-  node: unknown,
-  type: string,
-  inHole: boolean,
-): ReadonlyArray<Violation["rule"]> => {
-  if (jsxTypes.has(type)) return inHole ? ["jsx-only-in-views"] : []
+  return functions.has(type) ? "view" : where
+}
+
+const ruleFor = (node: unknown, type: string, where: Where): ReadonlyArray<Violation["rule"]> => {
+  if (jsxTypes.has(type)) return jsxRule[where]
   if (isEffectCall(node)) return ["no-effect-run-in-views"]
 
   return []
@@ -67,16 +93,16 @@ const ruleFor = (
 
 const visit = (
   node: unknown,
-  inHole: boolean,
+  where: Where,
 ): ReadonlyArray<readonly [Violation["rule"], number]> => {
   if (!isNode(node)) return []
 
-  const found = ruleFor(node, node.type, inHole).map((rule) => [rule, node.start] as const)
+  const found = ruleFor(node, node.type, where).map((rule) => [rule, node.start] as const)
   if (found.length > 0) return found
 
   return Object.values(node)
     .flatMap((value) => Array.ensure(value))
-    .flatMap((child) => visit(child, inHoleInside(node, node.type, inHole)))
+    .flatMap((child) => visit(child, whereInside(node, node.type, where)))
 }
 
 const locate = (
@@ -92,7 +118,7 @@ export const check = (file: string, source: string): ReadonlyArray<Violation> =>
   const program: unknown = parseSync(file, source).program
 
   return [
-    ...visit(program, false).map(([rule, offset]) => ({
+    ...visit(program, "view").map(([rule, offset]) => ({
       rule,
       code: codes[rule],
       message: `${Diagnostics.all[codes[rule]].what} ${Diagnostics.all[codes[rule]].fix}`,

@@ -5,11 +5,11 @@ import { CounterStore } from "../src/counter/CounterStore.ts"
 const CountLabel = () => Effect.map(CounterStore, (store) => <output>{store.select.count}</output>)
 
 const Page = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <h1>Counter</h1>
       <CountLabel />
-    </main>,
-  )
+    </main>
+  ))
 
 export const program = App.mount(Page, { target: document.body, layer: Layer.empty })

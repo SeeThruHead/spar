@@ -42,12 +42,12 @@ const Price = Effect.fn("Price")(
 )
 
 const Page = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <Counter label="apples" />
       <Counter label="pears" />
-    </main>,
-  )
+    </main>
+  ))
 
 const Cheaper = (props: { readonly item: string }) => Effect.provide(Price(props), prices(1))
 
@@ -80,11 +80,11 @@ const Nested = () =>
   )
 
 const Row = (props: { readonly id: string }) =>
-  Effect.succeed(
+  Effect.sync(() => (
     <li>
       {props.id} <Price item={props.id} />
-    </li>,
-  )
+    </li>
+  ))
 
 const Listed = Effect.fn("Listed")(
   function* () {
@@ -134,12 +134,12 @@ const Opening = Effect.fn("Opening")(
 )
 
 const Pair = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <Opening />
       <Opening />
-    </main>,
-  )
+    </main>
+  ))
 
 const doubled = Atom.make(2)
 
@@ -226,7 +226,10 @@ describe("a component that is an Effect returning its view", () => {
 
       const tree = yield* Trees.snapshot
 
-      expect(new Set(tree.map((piece) => piece.path.join(" / "))).size).toBe(2)
+      expect(tree.map((piece) => piece.path.join(" / "))).toEqual([
+        "Pair / Opening",
+        "Pair / Opening#2",
+      ])
     }).pipe(Effect.scoped, Effect.provide(Layer.sync(Trees.Tree, Trees.makeTree))),
   )
 

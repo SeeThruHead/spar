@@ -7,6 +7,13 @@
     "reportedBy": "The build (the Vite or Bun plugin), with the file, line and column."
   },
   {
+    "code": "SPAR_JSX_BEFORE_ITS_EFFECT",
+    "kind": "build",
+    "what": "JSX given to Effect.succeed or Effect.as is made before that Effect runs, so the components in it miss the services it is provided and its place in the tree.",
+    "fix": "Make the JSX when the Effect runs: Effect.map(effect, (props) => <jsx />), or Effect.sync(() => <jsx />) when there is nothing to build.",
+    "reportedBy": "The build (the Vite or Bun plugin), with the file, line and column."
+  },
+  {
     "code": "SPAR_EFFECT_RUN_IN_VIEW",
     "kind": "build",
     "what": "A view cannot run an Effect.",

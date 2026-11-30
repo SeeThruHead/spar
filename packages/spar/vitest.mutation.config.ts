@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^spar$/, replacement: `${here}src/index.ts` },
+      { find: /^spar\/named$/, replacement: `${here}src/named.ts` },
       { find: /^spar\/testing$/, replacement: `${here}src/testing.ts` },
       { find: /^spar\/jsx-(dev-)?runtime$/, replacement: `${here}src/jsx-runtime.ts` },
     ],

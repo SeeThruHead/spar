@@ -7,6 +7,7 @@ const result = await Bun.build({
   outdir: `${root}dist`,
   target: "browser",
   naming: "client.js",
+  minify: true,
   plugins: [sparJsx],
 })
 

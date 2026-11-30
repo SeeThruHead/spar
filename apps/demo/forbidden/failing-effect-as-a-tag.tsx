@@ -7,11 +7,11 @@ class Missing extends Schema.TaggedError<Missing, { readonly brand: unique symbo
 
 const lookup = Effect.fail(new Missing())
 
-export const Profile = () => Effect.as(lookup, <p>profile</p>)
+export const Profile = () => Effect.map(lookup, () => <p>profile</p>)
 
 export const Page = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <Profile />
-    </main>,
-  )
+    </main>
+  ))

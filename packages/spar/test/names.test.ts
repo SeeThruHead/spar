@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest"
+import { named } from "../src/named.ts"
+import { nameComponents } from "../src/transform/names.ts"
+
+const first = `import { named as __sparNamed } from "spar/named"; `
+
+const call = (name: string, value: string) => `/* @__PURE__ */ __sparNamed("${name}", ${value})`
+
+const unchanged = (source: string) => expect(nameComponents("a.tsx", source)).toBe(source)
+
+describe("naming components in a build, so a minifier cannot take their names away", () => {
+  it("names the function of a Component.make, whichever kind it is", () => {
+    expect(
+      nameComponents("a.tsx", "export const A = Component.make({}, function* Built() {}, View)"),
+    ).toBe(
+      `${first}export const A = Component.make({}, ${call("Built", "function* Built() {}")}, View)`,
+    )
+    expect(
+      nameComponents(
+        "a.ts",
+        `import { Component } from "spar"\nComponent.make({}, function V() {})`,
+      ),
+    ).toBe(
+      `${first}import { Component } from "spar"\nComponent.make({}, ${call("V", "function V() {}")})`,
+    )
+  })
+
+  it("names a component that is an Effect after its constant", () => {
+    expect(
+      nameComponents("a.tsx", `const A = Effect.fn("A")(function* () {}, Effect.map(V))`),
+    ).toBe(`${first}const A = ${call("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`)
+    expect(nameComponents("a.tsx", "const A = () => Effect.succeed(<p />)")).toBe(
+      `${first}const A = ${call("A", "() => Effect.succeed(<p />)")}`,
+    )
+    expect(nameComponents("a.tsx", "const A = function () { return <p /> }")).toBe(
+      `${first}const A = ${call("A", "function () { return <p /> }")}`,
+    )
+  })
+
+  it("names each constant of a file once, innermost and all", () => {
+    expect(nameComponents("a.tsx", "const A = () => <p />\nconst B = () => <i />")).toBe(
+      `${first}const A = ${call("A", "() => <p />")}\nconst B = ${call("B", "() => <i />")}`,
+    )
+    expect(nameComponents("a.tsx", "const A = () => { const B = () => <i />; return B }")).toBe(
+      `${first}const A = ${call("A", `() => { const B = ${call("B", "() => <i />")}; return B }`)}`,
+    )
+  })
+
+  it("names a declared function that draws, from the top of its file", () => {
+    expect(nameComponents("a.tsx", "export function Page() { return <p /> }")).toBe(
+      `${first}__sparNamed("Page", Page); export function Page() { return <p /> }`,
+    )
+    expect(nameComponents("a.tsx", "function Page() { return <>a</> }")).toBe(
+      `${first}__sparNamed("Page", Page); function Page() { return <>a</> }`,
+    )
+    expect(nameComponents("a.tsx", "export default function Page() { return <p /> }")).toBe(
+      `${first}__sparNamed("Page", Page); export default function Page() { return <p /> }`,
+    )
+  })
+
+  it("leaves everything else as it is", () => {
+    unchanged("const a = () => <p />")
+    unchanged("const A = 1")
+    unchanged("const A = made()")
+    unchanged("const A = Other.fn(1)")
+    unchanged("let A")
+    unchanged("const { A } = all")
+    unchanged("Component.make({}, (props) => <p />)")
+    unchanged("Component.make({})")
+    unchanged("Component.other({}, function V() {})")
+    unchanged("Other.make({}, function V() {})")
+    unchanged("function page() { return <p /> }")
+    unchanged("function Sum() { return 1 }")
+    unchanged("const run = () => { function Inner() { return <p /> } }")
+    unchanged("export default <p />")
+    unchanged("export { A } from './a.tsx'")
+  })
+
+  it("leaves an installed package as it is", () => {
+    const source = "export const A = () => <p />"
+
+    expect(nameComponents("/app/node_modules/kit/A.tsx", source)).toBe(source)
+  })
+
+  it("leaves a plain file that does not use Spar as it is", () => {
+    const source = `export const Load = Effect.fn("Load")(function* () {})`
+
+    expect(nameComponents("load.ts", source)).toBe(source)
+    expect(nameComponents("load.ts", `import { Query } from "spar"\n${source}`)).toContain(
+      `__sparNamed("Load", `,
+    )
+  })
+
+  it("gives a function its name, and leaves any other value", () => {
+    const value = { a: 1 }
+
+    expect(named("Given", () => 1).name).toBe("Given")
+    expect(
+      named(
+        "Again",
+        named("Given", () => 1),
+      ).name,
+    ).toBe("Again")
+    expect(named("Given", value)).toBe(value)
+  })
+})

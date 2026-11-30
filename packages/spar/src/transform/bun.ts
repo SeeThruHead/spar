@@ -1,5 +1,6 @@
 import type { BunPlugin } from "bun"
 import { check, format } from "./check.ts"
+import { nameComponents } from "./names.ts"
 
 export const sparJsx: BunPlugin = {
   name: "spar-jsx",
@@ -10,7 +11,10 @@ export const sparJsx: BunPlugin = {
 
       if (violations.length > 0) throw new Error(format(violations))
 
-      return { contents: source, loader: path.endsWith(".tsx") ? "tsx" : "ts" }
+      return {
+        contents: nameComponents(path, source),
+        loader: path.endsWith(".tsx") ? "tsx" : "ts",
+      }
     })
   },
 }

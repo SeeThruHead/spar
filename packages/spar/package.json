@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./jsx-runtime": "./src/jsx-runtime.ts",
     "./jsx-dev-runtime": "./src/jsx-runtime.ts",
+    "./named": "./src/named.ts",
     "./diagnostics": "./src/Diagnostics.ts",
     "./renderer/memory": "./src/renderer/memory.ts",
     "./renderer/terminal": "./src/renderer/terminal.ts",
