@@ -1772,6 +1772,9 @@ const Counter = Effect.fn("Counter")(
 `Held.makeText(name, initial, given)` is the same for what is typed, with `held.text` for an input to be
 bound to. What an app gives has to be UI state or a form's field.
 
+`Held.drafted(draft, otherwise)` is the text of an input that shows what is being typed, and something an app
+holds when nothing is: `draft` is UI state, `null` when there is none.
+
 `held.value` is what the view follows, `held.ask(next, reason)` and `held.askWith(change, reason)` are
 handlers. The reason is one of `Held.Reason`. The component is written once, for both.
 
@@ -2531,8 +2534,8 @@ handler that only sometimes takes a key over.
 
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
-`Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox` and
-`Autocomplete`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
+`Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
+`Autocomplete`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker` and `DateField`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
 
 ```tsx
@@ -2559,7 +2562,7 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
 (`apps/stories/src/HeadlessStories.tsx`)
 
 - A part has no class and no style, but for where a popup is placed and how far a drawer is pulled. What
-  to style by is `data-state` (`open` or `closed`), and a drawer's `data-side`.
+  to style by is `data-state` (`open` or `closed`), a drawer's `data-side`, and `data-outside` on a day of another month.
 - The components above are these with the kit's classes.
 - `make` takes what is held, such as `open`, `selected`, `value` or `sort`: `null`, or a `Held.Given` when the
   app holds it. The components take it as an optional prop. The app may refuse: the component stays as it
