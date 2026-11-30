@@ -8,6 +8,8 @@ export const groups: ReadonlyArray<Group> = [
     entries: [
       { slug: "getting-started", title: "Getting started" },
       { slug: "principles", title: "Principles" },
+      { slug: "render-core", title: "The render core" },
+      { slug: "when-you-need-a-store", title: "When you need a store" },
     ],
   },
   {

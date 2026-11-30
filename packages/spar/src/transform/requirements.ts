@@ -101,23 +101,30 @@ const isSpecifier = Schema.is(
   }),
 )
 
+const appMount = Schema.Struct({
+  type: Schema.Literal("MemberExpression"),
+  object: Schema.Struct({ name: Schema.Literals(["App", "Server"]) }),
+  property: Schema.Struct({
+    name: Schema.Literals([
+      "mount",
+      "hydrate",
+      "render",
+      "renderToString",
+      "renderToStream",
+      "renderInPieces",
+    ]),
+  }),
+})
+
+const coreMount = Schema.Struct({
+  type: Schema.Literal("Identifier"),
+  name: Schema.Literal("mount"),
+})
+
 const isMount = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      type: Schema.Literal("MemberExpression"),
-      object: Schema.Struct({ name: Schema.Literals(["App", "Server"]) }),
-      property: Schema.Struct({
-        name: Schema.Literals([
-          "mount",
-          "hydrate",
-          "render",
-          "renderToString",
-          "renderToStream",
-          "renderInPieces",
-        ]),
-      }),
-    }),
+    callee: Schema.Union([appMount, coreMount]),
     arguments: Schema.Tuple([Named, Schema.Struct({ properties: Schema.Array(Schema.Unknown) })]),
   }),
 )
@@ -199,8 +206,25 @@ const isServiceMapped = Schema.is(
   }),
 )
 
-const serviceReadIn = (node: unknown): ReadonlyArray<string> =>
-  isServiceRead(node) || isServiceMapped(node) ? [node.arguments[0].name] : []
+const isServiceGiven = Schema.is(
+  Schema.Struct({
+    callee: Schema.Struct({
+      callee: Schema.Struct({
+        object: Schema.Struct({ name: Schema.Literal("Effect") }),
+        property: Schema.Struct({ name: Schema.Literal("fn") }),
+      }),
+    }),
+    arguments: Schema.TupleWithRest(Schema.Tuple([Schema.Struct({ body: Named })]), [
+      Schema.Unknown,
+    ]),
+  }),
+)
+
+const serviceReadIn = (node: unknown): ReadonlyArray<string> => {
+  if (isServiceGiven(node)) return [node.arguments[0].body.name]
+
+  return isServiceRead(node) || isServiceMapped(node) ? [node.arguments[0].name] : []
+}
 
 const isProvided = Schema.is(
   Schema.Struct({

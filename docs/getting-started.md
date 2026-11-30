@@ -3,6 +3,17 @@
 Spar apps are Bun and Effect v4 projects. Every example below is copied from code in this repo when
 the docs are built, and that code is type-checked and tested in CI; the file is named under each one.
 
+## Two layers
+
+| Layer       | Import from   | What is in it                                                                                                                                   |
+| ----------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Render core | `spar/render` | Components, views, reactive values, events, lists, handles, overlays, `mount`. No opinion about where data lives.                               |
+| Spar        | `spar`        | All of that, with `Store`, `UiState`, `Query`, `Form`, `Outbox`, `State`, `Tabs`, `Backend`, `Router`, `App`, `Server` and the devtools on top. |
+
+This page uses `spar`. For the core alone, with a ref, a reducer, atoms or a store of your own, read
+[The render core](render-core.md). [When you need a store](when-you-need-a-store.md) says which to
+pick.
+
 ## Set up a project
 
 In `tsconfig.json`, point JSX at Spar: `"jsx": "react-jsx"` and `"jsxImportSource": "spar"` under
@@ -71,5 +82,6 @@ does not provide stops the build.
 ## Where to go next
 
 - [Principles](principles.md) for the rules and what each one rules out.
+- [The render core](render-core.md) for the part that draws, on its own.
 - [API](api.md) for lists, conditionals, UI state, forms, routing, overlays and the outbox.
 - `apps/sidebar` for a whole app.

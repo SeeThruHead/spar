@@ -7,7 +7,7 @@ export {
   UnknownAction,
 } from "./internal/journal.ts"
 export type { Action, Entry, Mode, Selector, Task } from "./internal/journal.ts"
-export { withRow } from "./render/internal/rows.ts"
+export { withRow } from "./render/build/rows.ts"
 export { Inspector, Tag, action, selector, task } from "./internal/store.ts"
 export type {
   Definition,

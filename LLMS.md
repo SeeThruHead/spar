@@ -17,6 +17,12 @@ use over MCP or from a shell.
 If a thing can be done two ways, Spar picks one and refuses the other, at compile time or at
 build time. Do not look for the escape hatch. There is not meant to be one.
 
+Spar is two layers. `spar/render` draws: components, views, reactive values, events, `mount`, with
+no opinion about where data lives. `spar` is that with stores, UI state, queries, forms, the outbox,
+the router, `App`, `Server` and the devtools on top. Write an app on `spar` unless you are told to
+bring your own data flow; the rules below are for `spar`. "The render core" and "When you need a
+store" cover the other.
+
 ## Read this first
 
 "Routes, data and no waterfalls", the part right after this guide, is the one way to load data:
@@ -746,10 +752,440 @@ load data, so code written by different people, or by agents, looks the same.
 Rules out: a codebase that mixes three styles of the same thing.
 
 
+# The render core
+
+Spar is two layers. The render core, `spar/render`, draws. It has no opinion about where your data
+lives. Stores, UI state and queries are the second layer, in `spar`, and are built on the core's
+public API. This page is the core on its own; [When you need a store](when-you-need-a-store.md) says
+when to go further.
+
+Every example below is copied from code in this repo that is type-checked and tested.
+
+### Set it up
+
+JSX is the same in both layers: `"jsx": "react-jsx"` and `"jsxImportSource": "spar"` in
+`tsconfig.json`. In `vite.config.ts` use `sparRender` from `spar/transform/vite`. It checks JSX and
+names components, as `sparJsx` does, without the second layer's rule that state lives in a store.
+
+### A component is an Effect of its view
+
+It is a function that returns an Effect, made and named with `Effect.fn`. The Effect builds what the
+view needs, and the pure view comes last, in `Effect.map`:
+
+```tsx
+const counting = Effect.gen(function* () {
+  const count = yield* SubscriptionRef.make(0)
+
+  return {
+    count: Reactive.fromRef(count),
+    onAdd: SubscriptionRef.update(count, (n) => n + 1),
+  }
+})
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+export const RefCounter = Effect.fn("RefCounter")(
+  () => counting,
+  Effect.map((props) => (
+    <section aria-label="Counter">
+      <output>{props.count}</output>
+      <button onClick={props.onAdd}>Add 1</button>
+    </section>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+The Effect and the view run once. `Reactive.fromRef` makes a ref something a view can show, and when
+it changes only the text that shows it is written. `SubscriptionRef.update(...)` is a value until the
+click runs it.
+
+With props, it takes them as an argument:
+
+```tsx
+export const Labelled = Effect.fn("Labelled")(function* (props: {
+  readonly label: string
+  readonly start: number
+}) {
+  const count = yield* SubscriptionRef.make(props.start)
+
+  return {
+    label: props.label,
+    count: Reactive.fromRef(count),
+    onAdd: SubscriptionRef.update(count, (n) => n + 1),
+  }
+}, Effect.map(LabelledView))
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+A component is written as a tag. With nothing to build, use `Effect.sync(() => <jsx />)`:
+
+```tsx
+export const Fruit = Effect.fn("Fruit")(() =>
+  Effect.sync(() => (
+    <main>
+      <Labelled label="apples" start={1} />
+      <Labelled label="pears" start={5} />
+    </main>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+JSX given to `Effect.succeed` is made before that Effect runs, so the build refuses it.
+
+A plain arrow, `() => Effect.map(...)`, works as a tag too, but Effect's `lazy-effect` lint refuses
+an exported one with no arguments. `Effect.fn` passes it, and gives the component a span.
+
+### A reducer
+
+Offer messages to a `Queue` and fold them with a Stream:
+
+```tsx
+const update = (count: number, message: Message): number =>
+  Match.valueTags(message, { Added: () => count + 1, Reset: () => 0 })
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+const reducing = Effect.gen(function* () {
+  const messages = yield* Queue.unbounded<Message>()
+  const count = yield* Reactive.fromStream(
+    0,
+    Stream.fromQueue(messages).pipe(Stream.scan(() => 0, update)),
+  )
+
+  return {
+    count,
+    onAdd: Effect.asVoid(Queue.offer(messages, Message.cases.Added.make({}))),
+    onReset: Effect.asVoid(Queue.offer(messages, Message.cases.Reset.make({}))),
+  }
+})
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+export const ReducerCounter = Effect.fn("ReducerCounter")(
+  () => reducing,
+  Effect.map((props) => (
+    <section aria-label="Counter">
+      <output>{props.count}</output>
+      <button onClick={props.onAdd}>Add 1</button>
+      <button onClick={props.onReset}>Reset</button>
+    </section>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+### Atoms
+
+```tsx
+const following = Effect.gen(function* () {
+  const registry = yield* AtomRegistry.AtomRegistry
+
+  return {
+    count: yield* Reactive.fromAtom(countAtom),
+    onAdd: Effect.sync(() => registry.update(countAtom, (n) => n + 1)),
+  }
+})
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+export const AtomCounter = Effect.fn("AtomCounter")(
+  () => following,
+  Effect.map((props) => (
+    <section aria-label="Counter">
+      <output>{props.count}</output>
+      <button onClick={props.onAdd}>Add 1</button>
+    </section>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+### A store you bring
+
+A store is an Effect service. Define it once and give it with a Layer. It lives outside rendering,
+any component asks for it, and the layout between them knows nothing about it:
+
+```tsx
+export class Counts extends Context.Service<
+  Counts,
+  { readonly count: SubscriptionRef.SubscriptionRef<number>; readonly add: Effect.Effect<void> }
+>()("guide/Counts") {
+  static readonly layer = Layer.effect(
+    Counts,
+    Effect.gen(function* () {
+      const count = yield* SubscriptionRef.make(0)
+
+      return Counts.of({ count, add: SubscriptionRef.update(count, (n) => n + 1) })
+    }),
+  )
+}
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+const Total = Effect.fn("Total")(
+  () => Counts,
+  Effect.map((counts) => <output>{Reactive.fromRef(counts.count)}</output>),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+const Add = Effect.fn("Add")(
+  () => Counts,
+  Effect.map((counts) => <button onClick={counts.add}>Add 1</button>),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+export const Page = Effect.fn("Page")(() =>
+  Effect.sync(() => (
+    <main>
+      <Total />
+      <article>
+        <Add />
+      </article>
+    </main>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+`View.provide` gives a part of the page a store of its own, for as long as it is mounted:
+
+```tsx
+const OwnPage = View.provide(Counts.layer)(Page)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+### Data that takes time
+
+A fetch is an Effect the component yields, and its failure is in the component's type until
+something handles it. A component that can still fail cannot be written as a tag.
+
+```tsx
+const reading = Effect.flatMap(Weather, (weather) =>
+  Effect.map(weather.now, (degrees) => `${degrees} degrees`),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+```tsx
+export const FetchedOrOffline = Effect.fn("FetchedOrOffline")(
+  Fetched,
+  Effect.catchTag("Offline", () => Effect.sync(() => <p>You are offline</p>)),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+`Effect.catchTag` covers what fails while the component is built. Work that runs later, such as
+polling, handles its own failures:
+
+```tsx
+const polling = Reactive.fromStream(
+  "",
+  Stream.fromEffectSchedule(
+    Effect.catchTag(reading, "Offline", () => Effect.succeed("offline")),
+    Schedule.spaced("10 seconds"),
+  ),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+What a user types reaches an Effect the same way: a handler that takes the event and returns one.
+
+```tsx
+export const Search = Effect.fn("Search")(
+  function* (props: { readonly find: (text: string) => Effect.Effect<string> }) {
+    const typed = yield* SubscriptionRef.make("")
+    const found = yield* Reactive.fromStream(
+      "",
+      SubscriptionRef.changes(typed).pipe(
+        Stream.debounce("50 millis"),
+        Stream.switchMap((text) => Stream.fromEffect(props.find(text))),
+      ),
+    )
+
+    return { found, onType: (text: string) => SubscriptionRef.set(typed, text) }
+  },
+  Effect.map((props) => (
+    <label>
+      Place
+      <input onInput={(event) => props.onType(event.currentTarget.value)} />
+      <output>{props.found}</output>
+    </label>
+  )),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+### Lists
+
+```tsx
+export const Names = Effect.fn("Names")(
+  function* (props: { readonly names: Reactive.Reactive<ReadonlyArray<string>> }) {
+    return yield* pipe(
+      props.names,
+      Reactive.mapBy(
+        (name: string) => name,
+        Row,
+        (_, name) => ({ name }),
+      ),
+    )
+  },
+  Effect.map((rows) => <ul>{rows}</ul>),
+)
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+`Reactive.mapBy` keeps one row for each key. `Reactive.when` shows a component while a boolean is
+true. Plain `.map` and ternaries inside JSX are refused.
+
+### Mount it
+
+```tsx
+export const program = (target: HTMLElement) => mount(Page, { target, layer: Counts.layer })
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+`mount` takes a component with no errors left and a layer for what it needs. What a child written as
+a tag needs is not in its parent's type, because TypeScript gives every JSX expression one type, so
+the build follows children to the layer given here and stops on a service nothing gives.
+
+### What it does not do
+
+Nothing in the core names a change. So on its own there is no log, no replay or rewind, no timeline
+in the devtools, and no state sent from a server or kept on the device. Those need names and schemas
+for changes, which is what the second layer adds.
+
+
+# When you need a store
+
+You need one when state has to outlive the component that made it, or when components that are not
+parent and child both need it. Otherwise a ref inside the component is enough, passed down as an
+ordinary prop.
+
+### Can you do without Spar's stores?
+
+Yes. A `SubscriptionRef` inside an Effect service already is a store: defined once, given with a
+Layer, read by any component, and alive outside rendering.
+
+```tsx
+export class Counts extends Context.Service<
+  Counts,
+  { readonly count: SubscriptionRef.SubscriptionRef<number>; readonly add: Effect.Effect<void> }
+>()("guide/Counts") {
+  static readonly layer = Layer.effect(
+    Counts,
+    Effect.gen(function* () {
+      const count = yield* SubscriptionRef.make(0)
+
+      return Counts.of({ count, add: SubscriptionRef.update(count, (n) => n + 1) })
+    }),
+  )
+}
+```
+
+(`packages/spar/test/renderGuide.tsx`)
+
+That is the [render core](render-core.md) alone.
+
+### What a Spar store adds
+
+Names and schemas for changes. The same counter as a `Store.Tag`:
+
+```ts
+import { Schema } from "effect"
+import { Store } from "spar"
+
+const State = Schema.Struct({ count: Schema.Finite })
+
+type State = typeof State.Type
+
+const initialState: State = { count: 0 }
+
+export class CounterStore extends Store.Tag<CounterStore>()("demo/counter/CounterStore", {
+  state: State,
+  initialState,
+  actions: {
+    incremented: Store.action(Schema.Struct({ by: Schema.Finite }), (state: State, { by }) => ({
+      count: state.count + by,
+    })),
+    reset: Store.action(Schema.Void, (): State => initialState),
+  },
+  selectors: {
+    count: Store.selector(Schema.Finite, (state: State) => state.count),
+    doubled: Store.selector(Schema.Finite, (state: State) => state.count * 2),
+  },
+}) {}
+```
+
+(`apps/demo/src/counter/CounterStore.ts`)
+
+Because each change has a name and a payload that can be written down:
+
+- every change is in one log, in order, and replaying the log gives the same state;
+- the devtools and an agent can read it, step back through it and branch from any moment;
+- a task can say once which commands are refused while it runs, and no reducer has to check;
+- the state can be sent from a server, or kept on the device and come back after a reload.
+
+If you want none of these, you do not need one.
+
+### Which kind of state is it?
+
+| Who would miss it                               | Where it goes         | Layer       |
+| ----------------------------------------------- | --------------------- | ----------- |
+| One component, and nothing needs it in the log  | A ref in its Effect   | Render core |
+| Unrelated components, and nothing needs the log | A service of your own | Render core |
+| One component, and it should rewind and restore | `UiState.make`        | `spar`      |
+| The app                                         | A `Store.Tag`         | `spar`      |
+| The server                                      | A `Query.Tag`         | `spar`      |
+
+In an app on the second layer the build refuses the first two, so that no state is missing from the
+log. An app uses one layer or the other: pick the core when you bring your own data flow.
+[State and server data](state-and-server-data.md) goes further into the last three.
+
+
 # API reference
 
 Everything is imported from `spar` unless a line says otherwise. Each section names a file in this
 repo where the API is used and type-checked.
+
+### Which layer each is in
+
+| Layer                       | Sections                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| Render core (`spar/render`) | Component, View, Markup, Reactive, Events, Handle, Overlay, Renderer, Timeline                      |
+| Spar (`spar`), on the core  | Props, UiState, Store, State, Query, Form, Outbox, Tabs, Backend, Router, App, Server, the devtools |
+
+`spar` also gives everything in the core.
 
 ### Component
 
@@ -965,6 +1401,33 @@ component is an Effect of its view, reactive values come from a `SubscriptionRef
 `Atom` or a service, and `mount(component, { target, layer })` puts it on a page. Everything else in
 Spar is built around it. With it alone nothing names a change, so there is no log, no replay and no
 devtools timeline.
+
+| Entry                 | Who it is for                                                                  |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `spar/render`         | An app: components, lists, events, `mount`.                                    |
+| `spar/render/build/*` | Something built on it, such as a store: cells, places, actions, what happened. |
+| `spar/render/host/*`  | What owns a page: the DOM, hydration, the inspector.                           |
+
+Spar's own stores, UI state, queries, forms and outbox use the first two and nothing else. A store
+of your own can do the same:
+
+```tsx
+class Tallies extends Context.Service<Tallies, Tally>()("test/ownStore/Tallies") {
+  static readonly layer = Layer.sync(Tallies, () => {
+    const count = Cell.make(0)
+
+    return Tallies.of({
+      count: fromCell(count),
+      added: Effect.andThen(
+        Effect.sync(() => count.write(count.read() + 1)),
+        Timeline.note("command", "added", () => count.read()),
+      ),
+    })
+  })
+}
+```
+
+(`packages/spar/test/ownStore.test.tsx`)
 
 ### View
 
@@ -2973,6 +3436,17 @@ answer is in the log.
 Spar apps are Bun and Effect v4 projects. Every example below is copied from code in this repo when
 the docs are built, and that code is type-checked and tested in CI; the file is named under each one.
 
+### Two layers
+
+| Layer       | Import from   | What is in it                                                                                                                                   |
+| ----------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Render core | `spar/render` | Components, views, reactive values, events, lists, handles, overlays, `mount`. No opinion about where data lives.                               |
+| Spar        | `spar`        | All of that, with `Store`, `UiState`, `Query`, `Form`, `Outbox`, `State`, `Tabs`, `Backend`, `Router`, `App`, `Server` and the devtools on top. |
+
+This page uses `spar`. For the core alone, with a ref, a reducer, atoms or a store of your own, read
+[The render core](render-core.md). [When you need a store](when-you-need-a-store.md) says which to
+pick.
+
 ### Set up a project
 
 In `tsconfig.json`, point JSX at Spar: `"jsx": "react-jsx"` and `"jsxImportSource": "spar"` under
@@ -3217,6 +3691,7 @@ export const theCounterCounts = Effect.gen(function* () {
 ### Where to go next
 
 - [Principles](principles.md) for the rules and what each one rules out.
+- [The render core](render-core.md) for the part that draws, on its own.
 - [API](api.md) for lists, conditionals, UI state, forms, routing, overlays and the outbox.
 - `apps/sidebar` for a whole app.
 

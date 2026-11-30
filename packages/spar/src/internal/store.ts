@@ -1,6 +1,6 @@
 import { Context, Effect, Fiber, Layer, Option, Record, Schema, Semaphore, Struct } from "effect"
 import type { Scope } from "effect"
-import * as Cell from "../render/internal/cell.ts"
+import * as Cell from "../render/build/cell.ts"
 import { UnknownAction } from "./journal.ts"
 import type {
   Action,
@@ -13,10 +13,10 @@ import type {
   Task,
   Tasks,
 } from "./journal.ts"
-import { sourced } from "../render/internal/inspect.ts"
-import { noticed } from "../render/internal/notice.ts"
-import { fromCell, map, zip } from "../render/internal/reactive.ts"
-import type { Reactive } from "../render/internal/reactive.ts"
+import { sourced } from "../render/build/inspect.ts"
+import { noticed } from "../render/build/notice.ts"
+import { fromCell, map, zip } from "../render/build/reactive.ts"
+import type { Reactive } from "../render/build/reactive.ts"
 import { Seed } from "./seed.ts"
 import { UiTree } from "./uiTree.ts"
 import * as State from "../State.ts"

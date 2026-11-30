@@ -1,7 +1,7 @@
 import { Context, Option, Schema } from "effect"
-import * as Cell from "../render/internal/cell.ts"
+import * as Cell from "../render/build/cell.ts"
 
-import type { Path } from "../render/internal/viewScope.ts"
+import type { Path } from "../render/build/place.ts"
 
 export type { Path }
 

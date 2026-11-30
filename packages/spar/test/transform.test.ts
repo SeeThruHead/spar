@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { check, format } from "spar/transform/check"
-import { sparJsx as vitePlugin } from "spar/transform/vite"
+import { sparRender as renderPlugin, sparJsx as vitePlugin } from "spar/transform/vite"
 
 const mapped = `export const List = Component.make({}, function List({ items }) { return <ul>{items.map((item) => <li>{item}</li>)}</ul> })`
 
@@ -15,6 +15,16 @@ describe("the JSX build check in a build", () => {
 
   it("the Vite plugin stops the build on a view that breaks a rule", () => {
     expect(() => vitePlugin.transform(mapped, "/app/List.tsx")).toThrow("SPAR_JSX_OUTSIDE_VIEW")
+  })
+
+  it("the render core's Vite plugin checks JSX, and leaves where state lives to the app", () => {
+    const held = `export const held = SubscriptionRef.make(0)`
+
+    expect(() => renderPlugin.transform(mapped, "/app/src/List.tsx")).toThrow(
+      "SPAR_JSX_OUTSIDE_VIEW",
+    )
+    expect(renderPlugin.transform(held, "/app/src/held.ts")).toBeNull()
+    expect(() => vitePlugin.transform(held, "/app/src/held.ts")).toThrow("SPAR_STATE_OUTSIDE_STORE")
   })
 
   it("the Vite plugin names the components of a clean view file, and leaves the rest untouched", () => {

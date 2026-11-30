@@ -11,6 +11,10 @@ export default defineConfig({
       { find: /^spar$/, replacement: `${here}src/index.ts` },
       { find: /^spar\/named$/, replacement: `${here}src/render/named.ts` },
       { find: /^spar\/render$/, replacement: `${here}src/render/index.ts` },
+      {
+        find: /^spar\/render\/(build|host)\/(\w+)$/,
+        replacement: `${here}src/render/$1/$2.ts`,
+      },
       { find: /^spar\/testing$/, replacement: `${here}src/testing.ts` },
       { find: /^spar\/jsx-(dev-)?runtime$/, replacement: `${here}src/render/jsx-runtime.ts` },
     ],

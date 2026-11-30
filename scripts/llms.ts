@@ -96,6 +96,8 @@ const body = [
   await read("docs/llms-guide.md"),
   await part("Routes, data and no waterfalls", "docs/routing-and-data.md"),
   await part("Principles", "docs/principles.md"),
+  await part("The render core", "docs/render-core.md"),
+  await part("When you need a store", "docs/when-you-need-a-store.md"),
   await part("API reference", "docs/api.md"),
   await part("State, events that interleave, and server data", "docs/state-and-server-data.md"),
   await part("Getting started", "docs/getting-started.md"),

@@ -225,16 +225,18 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
         "Server.renderToString",
         "Server.renderToStream",
         "Server.renderInPieces",
+        "mount",
       ].map((how) => mounted(`${how}(Page, { layer: Layer.empty })`)),
-    ).toEqual([1, 1, 1, 1, 1, 1])
+    ).toEqual([1, 1, 1, 1, 1, 1, 1])
     expect(
       [
         "Other.mount(Page, { layer: Layer.empty })",
         "App.start(Page, { layer: Layer.empty })",
+        "start(Page, { layer: Layer.empty })",
         "App.mount(Page, options)",
         "App.mount(pages.Page, { layer: Layer.empty })",
       ].map(mounted),
-    ).toEqual([0, 0, 0, 0])
+    ).toEqual([0, 0, 0, 0, 0])
   })
 
   it("walks into a component a store is shipped beside, with .with or .beside", () => {
@@ -344,6 +346,18 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
 
     expect(named("const Elsewhere = () => Effect.map(NotesStore, NotesView)")).toEqual(needs)
     expect(named("const Elsewhere = () => Effect.flatMap(NotesStore, drawnNotes)")).toEqual(needs)
+    expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => NotesStore, Effect.map(NotesView))`),
+    ).toEqual(needs)
+    expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => building, Effect.map(NotesView))`),
+    ).toEqual([])
+    expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => Yielding, Effect.map(NotesView))`),
+    ).toEqual(["Yielding, drawn in Elsewhere, needs NotesStore"])
+    expect(
+      named(`const Elsewhere = Effect.gen("Elsewhere")(() => NotesStore, Effect.map(NotesView))`),
+    ).toEqual([])
     expect(
       named(
         `const Elsewhere = Effect.fn("Elsewhere")(function* () { return yield* NotesStore }, Effect.map(NotesView))`,
