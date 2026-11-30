@@ -23,9 +23,14 @@ export type PartOn<Tag extends string> = {
 
 export type InputPart = PartOn<"input">
 
+export type SelectPart = PartOn<"select">
+
 type AnyPart = Part | PartOn<string>
 
 const isAnyPart = (value: unknown): value is AnyPart => Predicate.hasProperty(value, PartTypeId)
+
+export const isSelectPart = (value: unknown): value is SelectPart =>
+  isAnyPart(value) && value[PartOnTypeId] === "select"
 
 export const isInputPart = (value: unknown): value is InputPart =>
   isAnyPart(value) && value[PartOnTypeId] === "input"

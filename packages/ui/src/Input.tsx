@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import { Props, UiState } from "spar"
-import { describedBy } from "./Field.tsx"
+import { Props } from "spar"
+import * as Headless from "./headless/Input.ts"
 
 export const Input = Props.view({
   id: Schema.String,
@@ -12,15 +12,7 @@ export const Input = Props.view({
   invalid: Schema.Boolean,
 })(({ id, name, type, value, placeholder, disabled, invalid }) => (
   <input
-    id={id}
-    name={name}
+    use={Headless.input({ id, name, type, value, placeholder, disabled, invalid })}
     class="spar-input"
-    type={type}
-    placeholder={placeholder}
-    disabled={disabled}
-    aria-invalid={invalid}
-    aria-describedby={describedBy(id)}
-    value={value}
-    onInput={(event) => UiState.set(value, event.currentTarget.value)}
   />
 ))

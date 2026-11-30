@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
 import * as Testing from "spar/testing"
-import { numberOf, steppedBy } from "../src/NumberField.tsx"
+import { numberOf, steppedBy } from "../src/headless/NumberField.ts"
 import { Editor, Files, Notes, Seats, SiteNav } from "./MenusKit.tsx"
 
 const key = (name: string) =>

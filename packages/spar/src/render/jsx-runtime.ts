@@ -67,6 +67,7 @@ export type Classes = Readonly<Record<string, Attribute<boolean>>>
 type Used<Taken = Part> = Taken | Nothing | ReadonlyArray<Taken | Nothing>
 
 type PartNames =
+  | "accept"
   | "autocomplete"
   | "checked"
   | "dir"
@@ -113,6 +114,10 @@ type InputValue =
   | { readonly type?: Attribute<string>; readonly value?: TypedValue }
 
 export type InputPartAttributes = PartOf<HTMLInputElement> & InputValue
+
+export type SelectPartAttributes = PartOf<HTMLSelectElement> & {
+  readonly value?: Attribute<string>
+}
 
 type Common = {
   readonly children?: Children

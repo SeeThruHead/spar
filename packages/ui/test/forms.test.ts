@@ -4,7 +4,7 @@ import { Effect, Option, Schema } from "effect"
 import * as Testing from "spar/testing"
 import { allAfter } from "../src/headless/CheckboxGroup.ts"
 import { parsed, patternOf, textOf } from "../src/headless/DateField.ts"
-import { codeIn } from "../src/OTPField.tsx"
+import { codeIn } from "../src/headless/OTPField.ts"
 import { Born, City, Code, Measures, Named, Signup, Toppings } from "./FormsKit.tsx"
 
 const says = (label: string, text: string) =>
