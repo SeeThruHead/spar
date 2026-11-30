@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, pipe, Schema } from "effect"
 import { App, Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
-import { ConfirmView, DialogView, EnteredView, MenuView, PageView } from "./overlays.tsx"
+import { ConfirmView, DialogView, MenuView, PageView } from "./overlays.tsx"
 
 const Confirm = pipe(
   Component.make(
@@ -68,23 +68,6 @@ const LooseMenu = pipe(
       return { place: yield* Overlay.position(nowhere), onPick: [] }
     },
     MenuView,
-  ),
-  View.portal,
-)
-
-const Entered = pipe(
-  Component.make(
-    {},
-    function* Entered() {
-      const field = yield* Handle.make
-      const close = yield* Handle.make
-
-      yield* Effect.forkScoped(Handle.focus(field), { startImmediately: true })
-      yield* Overlay.modal({ onDismiss: [], initialFocus: close })
-
-      return { field, close }
-    },
-    EnteredView,
   ),
   View.portal,
 )
@@ -166,15 +149,34 @@ describe("overlays", () => {
     }),
   )
 
-  it.live("the first focus leaves a control inside alone, if someone is already in it", () =>
+  it.live("what has the first focus is brought into view once the layer is placed", () =>
     Effect.gen(function* () {
-      yield* Testing.mount(Entered)
+      const brought = vi.spyOn(HTMLElement.prototype, "scrollIntoView")
 
-      const field = yield* Testing.find("textbox", "Field")
+      yield* Effect.addFinalizer(() => Effect.sync(() => brought.mockRestore()))
+      yield* Testing.mount(Page)
+      yield* openSettings
 
-      yield* Effect.sleep("50 millis")
-      expect(document.activeElement).toBe(field)
-    }),
+      const close = yield* Testing.find("button", "Close Settings")
+
+      yield* Testing.eventually(() => expect(brought.mock.contexts).toEqual([close]))
+    }).pipe(Effect.scoped),
+  )
+
+  it.live("what someone has since left is not brought into view", () =>
+    Effect.gen(function* () {
+      const brought = vi.spyOn(HTMLElement.prototype, "scrollIntoView")
+
+      yield* Effect.addFinalizer(() => Effect.sync(() => brought.mockRestore()))
+      yield* Testing.mount(Page)
+      yield* openSettings
+
+      const other = yield* Testing.find("button", "Ask to confirm")
+
+      yield* Effect.sync(() => other.focus())
+      yield* Effect.sleep("60 millis")
+      expect(brought).not.toHaveBeenCalled()
+    }).pipe(Effect.scoped),
   )
 
   it.live("with two dialogs open, Escape closes the top one and the lower one wakes up", () =>

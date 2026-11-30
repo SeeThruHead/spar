@@ -27,7 +27,35 @@ const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Action) 
 const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
   if (Dom.holds(layer, document.activeElement)) return
 
-  Dom.focus(node)
+  Dom.focusInPlace(node)
+}
+
+const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<void> =>
+  Effect.callback((resume) => {
+    const watching = new MutationObserver(() =>
+      Option.toArray(SubscriptionRef.getUnsafe(handle[HandleTypeId]))
+        .filter((node) => Dom.holds(layer, node))
+        .forEach((node) => {
+          takeFocus(layer, node)
+          resume(Effect.void)
+        }),
+    )
+
+    watching.observe(layer, { childList: true, subtree: true })
+
+    return Effect.sync(() => watching.disconnect())
+  })
+
+const nextFrame: Effect.Effect<void> = Effect.callback((resume) => {
+  const frame = requestAnimationFrame(() => resume(Effect.void))
+
+  return Effect.sync(() => cancelAnimationFrame(frame))
+})
+
+const intoView = (node: Dom.Host): void => {
+  if (document.activeElement !== node) return
+
+  Dom.scrollIntoView(node)
 }
 
 export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) {
@@ -35,7 +63,13 @@ export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) 
 
   const layer = yield* OverlayLayer
 
-  yield* Effect.forkScoped(withNode(handle, (node) => takeFocus(layer.element, node)))
+  yield* Effect.forkScoped(
+    Effect.raceFirst(
+      insideAtOnce(layer.element, handle),
+      withNode(handle, (node) => takeFocus(layer.element, node)),
+    ).pipe(Effect.andThen(nextFrame), Effect.andThen(withNode(handle, intoView))),
+    { startImmediately: true },
+  )
 })
 
 export const modal = Effect.fnUntraced(function* (options: {

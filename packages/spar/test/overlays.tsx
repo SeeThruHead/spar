@@ -45,6 +45,18 @@ export const EnteredView = Component.make(
   },
 )
 
+export const OpeningView = Component.make(
+  { onOpen: Props.Action, panel: Props.Element },
+  function OpeningView({ onOpen, panel }) {
+    return (
+      <div>
+        <button onClick={onOpen}>Open</button>
+        {panel}
+      </div>
+    )
+  },
+)
+
 export const MenuView = Component.make(
   { place: Overlay.Placement, onPick: Props.Action },
   function MenuView({ place, onPick }) {
