@@ -152,6 +152,42 @@ export const ToastStoryView = Component.make(
   },
 )
 
+export const AccordionStoryView = Component.make(
+  { accordion: Props.Element },
+  function AccordionStoryView({ accordion }) {
+    return (
+      <section>
+        <h1>Accordion</h1>
+        <h2>Questions</h2>
+        {accordion}
+      </section>
+    )
+  },
+)
+
+export const RadioGroupStoryView = Component.make(
+  {
+    speed: Props.Element,
+    busy: Props.Reactive(Schema.Boolean),
+    ordered: Props.Reactive(Schema.String),
+    onSubmit: Props.Action,
+  },
+  function RadioGroupStoryView({ speed, busy, ordered, onSubmit }) {
+    return (
+      <section>
+        <h1>Radio group</h1>
+        <form aria-label="Order" onSubmit={Events.prevent(onSubmit)}>
+          {speed}
+          <SubmitButton label="Order" busy={busy} />
+        </form>
+        <p>
+          Last order: <output aria-label="Last order">{ordered}</output>
+        </p>
+      </section>
+    )
+  },
+)
+
 export const TooltipStoryView = Component.make(
   { tip: Tooltip.Tooltip },
   function TooltipStoryView({ tip }) {

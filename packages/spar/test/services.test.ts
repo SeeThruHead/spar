@@ -46,6 +46,16 @@ describe("naming the services a component uses, for the inspector", () => {
     expect(describeServices("plain.ts", "export const a = 1")).toBe("export const a = 1")
   })
 
+  it("keeps apart what two components of one file call by the same name", () => {
+    const two = `const { size } = settings
+const A = Component.make({}, function* A() { const store = yield* OneStore; return { store } }, V)
+export const B = Component.make({}, function* B() { const store = yield* TwoStore; return { store } }, V)`
+    const described = describeServices("two.ts", two)
+
+    expect(described).toContain(`uses(["OneStore"], Component.make({}, function* A`)
+    expect(described).toContain(`uses(["TwoStore"], Component.make({}, function* B`)
+  })
+
   it("the dev plugin only rewrites the app's own files that make components", () => {
     expect(sparDevtools().enforce).toBe("pre")
     expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.code).toContain(

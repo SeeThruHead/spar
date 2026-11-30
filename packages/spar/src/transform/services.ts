@@ -92,12 +92,34 @@ export { everyNode, isDeclared, isNamed, isMember, isCapital }
 const listed = (services: ReadonlyArray<string>): string =>
   services.map((name) => `"${name}"`).join(",")
 
-export const describeServices = (file: string, source: string): string => {
-  const program: unknown = parseSync(file, source).program
-  const nodes = everyNode(program)
-  const declared = new Map(
-    nodes.flatMap((node) => (isDeclared(node) ? [[node.id.name, node.init] as const] : [])),
+const isExported = Schema.is(
+  Schema.Struct({ type: Schema.Literal("ExportNamedDeclaration"), declaration: Schema.Unknown }),
+)
+
+const isDeclaration = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("VariableDeclaration"),
+    declarations: Schema.Array(Schema.Unknown),
+  }),
+)
+
+const declarationsIn = (statement: unknown): ReadonlyArray<unknown> => {
+  if (isExported(statement)) return declarationsIn(statement.declaration)
+
+  return isDeclaration(statement) ? statement.declarations : []
+}
+
+export const atTopLevel = (statements: ReadonlyArray<unknown>): ReadonlyMap<string, unknown> =>
+  new Map(
+    statements
+      .flatMap(declarationsIn)
+      .flatMap((node) => (isDeclared(node) ? [[node.id.name, node.init] as const] : [])),
   )
+
+export const describeServices = (file: string, source: string): string => {
+  const { program } = parseSync(file, source)
+  const nodes = everyNode(program)
+  const declared = atTopLevel(program.body)
   const edits = nodes.flatMap((node) => {
     if (!isMade(node)) return []
 

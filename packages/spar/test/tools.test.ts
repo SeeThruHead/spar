@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { App, Component, Router, State as OneState, Store, UiState } from "spar"
+import { App, Component, Router, State as OneState, Store, UiState, View } from "spar"
 import { install, reported, uninstall } from "spar/devtools/client"
 import { FetchHttpClient } from "effect/http"
 import * as Cell from "../src/render/internal/cell.ts"
@@ -57,7 +57,10 @@ const mounted = Effect.gen(function* () {
     (node) => Effect.sync(() => node.remove()),
   )
 
-  yield* Effect.forkScoped(App.mount(Desk, { target, layer }), { startImmediately: true })
+  yield* App.mount(Desk, { target, layer }).pipe(
+    Effect.provideService(View.SlowAfter, Number.POSITIVE_INFINITY),
+    Effect.forkScoped({ startImmediately: true }),
+  )
 })
 
 const withTools = <A, E, R>(effect: Effect.Effect<A, E, R>) =>

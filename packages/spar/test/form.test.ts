@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Deferred, Effect, Layer, Option, Ref, Schema, SubscriptionRef } from "effect"
-import { Component, Form, Reactive, Timeline } from "spar"
+import { Component, Form, Reactive, Timeline, View } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { SignupView } from "./signup.tsx"
@@ -112,6 +112,7 @@ describe("a form's state is the component's UI state", () => {
           Timeline.Recorder,
           Option.some((seen: Timeline.Noted) => Ref.update(noted, (all) => [...all, seen])),
         ),
+        Effect.provideService(View.SlowAfter, Number.POSITIVE_INFINITY),
       )
       yield* Testing.fill("textbox", "Email", "ada")
       yield* leave("Email")

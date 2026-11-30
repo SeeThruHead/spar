@@ -1,6 +1,7 @@
 import { Effect, Schema, pipe } from "effect"
 import { Component, Form, Reactive, Store, UiState } from "spar"
 import {
+  Accordion,
   Calendar,
   Combobox,
   DatePicker,
@@ -8,12 +9,14 @@ import {
   Listbox,
   Menu,
   Popover,
+  RadioGroup,
   Select,
   Tabs,
   Toast,
   Tooltip,
 } from "@spar/ui"
 import {
+  AccordionStoryView,
   CalendarStoryView,
   ComboboxStoryView,
   DatePickerStoryView,
@@ -22,6 +25,7 @@ import {
   ListboxStoryView,
   MenuStoryView,
   PopoverStoryView,
+  RadioGroupStoryView,
   TooltipStoryView,
   TabsStoryView,
   TextView,
@@ -102,6 +106,69 @@ export const TabsStory = Component.make(
   },
   TabsStoryView,
 )
+
+export const AccordionStory = Component.make(
+  {},
+  function* AccordionStory() {
+    return {
+      accordion: yield* Accordion.mount({
+        several: false,
+        sections: [
+          {
+            id: "billing",
+            title: "Billing",
+            content: TextView({ text: "Invoices go out monthly." }),
+          },
+          { id: "access", title: "Access", content: TextView({ text: "Owners invite members." }) },
+          { id: "data", title: "Your data", content: TextView({ text: "Export it at any time." }) },
+        ],
+      }),
+    }
+  },
+  AccordionStoryView,
+)
+
+const Delivery = Schema.Struct({
+  speed: Schema.String.check(Schema.makeFilter((speed) => speed !== "" || "Pick a speed")),
+})
+
+class Ordered extends Store.Tag<Ordered>()("stories/Ordered", {
+  state: Schema.String,
+  initialState: "nothing yet",
+  actions: {
+    ordered: Store.action(Schema.String, (_before: string, speed) => speed),
+  },
+  selectors: {
+    speed: Store.selector(Schema.String, (speed: string) => speed),
+  },
+}) {}
+
+const DeliveryForm = Component.make(
+  {},
+  function* DeliveryForm() {
+    const store = yield* Ordered
+    const form = yield* Form.make(Delivery, { speed: "" })
+
+    return {
+      speed: RadioGroup({
+        id: "speed",
+        label: "Delivery",
+        field: form.field("speed"),
+        choices: [
+          { value: "standard", label: "Standard" },
+          { value: "express", label: "Express" },
+          { value: "pickup", label: "Pick up" },
+        ],
+      }),
+      busy: form.submitting,
+      ordered: store.select.speed,
+      onSubmit: form.submit(({ speed }) => store.commands.ordered(speed)),
+    }
+  },
+  RadioGroupStoryView,
+)
+
+export const RadioGroupStory = Ordered.with(DeliveryForm)
 
 export const MenuStory = Component.make(
   {},

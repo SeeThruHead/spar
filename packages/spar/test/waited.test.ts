@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Ref, Schema } from "effect"
-import { Component, Reactive, Timeline } from "spar"
+import { Component, Reactive, Timeline, View } from "spar"
 import * as Testing from "spar/testing"
 import { check } from "spar/transform/app"
 import { OrdersView } from "./units.tsx"
@@ -53,6 +53,7 @@ describe("a component that makes everything below it wait", () => {
 
       yield* Testing.mount(page(Effect.void)).pipe(
         Effect.provideService(Timeline.Recorder, recording(noted)),
+        Effect.provideService(View.SlowAfter, 2000),
       )
       yield* Testing.findText("shown")
       expect(yield* Ref.get(noted)).toEqual([])
