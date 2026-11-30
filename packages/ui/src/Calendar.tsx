@@ -1,23 +1,22 @@
-import { Props, Reactive, View } from "spar"
-import type { Action } from "spar"
 import { Effect, Schema } from "effect"
-import { MonthView, month } from "./Month.tsx"
+import { Props, View } from "spar"
+import type { Action, Reactive } from "spar"
+import * as Headless from "./headless/Calendar.ts"
+import { MonthView } from "./Month.tsx"
 
 export const Calendar = Effect.fn("Calendar")(
-  (props: {
+  function* (props: {
     readonly label: string
     readonly value: Reactive.Reactive<string>
     readonly autoFocus: boolean
     readonly onChange: (given: string) => Action
-  }) =>
-    month({
+  }) {
+    return yield* Headless.make({
       label: props.label,
-      several: false,
-      range: Reactive.map(props.value, (day) => ({ from: day, to: day })),
       autoFocus: props.autoFocus,
-      onPick: props.onChange,
-      onSeen: () => [],
-    }),
+      value: { value: props.value, onAsk: props.onChange },
+    })
+  },
   Effect.map(View.of(MonthView)),
   Props.of({
     label: Schema.String,

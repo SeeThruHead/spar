@@ -1,37 +1,25 @@
-import { Handle, Overlay, Props, UiState, View } from "spar"
 import { Effect, pipe, Schema } from "effect"
+import { Held, Props, View } from "spar"
 import type { Action, Reactive } from "spar"
 import { Calendar } from "./Calendar.tsx"
-import { dayTitle } from "./days.ts"
+import * as Headless from "./headless/DatePicker.ts"
 
 const Panel = pipe(
   Effect.fn("DatePickerPanel")(
-    function* (props: {
-      readonly label: string
-      readonly value: Reactive.Reactive<string>
-      readonly anchor: Handle.Handle
-      readonly onChange: (given: string) => Action
-      readonly onClose: Action
-    }) {
-      const place = yield* Overlay.position(props.anchor)
-
-      yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
+    function* ({ picker }: { readonly picker: Headless.DatePicker }) {
+      const popup = yield* Headless.popup(picker)
+      const { value, onAsk } = picker.day
 
       return {
-        label: props.label,
-        value: props.value,
-        place,
-        onPick: (day: string) => [props.onChange(day), props.onClose],
+        popup,
+        label: picker.label,
+        value,
+        onPick: (next: string) => onAsk(next, "choose"),
       }
     },
     Effect.map(
       View.of((props) => (
-        <div
-          role="dialog"
-          aria-label={props.label}
-          class="spar-popover spar-date-panel"
-          style={props.place}
-        >
+        <div use={props.popup} class="spar-popover spar-date-panel">
           <Calendar
             label={props.label}
             value={View.live(props.value)}
@@ -41,18 +29,10 @@ const Panel = pipe(
         </div>
       )),
     ),
-    Props.of({
-      label: Schema.String,
-      value: Props.Reactive(Schema.String),
-      anchor: Props.Handle,
-      onChange: Props.Callback(Schema.String),
-      onClose: Props.Action,
-    }),
+    Props.of({ picker: Headless.DatePicker }),
   ),
   View.portal,
 )
-
-export const shownDay = (value: string): string => (value === "" ? "Pick a date" : dayTitle(value))
 
 export const DatePicker = Effect.fn("DatePicker")(
   function* (props: {
@@ -60,18 +40,16 @@ export const DatePicker = Effect.fn("DatePicker")(
     readonly name: string
     readonly value: Reactive.Reactive<string>
     readonly onChange: (given: string) => Action
+    readonly open?: Held.Given<boolean>
   }) {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const trigger = yield* Handle.make
+    const picker = yield* Headless.make({
+      label: props.label,
+      name: props.name,
+      value: { value: props.value, onAsk: props.onChange },
+      open: props.open ?? null,
+    })
 
-    return {
-      ...props,
-      value: UiState.value(props.value),
-      trigger,
-      open: UiState.value(open),
-      onToggle: UiState.update(open, (shown) => !shown),
-      onClose: [UiState.set(open, false), Handle.focus(trigger)],
-    }
+    return { label: props.label, picker, open: picker.open }
   },
   Effect.map(
     View.of((props) => (
@@ -79,27 +57,11 @@ export const DatePicker = Effect.fn("DatePicker")(
         <span class="spar-date-label" aria-hidden="true">
           {props.label}
         </span>{" "}
-        <button
-          ref={props.trigger}
-          type="button"
-          class="spar-button spar-quiet"
-          aria-label={`${props.label}: ${shownDay(props.value)}`}
-          aria-haspopup="dialog"
-          aria-expanded={props.open}
-          onClick={props.onToggle}
-        >
-          {shownDay(props.value)}
+        <button use={props.picker.trigger} class="spar-button spar-quiet">
+          {props.picker.text}
         </button>
-        <input type="hidden" name={props.name} value={props.value} />
-        {props.open ? (
-          <Panel
-            label={props.label}
-            value={View.live(props.value)}
-            anchor={props.trigger}
-            onChange={props.onChange}
-            onClose={props.onClose}
-          />
-        ) : null}
+        <input use={props.picker.field} />
+        {props.open ? <Panel picker={props.picker} /> : null}
       </span>
     )),
   ),
@@ -108,5 +70,6 @@ export const DatePicker = Effect.fn("DatePicker")(
     name: Schema.String,
     value: Props.Reactive(Schema.String),
     onChange: Props.Callback(Schema.String),
+    open: Schema.optionalKey(Held.Given(Schema.Boolean)),
   }),
 )
