@@ -243,17 +243,37 @@ const within = (place: Place, namespace: Dom.Namespace): Place => {
   return { ...place, namespace }
 }
 
-const applyOwnProps = (node: Dom.Host, props: Intrinsic["props"], place: Place): void =>
-  Object.keys(props)
-    .filter((name) => name !== "children" && name !== "markup")
-    .forEach((name) => applyProp(node, name, props[name], place))
+const isOwn = (name: string): boolean => name !== "children" && name !== "markup"
+
+const needsChildren = new Set(["scrollLeft", "scrollTop", "selectedIndex"])
+
+const waitsForChildren = (node: Dom.Host, name: string): boolean =>
+  needsChildren.has(name) || (name === "value" && node.localName === "select")
+
+const applyProps = (
+  node: Dom.Host,
+  props: Intrinsic["props"],
+  names: ReadonlyArray<string>,
+  place: Place,
+): void => names.forEach((name) => applyProp(node, name, props[name], place))
 
 const applyOwnPropsInTurn = (node: Dom.Host, props: Intrinsic["props"], place: Place): void => {
-  if (Cell.isEmpty(place.later)) return applyOwnProps(node, props, place)
+  const names = Object.keys(props).filter(isOwn)
+  if (Cell.isEmpty(place.later)) return applyProps(node, props, names, place)
+
+  const [now, late] = Arr.span(
+    names.toSorted(
+      (one, other) => Number(waitsForChildren(node, one)) - Number(waitsForChildren(node, other)),
+    ),
+    (name) => !waitsForChildren(node, name),
+  )
+
+  applyProps(node, props, now, place)
+  if (late.length === 0) return
 
   Cell.defer(
     place.later,
-    Effect.sync(() => applyOwnProps(node, props, place)),
+    Effect.sync(() => applyProps(node, props, late, place)),
   )
 }
 
