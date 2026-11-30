@@ -1,13 +1,12 @@
-import { Option } from "effect"
-import { Component, Events, Reactive } from "spar"
+import { Effect, Option } from "effect"
+import { Events, Reactive } from "spar"
 import { CounterAggregate } from "../adapter/counter.ts"
 import { Increment, Reset } from "../domain/counter.ts"
 
 const counterId = "main"
 
-export const ResetCounter = Component.make(
-  {},
-  function* ResetCounter() {
+export const ResetCounter = Effect.fn("ResetCounter")(
+  function* () {
     const counter = yield* CounterAggregate
     const onIncrement = counter.send(new Increment({ counterId }))
 
@@ -24,12 +23,12 @@ export const ResetCounter = Component.make(
       onReset: counter.send(new Reset({ counterId })),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onIncrement}>Add 1</button>
       <button onClick={props.onReset}>Reset after a delay</button>
       <p role="alert">{props.refused}</p>
     </section>
-  ),
+  )),
 )

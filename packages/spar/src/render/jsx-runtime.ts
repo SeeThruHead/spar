@@ -171,11 +171,8 @@ export declare namespace JSX {
   type IntrinsicElements = HtmlElements & SvgElements
 }
 
-const isBare = (tag: View<never> | Built<never>): boolean => {
-  if (tag === Fragment || Predicate.hasProperty(tag, TypeId)) return false
-
-  return !Predicate.hasProperty(tag, "displayName")
-}
+const isBare = (tag: View<never> | Built<never>): boolean =>
+  tag !== Fragment && !Predicate.hasProperty(tag, TypeId)
 
 export const jsx = <Props extends Readonly<Record<string, unknown>>>(
   tag: string | View<Props> | Built<Props>,

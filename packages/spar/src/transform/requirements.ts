@@ -47,18 +47,6 @@ type Facts = {
 
 const Named = Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String })
 
-const isMade = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      type: Schema.Literal("MemberExpression"),
-      object: Schema.Struct({ name: Schema.Literal("Component") }),
-      property: Schema.Struct({ name: Schema.Literal("make") }),
-    }),
-    arguments: Schema.Array(Schema.Unknown),
-  }),
-)
-
 const isJsx = Schema.is(Schema.Struct({ type: Schema.Literals(["JSXElement", "JSXFragment"]) }))
 
 const isArrow = Schema.is(
@@ -273,9 +261,8 @@ const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part>
 
 const madeOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
   const inside = everyNode(init)
-  const made = inside.flatMap((node) => (isMade(node) ? [node] : []))
   const beside = inside.flatMap((node) => (isBeside(node) ? [node.callee.object.name] : []))
-  if (made.length === 0 && beside.length === 0) return Option.none()
+  if (beside.length === 0) return Option.none()
 
   const built = Option.toArray(builtOf(where, name, init))
 
@@ -283,10 +270,7 @@ const madeOf = (where: Where, name: string, init: unknown): Option.Option<Part> 
     name,
     file: where.file,
     source: where.source,
-    needs: Array.dedupe([
-      ...made.flatMap((node) => componentNeeds(node.arguments, where.topLevel)),
-      ...built.flatMap(({ needs }) => needs.filter((need) => !beside.includes(need))),
-    ]),
+    needs: built.flatMap(({ needs }) => needs.filter((need) => !beside.includes(need))),
     gives: beside,
     layers: built.flatMap(({ layers }) => layers),
     uses: usesIn(init, name),

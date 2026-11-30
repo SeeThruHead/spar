@@ -23,16 +23,6 @@ const codes = {
   "backend-only-through-spar": "SPAR_BACKEND_AROUND_SPAR",
 } as const satisfies Record<Rule, Diagnostics.Code>
 
-const isComponent = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      object: Schema.Struct({ name: Schema.Literal("Component") }),
-      property: Schema.Struct({ name: Schema.Literal("make") }),
-    }),
-  }),
-)
-
 const isWait = Schema.is(
   Schema.Struct({
     type: Schema.Literal("YieldExpression"),
@@ -53,7 +43,7 @@ const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "Func
 type Where = "outside" | "entering" | "body" | "nested"
 
 const inside = (node: unknown, type: string, where: Where): Where => {
-  if (isComponent(node) || isEffectComponent(node)) return "entering"
+  if (isEffectComponent(node)) return "entering"
   if (!functions.has(type)) return where
   if (where === "entering") return "body"
 

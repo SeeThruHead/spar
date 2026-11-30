@@ -7,9 +7,9 @@ import {
   sparRenderWith,
 } from "spar/transform/vite"
 
-const mapped = `export const List = Component.make({}, function List({ items }) { return <ul>{items.map((item) => <li>{item}</li>)}</ul> })`
+const mapped = `export const List = ({ items }) => <ul>{items.map((item) => <li>{item}</li>)}</ul>`
 
-const clean = `export const Title = Component.make({}, function Title({ title }) { return <h1>{title}</h1> })`
+const clean = `export const Title = ({ title }) => <h1>{title}</h1>`
 
 const written = (options: { readonly locations?: boolean }) => [
   sparJsxWith(options).transform(clean, "/app/Title.tsx")?.code,
@@ -48,7 +48,7 @@ describe("the JSX build check in a build", () => {
 
   it("the Vite plugin names the components of a clean view file, and leaves the rest untouched", () => {
     expect(vitePlugin.transform(clean, "/app/Title.tsx?v=1")).toEqual({
-      code: expect.stringContaining(`__sparNamed("Title", function Title(`),
+      code: expect.stringContaining(`__sparNamed("Title", ({ title }) =>`),
       map: null,
     })
     expect(vitePlugin.transform("export const size = 1", "/app/size.tsx")).toBeNull()
@@ -57,9 +57,9 @@ describe("the JSX build check in a build", () => {
   })
 })
 
-const built = `export const Title = Component.make({}, function* Title() {\n  const store = yield* TitleStore\n  return { title: store.select.title }\n}, (props) => <h1>{props.title}</h1>)`
+const built = `export const Title = Effect.fn("Title")(function* () {\n  const store = yield* TitleStore\n  return { title: store.select.title }\n}, Effect.map((props) => <h1>{props.title}</h1>))`
 
-const elsewhere = `export const List = Component.make({}, function* List() {\n  return { items: [] }\n}, (props) => <ul>{props.items.map((item) => <li>{item}</li>)}</ul>)`
+const elsewhere = `export const List = Effect.fn("List")(function* () {\n  return { items: [] }\n}, Effect.map((props) => <ul>{props.items.map((item) => <li>{item}</li>)}</ul>))`
 
 describe("the build check on a component with an Effect and a view", () => {
   it("accepts JSX as the view after the Effect", () => {

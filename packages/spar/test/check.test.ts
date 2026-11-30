@@ -5,7 +5,7 @@ const rules = (source: string): ReadonlyArray<string> =>
   check("View.tsx", source).map((violation) => violation.rule)
 
 const made = (name: string, params: string, body: string): string =>
-  `export const ${name} = Component.make({}, function ${name}(${params}) { return ${body} })`
+  `export const ${name} = function ${name}(${params}) { return ${body} }`
 
 describe("the JSX build check", () => {
   it("says where each problem is, one to a line", () => {
@@ -20,8 +20,8 @@ describe("the JSX build check", () => {
     expect(reports[1]).toMatch(/^\[SPAR_JSX_OUTSIDE_VIEW\] \S.*\n {2}at src\/Views\.tsx:2:\d+\n/)
   })
 
-  it("takes the body of Component.make as a view", () => {
-    const source = `export const Count = Component.make({}, function* Count() {\n  const store = yield* CounterStore\n  return <output>{store.select.count}</output>\n})`
+  it("takes what a component's generator returns as a view", () => {
+    const source = `export const Count = Effect.fn("Count")(function* () {\n  const store = yield* CounterStore\n  return <output>{store.select.count}</output>\n})`
 
     expect(rules(source)).toEqual([])
   })
@@ -40,11 +40,7 @@ describe("the JSX build check", () => {
       )`
 
     expect(rules(made("Row", "{ title, onRemove }", body))).toEqual([])
-    expect(
-      rules(
-        `const Rows = pipe(Component.make({}, function Row() { return <><li>One</li></> }), wrap)`,
-      ),
-    ).toEqual([])
+    expect(rules(`const Rows = pipe(() => <><li>One</li></>, wrap)`)).toEqual([])
   })
 
   it("accepts a view written as a plain function, and as the last step of an Effect", () => {
@@ -100,7 +96,7 @@ describe("the JSX build check", () => {
 
   it("says what is wrong and how to fix it, and checks the needs of the file's own children", () => {
     const list = "const rows = items.map((item) => <li />)"
-    const page = `const Label = Component.make({}, function* Label() {\n  return { notes: yield* NotesStore }\n}, (props) => <p />)\nconst Page = Component.make({}, (props) => <main><Label /></main>)\nApp.mount(Page, { layer: Layer.empty })`
+    const page = `const Label = Effect.fn("Label")(function* () {\n  return { notes: yield* NotesStore }\n}, Effect.map((props) => <p />))\nconst Page = (props) => <main><Label /></main>\nApp.mount(Page, { layer: Layer.empty })`
 
     expect(check("List.tsx", list)[0]?.message).toContain("JSX can only be the body of a view.")
     expect(check("List.tsx", list)[0]?.message).toContain("use Reactive.when or Reactive.mapBy")
@@ -138,7 +134,7 @@ describe("the JSX build check", () => {
   })
 
   it("rejects running an Effect from a view and reports where", () => {
-    const source = `export const Count = Component.make({}, function Count({ count }) {\n  const now = Effect.runSync(count.get)\n  return <output>{now}</output>\n})`
+    const source = `export const Count = function Count({ count }) {\n  const now = Effect.runSync(count.get)\n  return <output>{now}</output>\n}`
 
     expect(check("Count.tsx", source)).toMatchObject([
       { rule: "no-effect-run-in-views", file: "Count.tsx", line: 2, column: 15 },

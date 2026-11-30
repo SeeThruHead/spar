@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { isComponent, isPlainView, nameOf } from "./internal/component.ts"
+import { isComponent, nameOf } from "./internal/component.ts"
 import { inContext } from "./internal/context.ts"
 import { drawingNow } from "./internal/drawing.ts"
 import { keyed } from "./internal/element.ts"
@@ -31,14 +31,6 @@ export const mapBy = <A, Props, R = never>(
         inContext(Effect.provideService(child(component, toProps(item, id)), RowKey, id), context),
     }
     if (isComponent(component)) return keyed(mounted)
-
-    if (isPlainView(component)) {
-      return keyed({
-        ...listed,
-        kind: "drawn",
-        draw: (id, item) => drawingNow(context, () => component(toProps(item, id))),
-      })
-    }
 
     const told = ([id, first]: readonly [string, A]): Drawn<A> | Mounted<A> => {
       const props = toProps(succeed(first), id)

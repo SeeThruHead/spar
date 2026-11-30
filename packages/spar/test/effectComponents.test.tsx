@@ -215,14 +215,14 @@ describe("a component that is an Effect returning its view", () => {
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 
-  it.live("is written in the view of a Component.make, and drawn by its rows", () =>
+  it.live("is written in a plain view, and drawn by its rows", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Wrapper)
       yield* shown(["5"])
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 
-  it.live("has components made with Component.make written in its view", () =>
+  it.live("has other components written in its view", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Mixed)
       yield* shown(["open", "5"])
@@ -283,8 +283,7 @@ describe("a component that is an Effect returning its view", () => {
       yield* Testing.mount(Wrapped)
       yield* shown(["5"])
 
-      expect(Wrapped.view.displayName).toBe("Nameless")
-      expect(Reflect.apply(Wrapped.view, undefined, [])).toBeDefined()
+      expect(Wrapped.part.name).toBe("Nameless")
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 })

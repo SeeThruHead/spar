@@ -113,8 +113,6 @@ describe("a component that could not be named", () => {
     expect(() => nameOf({ name: "" })).toThrow("SPAR_COMPONENT_WITHOUT_A_NAME")
     expect(nameOf({ name: "Cart" })).toBe("Cart")
     expect(atOf({ name: "Cart" })).toBe("")
-    expect(nameOf(Object.assign({ name: "Cart" }, { displayName: "Shown" }))).toBe("Shown")
-    expect(nameOf(Object.assign({ name: "Cart" }, { displayName: 1 }))).toBe("Cart")
   })
 
   it.live("dies with its code as a whole page", () =>

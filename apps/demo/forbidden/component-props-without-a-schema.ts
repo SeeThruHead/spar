@@ -1,4 +1,3 @@
-import { Component } from "spar"
-import { CounterView } from "./fixtures/CounterView.tsx"
+import { Props } from "spar"
 
-export const Counter = Component.make({ start: 0 }, CounterView)
+export const counterProps = Props.of({ start: 0 })

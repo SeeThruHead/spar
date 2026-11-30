@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema } from "effect"
-import { App, Component, Reactive, Renderer, Server, Store, UiState } from "spar"
+import { App, Reactive, Renderer, Server, Store, UiState } from "spar"
 
 const Count = Schema.Struct({ count: Schema.Int })
 
@@ -24,34 +24,32 @@ const counting = Effect.map(Counting, (store) => ({
   onAdd: store.commands.added(),
 }))
 
-const Apples = Component.make(
-  {},
-  function* Apples() {
+const Apples = Effect.fn("Apples")(
+  function* () {
     return { ...(yield* opening), ...(yield* counting) }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <output>{props.open}</output>
       <output>{props.count}</output>
       <button onClick={props.onOpen}>Open apples</button>
       <button onClick={props.onAdd}>Add apples</button>
     </section>
-  ),
+  )),
 )
 
-const Pears = Component.make(
-  {},
-  function* Pears() {
+const Pears = Effect.fn("Pears")(
+  function* () {
     return { ...(yield* opening), ...(yield* counting) }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <output>{props.open}</output>
       <output>{props.count}</output>
       <button onClick={props.onOpen}>Open pears</button>
       <button onClick={props.onAdd}>Add pears</button>
     </section>
-  ),
+  )),
 )
 
 const Plums = Effect.fn("Plums")(
