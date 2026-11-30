@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "vendor/pleat/packages/core"
   ],
   "type": "module",
   "scripts": {
@@ -11,6 +12,7 @@
     "setup": "lefthook install",
     "moon": "moon",
     "check": "moon run :check && bun run llms:check && bun run diagnostics:check && bun run samples:check",
+    "fresh": "bun scripts/fresh.ts",
     "samples:check": "bun scripts/samples.ts",
     "diagnostics": "bun scripts/diagnostics.ts",
     "diagnostics:check": "bun scripts/diagnostics.ts --check",
@@ -26,6 +28,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.67.7",
     "@moonrepo/cli": "2.6.4",
+    "effect": "4.1.4",
     "lefthook": "2.2.2",
     "oxfmt": "0.73.0",
     "typescript": "7.0.2"
@@ -33,6 +36,7 @@
   "overrides": {
     "@effect/platform-bun": "4.1.4",
     "@effect/vitest": "4.1.4",
-    "effect": "4.1.4"
+    "effect": "4.1.4",
+    "vitest": "5.0.5"
   }
 }
