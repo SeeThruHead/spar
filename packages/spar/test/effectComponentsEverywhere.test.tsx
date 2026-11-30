@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Deferred, Effect, Layer, Schema, pipe } from "effect"
+import { Context, Deferred, Effect, Layer, Schema, pipe } from "effect"
 import { screen } from "@testing-library/dom"
 import { App, Reactive, Renderer, Server, Store, UiState, View } from "spar"
 import type { Element } from "spar"
+import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
 
 class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()(
@@ -216,6 +217,21 @@ describe("an Effect component", () => {
     Effect.gen(function* () {
       yield* Testing.mount(Twice)
       yield* reads("panelpanelplain")
+    }),
+  )
+
+  it.live("is named in the span of a click on what it drew", () =>
+    Effect.gen(function* () {
+      const spans = yield* Layer.build(Spans.layer())
+      const buffer = Context.get(spans, Spans.SpanBuffer)
+
+      yield* Effect.provide(Testing.mount(Owned), spans)
+      yield* Testing.click("button", "count 0")
+      yield* Testing.find("button", "count 1")
+
+      const click = buffer.recent().find((span) => span.name === "on click")
+
+      expect(click?.attributes["spar.view"]).toBe("Counting")
     }),
   )
 
