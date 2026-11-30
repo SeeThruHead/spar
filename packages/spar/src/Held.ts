@@ -1,8 +1,10 @@
 import { Effect, Option, Predicate, Schema } from "effect"
+import type { Scope } from "effect"
 import { run, write } from "./render/build/action.ts"
 import type { Action } from "./render/build/action.ts"
 import { ViewScope, pathOf } from "./render/build/place.ts"
 import { kind, named } from "./render/build/props.ts"
+import { map, typed, zip } from "./render/build/reactive.ts"
 import type { Derived, Reactive, Typed } from "./render/build/reactive.ts"
 import { uiWrite } from "./internal/uiWrite.ts"
 import * as Timeline from "./render/Timeline.ts"
@@ -108,3 +110,9 @@ export const makeText = (
   given === null
     ? Effect.map(UiState.make(name, Schema.String, initial), ownText)
     : lentText(name, given)
+
+export const drafted = (
+  draft: UiState.UiState<string | null>,
+  otherwise: Reactive<string>,
+): Effect.Effect<Typed<string>, never, Scope.Scope> =>
+  Effect.map(zip(draft, otherwise), (both) => typed(map(both, ([text, rest]) => text ?? rest)))

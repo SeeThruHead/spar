@@ -113,6 +113,54 @@ describe("text that is a component's own, or its app's", () => {
   )
 })
 
+const Drafted = Effect.fn("Drafted")(
+  function* () {
+    const draft = yield* UiState.make("draft", Schema.NullOr(Schema.String), null)
+    const kept = yield* UiState.make("kept", Schema.String, "kept")
+
+    return {
+      text: yield* Held.drafted(draft, kept),
+      onType: (typed: string) => UiState.set(draft, typed),
+      onDrop: UiState.set(draft, null),
+      onKeep: UiState.set(kept, "other"),
+    }
+  },
+  Effect.map(
+    View.of((props) => (
+      <main>
+        <input
+          aria-label="drafted"
+          value={props.text}
+          onInput={(event) => props.onType(event.currentTarget.value)}
+        />
+        <button onClick={props.onKeep}>Keep</button>
+        <button onClick={props.onDrop}>Drop</button>
+      </main>
+    )),
+  ),
+)
+
+describe("text that is a draft, until there is none", () => {
+  it.live("shows what is typed over what is kept, and what is kept after", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Drafted)
+
+      const input = yield* Testing.find("textbox", "drafted")
+      const shows = (text: string) =>
+        Testing.eventually(() => expect(input).toHaveProperty("value", text))
+
+      yield* shows("kept")
+      yield* Testing.fill("textbox", "drafted", "")
+      yield* shows("")
+      yield* Testing.fill("textbox", "drafted", "typed")
+      yield* Testing.click("button", "Keep")
+      yield* shows("typed")
+      yield* Testing.click("button", "Drop")
+      yield* shows("other")
+    }),
+  )
+})
+
 describe("why another value was asked for", () => {
   it("is one of these", () => {
     expect(Held.Reason.literals).toEqual([

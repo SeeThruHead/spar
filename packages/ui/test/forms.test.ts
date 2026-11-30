@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Option, Schema } from "effect"
 import * as Testing from "spar/testing"
 import { allAfter } from "../src/headless/CheckboxGroup.ts"
-import { parsed, patternOf, textOf } from "../src/DateField.tsx"
+import { parsed, patternOf, textOf } from "../src/headless/DateField.ts"
 import { codeIn } from "../src/OTPField.tsx"
 import { Born, City, Code, Measures, Named, Signup, Toppings } from "./FormsKit.tsx"
 
