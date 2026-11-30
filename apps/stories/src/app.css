@@ -47,12 +47,12 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .stories nav {
+  .stories > nav {
     border-inline-end: 0;
     border-block-end: 1px solid var(--spar-line);
   }
 
-  .stories nav ul {
+  .stories > nav ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;

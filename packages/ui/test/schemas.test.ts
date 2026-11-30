@@ -25,6 +25,6 @@ describe("the kit's public components", () => {
 
   it("are all looked at", () => {
     expect(exported.map(({ name }) => name)).toContain("Button")
-    expect(exported.length).toBeGreaterThan(21)
+    expect(exported.length).toBeGreaterThan(26)
   })
 })

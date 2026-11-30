@@ -53,7 +53,10 @@ const dayHasFocus = (page: Page, name: string): Promise<unknown> =>
     name,
   )
 
-const staysOnScreen = async (page: Page, role: "tooltip" | "dialog" | "listbox"): Promise<void> => {
+const staysOnScreen = async (
+  page: Page,
+  role: "tooltip" | "dialog" | "listbox" | "menu",
+): Promise<void> => {
   const box = await page.getByRole(role).boundingBox()
   const view = page.viewportSize()
   if (box === null || view === null) throw new Error(`The ${role} has no place on the page`)
@@ -85,6 +88,79 @@ const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
   }, name)
 
 const stories: ReadonlyArray<Story> = [
+  {
+    path: "/context-menu",
+    title: "Context menu",
+    play: async (page) => {
+      const area = page.getByRole("group", { name: "File actions" })
+
+      await area.click({ button: "right", position: { x: 20, y: 10 } })
+      await page.getByRole("menu", { name: "File actions" }).waitFor()
+      await staysOnScreen(page, "menu")
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last choice", "Rename")
+      await area.focus()
+      await area.dispatchEvent("contextmenu", { clientX: 0, clientY: 0 })
+      await page.getByRole("menu").waitFor()
+      await page.keyboard.press("Escape")
+      await page.getByRole("menu").waitFor({ state: "detached" })
+      await area.click({ button: "right" })
+      await page.getByRole("menuitem", { name: "Open" }).waitFor()
+    },
+  },
+  {
+    path: "/navigation-menu",
+    title: "Navigation menu",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Docs" }).focus()
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Tab")
+      await focusIsOn(page, "Guides")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last followed", "Guides")
+      await page.getByRole("button", { name: "Docs" }).click()
+      await page.getByRole("link", { name: "Reference" }).waitFor()
+      await page.getByRole("button", { name: "More" }).click()
+      await page.getByRole("link", { name: "Reference" }).waitFor({ state: "hidden" })
+    },
+  },
+  {
+    path: "/toolbar",
+    title: "Toolbar",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Bold" }).click()
+      await page.getByRole("button", { name: "Bold", pressed: true }).waitFor()
+      await page.keyboard.press("ArrowRight")
+      await focusIsOn(page, "Undo")
+      await page.keyboard.press("End")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last used", "Redo")
+    },
+  },
+  {
+    path: "/scroll-area",
+    title: "Scroll area",
+    play: async (page) => {
+      await page.getByRole("region", { name: "Notes" }).focus()
+      await page.keyboard.press("PageDown")
+      await page.waitForFunction(
+        () => (document.querySelector('[aria-label="Notes"]')?.scrollTop ?? 0) > 0,
+      )
+    },
+  },
+  {
+    path: "/number-field",
+    title: "Number field",
+    play: async (page) => {
+      await page.getByRole("spinbutton", { name: "Seats" }).press("ArrowUp")
+      await shows(page, "Ordered", "3 seats")
+      await page.getByRole("button", { name: "Less Seats" }).click()
+      await shows(page, "Ordered", "2 seats")
+      await page.getByRole("spinbutton", { name: "Seats" }).press("End")
+      await shows(page, "Ordered", "12 seats")
+    },
+  },
   {
     path: "/toggle",
     title: "Toggle",

@@ -638,3 +638,98 @@
   border-color: var(--spar-accent);
   color: var(--spar-on-accent);
 }
+
+.spar-context {
+  border-radius: var(--spar-radius);
+}
+
+.spar-context:focus-visible,
+.spar-scroll:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 2px;
+}
+
+.spar-context-anchor {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.spar-nav > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spar-nav > ul > li {
+  position: relative;
+}
+
+.spar-nav-links {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
+  inset-block-start: calc(100% + 0.25rem);
+  min-inline-size: 12rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+  background: var(--spar-surface);
+  box-shadow: var(--spar-shadow);
+}
+
+.spar-nav-links[hidden] {
+  display: none;
+}
+
+.spar-nav-links a {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-radius: calc(var(--spar-radius) - 2px);
+  color: var(--spar-text);
+  text-decoration: none;
+}
+
+.spar-nav-links a:hover,
+.spar-nav-links a:focus-visible {
+  background: var(--spar-hover);
+}
+
+.spar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+}
+
+.spar-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.spar-scroll {
+  overflow: auto;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+  padding: 0.75rem;
+}
+
+.spar-number {
+  display: flex;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.spar-field .spar-number input {
+  flex: 1;
+  inline-size: 0;
+  min-inline-size: 0;
+}

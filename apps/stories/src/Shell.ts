@@ -26,6 +26,13 @@ import {
   ToggleGroupStory,
   ToggleStory,
 } from "./SmallStories.tsx"
+import {
+  ContextMenuStory,
+  NavigationMenuStory,
+  NumberFieldStory,
+  ScrollAreaStory,
+  ToolbarStory,
+} from "./MenuStories.tsx"
 import { LinkView, MissingView, ShellView, WelcomeView } from "./StoryViews.tsx"
 
 const home = Router.route("/")
@@ -50,6 +57,11 @@ const progress = Router.route("/progress")
 const avatar = Router.route("/avatar")
 const breadcrumb = Router.route("/breadcrumb")
 const pagination = Router.route("/pagination")
+const contextMenu = Router.route("/context-menu")
+const navigationMenu = Router.route("/navigation-menu")
+const toolbar = Router.route("/toolbar")
+const scrollArea = Router.route("/scroll-area")
+const numberField = Router.route("/number-field")
 
 export const Shell = Effect.fn("Shell")(function* () {
   const router = yield* Router.Router
@@ -81,6 +93,11 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Avatar", link: router.link(avatar, {}) }),
       LinkView({ title: "Breadcrumb", link: router.link(breadcrumb, {}) }),
       LinkView({ title: "Pagination", link: router.link(pagination, {}) }),
+      LinkView({ title: "Context menu", link: router.link(contextMenu, {}) }),
+      LinkView({ title: "Navigation menu", link: router.link(navigationMenu, {}) }),
+      LinkView({ title: "Toolbar", link: router.link(toolbar, {}) }),
+      LinkView({ title: "Scroll area", link: router.link(scrollArea, {}) }),
+      LinkView({ title: "Number field", link: router.link(numberField, {}) }),
     ],
     page: yield* Router.outlet({
       routes: [
@@ -106,6 +123,11 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(avatar, AvatarStory),
         Router.on(breadcrumb, BreadcrumbStory),
         Router.on(pagination, PaginationStory),
+        Router.on(contextMenu, ContextMenuStory),
+        Router.on(navigationMenu, NavigationMenuStory),
+        Router.on(toolbar, ToolbarStory),
+        Router.on(scrollArea, ScrollAreaStory),
+        Router.on(numberField, NumberFieldStory),
       ],
       otherwise: MissingView,
     }),
