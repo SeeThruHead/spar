@@ -214,7 +214,7 @@ A view tested UI state or a form's value as if it were the value. It is a handle
 
 Fix: Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.
 
-Reported by: The running app: an error's message, or an entry in the log.
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 ### SPAR_NO_VALUE_NOW
 

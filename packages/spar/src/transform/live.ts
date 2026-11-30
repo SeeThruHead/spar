@@ -48,7 +48,7 @@ const Identifier = Schema.Struct({
   ...Placed,
 })
 
-const isIdentifier = Schema.is(Identifier)
+export const isIdentifier = Schema.is(Identifier)
 
 const ofType = (...types: ReadonlyArray<string>) => {
   const known = new Set(types)
@@ -56,7 +56,7 @@ const ofType = (...types: ReadonlyArray<string>) => {
   return (node: unknown): boolean => isNode(node) && known.has(node.type)
 }
 
-const isFunction = Schema.is(
+export const isFunction = Schema.is(
   Schema.Struct({
     type: Schema.Literals(["ArrowFunctionExpression", "FunctionExpression"]),
     params: Schema.Array(Schema.Unknown),
@@ -101,7 +101,7 @@ const isMember = Schema.is(
   }),
 )
 
-const isProperty = Schema.is(
+export const isProperty = Schema.is(
   Schema.Struct({
     type: Schema.Literal("Property"),
     key: Schema.Unknown,
@@ -112,7 +112,7 @@ const isProperty = Schema.is(
   }),
 )
 
-const isPattern = Schema.is(
+export const isPattern = Schema.is(
   Schema.Struct({
     type: Schema.Literal("ObjectPattern"),
     properties: Schema.Array(Schema.Unknown),
@@ -376,10 +376,16 @@ const readsIn = (props: Props, node: unknown): Reads => {
   return tested(node, readsAll(childrenOf(node).map((child) => readsIn(props, child))))
 }
 
-const testsOf = (node: unknown): ReadonlyArray<unknown> => {
-  if (isConditional(node)) return [node.test]
-  if (isLogical(node)) return [node.left]
-  if (isNot(node)) return [node.argument]
+const operandsOf = (given: unknown): ReadonlyArray<unknown> => {
+  const node = unwrapped(given)
+
+  return isLogical(node) ? [...operandsOf(node.left), ...operandsOf(node.right)] : [node]
+}
+
+export const testsOf = (node: unknown): ReadonlyArray<unknown> => {
+  if (isConditional(node)) return operandsOf(node.test)
+  if (isLogical(node)) return operandsOf(node.left)
+  if (isNot(node)) return operandsOf(node.argument)
 
   return isTemplate(node) ? node.expressions : []
 }
@@ -528,10 +534,15 @@ const armIn = (view: View, arm: Spanned & { readonly type: string }): Found => {
   return { ...inside, drawn: [...inside.drawn, node.start] }
 }
 
+const isOperand = (test: unknown, read: Read): boolean =>
+  operandsOf(test)
+    .filter(isSpan)
+    .some((operand) => isBare([read], operand))
+
 const chosen = (view: View, span: Spanned, choice: Choice): Found => {
   const tests = choice.tests.map((test) => ({ test, ...readsIn(view.props, test) }))
   const reads = tests.flatMap((each) =>
-    each.reads.map((read) => ({ ...read, isTested: read.isTested || isBare([read], each.test) })),
+    each.reads.map((read) => ({ ...read, isTested: read.isTested || isOperand(each.test, read) })),
   )
   const arms = choice.arms.map((arm) => ({ arm, inside: armIn(view, arm) }))
   const within = (test: Spanned) =>
@@ -873,7 +884,7 @@ const isParenthesized = Schema.is(
   Schema.Struct({ type: Schema.Literal("ParenthesizedExpression"), expression: Schema.Unknown }),
 )
 
-const unwrapped = (node: unknown): unknown =>
+export const unwrapped = (node: unknown): unknown =>
   isParenthesized(node) ? unwrapped(node.expression) : node
 
 const outside = (view: View, node: unknown): Found => {
@@ -917,6 +928,16 @@ const propsOf = (param: unknown): Option.Option<Props> => {
   return names.length === param.properties.length
     ? Option.some({ whole: Option.none(), locals: new Set(names), constants: [] })
     : Option.none()
+}
+
+export const viewOf = (
+  node: object,
+): Option.Option<{ readonly params: ReadonlyArray<unknown>; readonly body: unknown }> => {
+  if (!isViewOf(node)) return Option.none()
+
+  const [draw] = node.arguments
+
+  return isFunction(draw) ? Option.some(draw) : Option.none()
 }
 
 const viewIn = (source: string, node: object): Found => {

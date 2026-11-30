@@ -82,8 +82,9 @@ It is used as a tag, or as the last step of a component, inline or on its own:
   `{props.count > 0 && <Badge />}`. An arm can be JSX, text or nothing (`null`, `undefined`, `false`),
   and holds expressions and conditions of its own. It is drawn when it is first shown and closed when
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
-- UI state is a handle, so testing it would always hold. That is refused when it is drawn
-  (`SPAR_HANDLE_READ_AS_VALUE`).
+- UI state is a handle, so testing it would always hold (`SPAR_HANDLE_READ_AS_VALUE`). The build
+  refuses it where a prop is typed as `UiState` in the file or the component's own Effect made it; any
+  other is refused when it is drawn.
 - Draw a list with `.map` and a key:
   `{props.items.filter(isOpen).map((item) => <li key={item.id}>{item.name}</li>)}`. A row is followed
   as the view is: it runs once for each key, and only what reads a changed item changes. It can take
