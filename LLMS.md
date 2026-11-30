@@ -4359,50 +4359,6 @@ describe("Pleat in Spar", () => {
 
 (`packages/pleat/test/pleat.test.tsx`)
 
-The kit's headless parts bring no look, so Pleat can be the whole of it, with none of `@spar/ui`'s stylesheet:
-
-```tsx
-const Notes = Effect.fn("Notes")(
-  function* () {
-    const popover = yield* Popover.make({ open: null })
-
-    return { popover, open: popover.open }
-  },
-  Effect.map(
-    View.of((props) => (
-      <main>
-        <button use={props.popover.trigger} class={css(["pad"], props.open && ["pressed"])}>
-          Notes
-        </button>
-        {props.open ? <Panel popover={props.popover} /> : null}
-      </main>
-    )),
-  ),
-)
-
-describe("Pleat on the kit's headless parts", () => {
-  it.live("styles an app's own elements, by what the parts know, with no stylesheet", () =>
-    Effect.gen(function* () {
-      yield* Testing.mount(Notes)
-
-      const notes = yield* Testing.find("button", "Notes")
-
-      expect(notes.className).toBe("pad")
-      yield* Testing.click("button", "Notes")
-
-      const panel = yield* Testing.find("dialog", "Notes")
-
-      expect(panel.className).toBe("raised pad")
-      yield* Testing.eventually(() => expect(notes.className).toBe("pad pressed"))
-      expect(notes.getAttribute("data-state")).toBe("open")
-      expect(document.styleSheets.length).toBe(0)
-    }),
-  )
-})
-```
-
-(`packages/pleat/test/parts.test.tsx`)
-
 On a server, `styleTag(rendered)` is the style element with only the rules that page uses; put it
 first in the head. For a page sent as a stream, call `styleTag()` for every rule. In the browser,
 provide `layer` to `App.mount` to insert themes and global rules before the first view.
