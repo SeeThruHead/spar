@@ -13,19 +13,19 @@ body {
   min-height: 100dvh;
 }
 
-.stories nav {
+.stories > nav {
   padding: 1rem;
   border-inline-end: 1px solid var(--spar-line);
   background: var(--spar-raised);
 }
 
-.stories nav ul {
+.stories > nav ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.stories nav a {
+.stories > nav a {
   display: block;
   min-height: 2.75rem;
   padding: 0.6rem 0.5rem;

@@ -529,3 +529,112 @@
   margin-block-start: 0.5rem;
   margin-inline-end: 0.5rem;
 }
+
+.spar-toggle {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+  background: var(--spar-surface);
+  color: var(--spar-text);
+  cursor: pointer;
+}
+
+.spar-toggle[aria-pressed="true"] {
+  background: var(--spar-accent);
+  border-color: var(--spar-accent);
+  color: var(--spar-on-accent);
+}
+
+.spar-toggle:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 2px;
+}
+
+.spar-toggle-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.spar-progress {
+  overflow: hidden;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--spar-line);
+}
+
+.spar-progress-bar {
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--spar-accent);
+}
+
+.spar-progress[data-state="waiting"] .spar-progress-bar {
+  inline-size: 40%;
+  animation: spar-progress 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes spar-progress {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spar-progress[data-state="waiting"] .spar-progress-bar {
+    animation: none;
+  }
+}
+
+.spar-avatar {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background: var(--spar-accent-soft);
+  color: var(--spar-bright);
+  font-weight: 600;
+}
+
+.spar-avatar img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.spar-breadcrumb ol,
+.spar-pagination ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spar-breadcrumb li:not(:last-child)::after {
+  content: "/";
+  margin-inline: 0.375rem;
+  color: var(--spar-muted);
+}
+
+.spar-breadcrumb a {
+  color: var(--spar-link);
+}
+
+.spar-pagination .spar-button[aria-current="page"] {
+  background: var(--spar-accent);
+  border-color: var(--spar-accent);
+  color: var(--spar-on-accent);
+}

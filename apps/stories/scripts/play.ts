@@ -86,6 +86,69 @@ const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
 
 const stories: ReadonlyArray<Story> = [
   {
+    path: "/toggle",
+    title: "Toggle",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Bold" }).press("Enter")
+      await page.getByRole("button", { name: "Bold", pressed: true }).waitFor()
+      await shows(page, "Weight", "bold")
+    },
+  },
+  {
+    path: "/toggle-group",
+    title: "Toggle group",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Bold" }).focus()
+      await page.keyboard.press("ArrowRight")
+      await focusIsOn(page, "Italic")
+      await page.keyboard.press("Enter")
+      await shows(page, "On", "bold, italic")
+      await page.getByRole("button", { name: "Bold" }).click()
+      await page
+        .getByLabel("On", { exact: true })
+        .filter({ hasText: /^italic$/ })
+        .waitFor()
+    },
+  },
+  {
+    path: "/progress",
+    title: "Progress",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Copy two more" }).click()
+      await page.locator('[role="progressbar"][aria-valuenow="4"]').waitFor()
+    },
+  },
+  {
+    path: "/avatar",
+    title: "Avatar",
+    play: async (page) => {
+      await page.getByRole("img", { name: "Ada Lovelace" }).getByText("AL").waitFor()
+      await page.getByRole("img", { name: "Grace Hopper" }).getByText("GH").waitFor()
+    },
+  },
+  {
+    path: "/breadcrumb",
+    title: "Breadcrumb",
+    play: async (page) => {
+      await page.getByRole("link", { name: "Projects" }).click()
+      await shows(page, "Last followed", "Projects")
+      await page.locator('[aria-current="page"]', { hasText: "Spar" }).waitFor()
+    },
+  },
+  {
+    path: "/pagination",
+    title: "Pagination",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Next" }).click()
+      await page
+        .getByRole("button", { name: "Page 6" })
+        .and(page.locator('[aria-current="page"]'))
+        .waitFor()
+      await page.getByRole("button", { name: "Page 12" }).click()
+      await shows(page, "Showing page", "12")
+    },
+  },
+  {
     path: "/controls",
     title: "Form controls",
     play: async (page) => {
