@@ -1,5 +1,5 @@
 import { Array, Option, Schema } from "effect"
-import { handlesIn } from "./handles.ts"
+import { handlesIn, plainIn } from "./handles.ts"
 import { childrenOf, everyNode, isNode } from "./services.ts"
 
 import {
@@ -94,6 +94,7 @@ type Props = {
   readonly locals: ReadonlySet<string>
   readonly constants: ReadonlyArray<Constant>
   readonly handles: ReadonlySet<string>
+  readonly plain: ReadonlySet<string>
   readonly items: ReadonlySet<string>
 }
 
@@ -122,6 +123,7 @@ const without = (props: Props, names: ReadonlyArray<string>): Props => ({
   locals: new Set([...props.locals].filter((name) => !names.includes(name))),
   constants: props.constants.filter(({ root }) => !names.includes(root)),
   handles: new Set([...props.handles].filter((path) => !names.includes(rootOfPath(path)))),
+  plain: new Set([...props.plain].filter((path) => !names.includes(rootOfPath(path)))),
   items: new Set([...props.items].filter((name) => !names.includes(name))),
 })
 
@@ -130,9 +132,10 @@ const rootOfPath = (path: string): string => path.replace(/\..*$/, "")
 const isWhole = (props: Props, node: unknown): boolean =>
   isIdentifier(node) && Option.contains(props.whole, node.name)
 
-const useOf = ({ handles, items }: Props, node: unknown): Use => {
+const useOf = ({ handles, plain, items }: Props, node: unknown): Use => {
   const path = pathOf(node)
   if (handles.has(path)) return "handle"
+  if (plain.has(path)) return "value"
 
   return items.has(path) ? "item" : "argument"
 }
@@ -789,6 +792,7 @@ const propsOf = (param: unknown): Option.Option<Props> => {
       locals: new Set(),
       constants: [],
       handles: new Set(),
+      plain: new Set(),
       items: new Set(),
     })
   if (isIdentifier(param))
@@ -797,6 +801,7 @@ const propsOf = (param: unknown): Option.Option<Props> => {
       locals: new Set(),
       constants: [],
       handles: new Set(),
+      plain: new Set(),
       items: new Set(),
     })
   if (!isPattern(param)) return Option.none()
@@ -809,6 +814,7 @@ const propsOf = (param: unknown): Option.Option<Props> => {
         locals: new Set(names),
         constants: [],
         handles: new Set(),
+        plain: new Set(),
         items: new Set(),
       })
     : Option.none()
@@ -828,7 +834,10 @@ const viewIn = (
   return Option.match(propsOf(param), {
     onNone: () => all([param].filter(isSpan).map(({ start }) => problem("prop-read-once", start))),
     onSome: (props) =>
-      both(given(node), bodyOf({ source, props: { ...props, handles: handles(node) } }, body)),
+      both(
+        given(node),
+        bodyOf({ source, props: { ...props, handles: handles(node), plain: plainIn(node) } }, body),
+      ),
   })
 }
 

@@ -160,6 +160,16 @@ describe("what parts make together", () => {
 
     expect([a, field, {}, null].map(Schema.is(Part.Part))).toEqual([true, false, false, false])
     expect([a, field, {}, null].map(Schema.is(Part.InputPart))).toEqual([false, true, false, false])
+    const picker = Part.forSelect({ id: "s" })
+
+    expect([a, field, picker, null].map(Schema.is(Part.SelectPart))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ])
+    expect(Schema.is(Part.Part)(picker)).toBe(false)
+    expect(withParts({ use: picker }, "select")["id"]).toBe("s")
     expect(withParts({ use: [field, a] }, "input")["type"]).toBe("hidden")
     expect(withParts({ use: [field, a] }, "input")["title"]).toBe("a")
   })

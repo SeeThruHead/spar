@@ -303,6 +303,33 @@ describe("what the build writes for a view with plain props", () => {
     ])
   })
 
+  it("gives a call the value of what its Schema says is plain, and no other", () => {
+    const inCall = (field: string) =>
+      code(`const A = Props.view({ a: ${field} })(({ a }) => <p>{f(a)}</p>)`)
+    const value = "__sparLive.hole([__sparLive.value(a)], "
+    const argument = "__sparLive.hole([__sparLive.argument(a)], "
+
+    expect(inCall("Schema.Boolean")).toContain(value)
+    expect(inCall("Schema.Array(Schema.String)")).toContain(value)
+    expect(inCall("Schema.String.check(Schema.isMinLength(1))")).toContain(value)
+    expect(inCall("Shared")).toContain(argument)
+    expect(inCall("Props.Action")).toContain(argument)
+    expect(inCall("makes()")).toContain(argument)
+    expect(
+      code(
+        "const A = Props.view({ a: Schema.String })((props) => <p>{f(props.a)}{g(props.b)}</p>)",
+      ),
+    ).toContain("__sparLive.value(props.a)")
+    expect(
+      code("const A = Props.view({ ...more, a: Schema.String })(({ a, b }) => <p>{f(b)}</p>)"),
+    ).toContain("__sparLive.argument(b)")
+    expect(
+      code(
+        "const A = Props.view({ a: Schema.String })(({ a }) => <p onClick={(a) => f(a)}>{a}</p>)",
+      ),
+    ).toContain("onClick={(a) => f(a)}")
+  })
+
   it("does the same to a function named like a component, which needs nothing around it", () => {
     const drawn =
       "({ a }) => <p>{__sparLive.hole([__sparLive.value(a)], (__spar0) => (__spar0 + 1))}</p>"

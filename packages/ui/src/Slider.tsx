@@ -1,5 +1,7 @@
 import { Schema } from "effect"
 import { Form, Props } from "spar"
+import * as Field from "./headless/Field.ts"
+import * as Headless from "./headless/Slider.ts"
 
 export const Slider = Props.view({
   id: Schema.String,
@@ -11,19 +13,11 @@ export const Slider = Props.view({
 })(({ id, label, min, max, step, field }) => (
   <div class="spar-field spar-slider">
     <span class="spar-slider-head">
-      <label for={id}>{label}</label>
-      <output for={id}>{field.value}</output>
+      <label use={Field.label(id)}>{label}</label>
+      <output use={Headless.shown(id)}>{field.value}</output>
     </span>
-    <input
-      id={id}
-      type="range"
-      min={String(min)}
-      max={String(max)}
-      step={String(step)}
-      aria-describedby={`${id}-problem`}
-      {...Form.text(field)}
-    />
-    <p id={`${id}-problem`} class="spar-problem" role="alert">
+    <input use={Headless.input(id, field, { min, max, step })} />
+    <p use={Field.problem(id)} class="spar-problem">
       {field.error}
     </p>
   </div>

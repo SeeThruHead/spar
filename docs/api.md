@@ -247,7 +247,7 @@ A plain view may build a part from its props, `use={partOf({ pressed, onToggle }
 change. It may not gain an attribute it did not start with (`SPAR_PART_GREW`): give it as `null`.
 
 `Part.forInput({ ... })` makes a part that only an `<input>` takes: its handlers are given an input, and the
-text it is bound to has to be UI state or a form's field, as an input's own has (`Part.InputPart`).
+text it is bound to has to be UI state or a form's field, as an input's own has (`Part.InputPart`). `Part.forSelect` is the same for a `<select>` (`Part.SelectPart`).
 
 ## Reactive
 
@@ -851,5 +851,8 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
   was, and so does the focus.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
+- The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
+  `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
+  `NumberField`. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
 - `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,
   `problem`) hold nothing, so a plain view builds them from its props.

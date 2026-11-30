@@ -3,15 +3,24 @@ import type { Schema, Scope } from "effect"
 import * as Handle from "./Handle.ts"
 import type { Host } from "./internal/dom.ts"
 import { hosted } from "./internal/hosted.ts"
-import { PartOnTypeId, PartTypeId, isInputPart, isPart } from "./internal/parts.ts"
-import type { InputPart as AnyInputPart, Part as AnyPart, PartOn } from "./internal/parts.ts"
+import { PartOnTypeId, PartTypeId, isInputPart, isPart, isSelectPart } from "./internal/parts.ts"
+import type {
+  InputPart as AnyInputPart,
+  Part as AnyPart,
+  PartOn,
+  SelectPart as AnySelectPart,
+} from "./internal/parts.ts"
 import type { ViewScope } from "./internal/viewScope.ts"
 import * as Props from "./internal/props.ts"
-import type { InputPartAttributes, PartAttributes } from "./jsx-runtime.ts"
+import type { InputPartAttributes, PartAttributes, SelectPartAttributes } from "./jsx-runtime.ts"
 
 export type Part = AnyPart
 
 export type InputPart = AnyInputPart
+
+export type SelectPart = AnySelectPart
+
+export type SelectAttributes = SelectPartAttributes
 
 export type Attributes = PartAttributes
 
@@ -24,11 +33,21 @@ export const forInput = (attributes: InputAttributes): InputPart => ({
   [PartOnTypeId]: "input",
 })
 
+export const forSelect = (attributes: SelectAttributes): SelectPart => ({
+  [PartTypeId]: attributes,
+  [PartOnTypeId]: "select",
+})
+
 export const Part: Schema.declare<Part> = Props.kind(isPart, Props.named("part"))
 
 export const InputPart: Schema.declare<InputPart> = Props.kind(
   isInputPart,
   Props.named("input part"),
+)
+
+export const SelectPart: Schema.declare<SelectPart> = Props.kind(
+  isSelectPart,
+  Props.named("select part"),
 )
 
 type Elements = HTMLElementTagNameMap
