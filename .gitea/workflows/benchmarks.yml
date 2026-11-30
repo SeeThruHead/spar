@@ -29,4 +29,5 @@ jobs:
         env:
           GITEA_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
           REVISION: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
         run: ./scripts/ci/benchmarks
