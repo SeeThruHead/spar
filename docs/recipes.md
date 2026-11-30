@@ -55,6 +55,20 @@ Mount the real component and provide test layers for its services.
 
 <<< packages/spar/test/render.test.ts#failedLoadIsShown
 
+## Styling with Pleat
+
+Spar has no opinion about CSS: `class` and `style` take what any CSS tool gives. `@spar/pleat` is a
+small optional helper for Pleat. It takes the app's own Pleat, so Spar does not depend on one:
+`const { css, styleTag, layer } = make(Pleat)`, where `Pleat` is `import * as Pleat from
+"@pleat/core"`. `css(...)` merges styles into a class and skips falsy ones, and `vars(...)` gives
+variable bindings as a style:
+
+<<< packages/pleat/test/pleat.test.tsx#Card
+
+On a server, `styleTag(rendered)` is the style element with only the rules that page uses; put it
+first in the head. For a page sent as a stream, call `styleTag()` for every rule. In the browser,
+provide `layer` to `App.mount` to insert themes and global rules before the first view.
+
 ## A long action
 
 A handler's actions start in event order and may overlap if they wait on something. Keep handlers
