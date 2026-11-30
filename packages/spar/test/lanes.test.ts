@@ -313,6 +313,7 @@ describe("the lanes", () => {
 
   it("put a single event in the middle", () => {
     expect(lanesOf([moment(9, "command", "a/b")])[0]?.ticks[0]?.at).toBe("50.00%")
+    expect(lanesOf([moment(9, "asked", "Shell / Menu . open")])[0]?.slot).toBe("Shell / Menu")
   })
 
   it("mark the moment shown, or the newest one when the app is live", () => {
@@ -333,10 +334,13 @@ describe("the lanes", () => {
 
   it("give every kind of event its own colour", () => {
     expect(
-      ["command", "ui", "route", "data", "call", "noticed", "refused", "waited"].map(colourOf),
+      ["command", "ui", "asked", "route", "data", "call", "noticed", "refused", "waited"].map(
+        colourOf,
+      ),
     ).toEqual([
       "#6ea8fe",
       "#c39bff",
+      "#e6a8d7",
       "#f0b45a",
       "#4fd1c5",
       "#8bd17c",

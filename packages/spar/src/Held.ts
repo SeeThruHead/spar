@@ -1,0 +1,78 @@
+import { Effect, Option, Schema } from "effect"
+import type { Action } from "./render/build/action.ts"
+import { ViewScope, pathOf } from "./render/build/place.ts"
+import type { Derived, Reactive } from "./render/build/reactive.ts"
+import * as Timeline from "./render/Timeline.ts"
+import * as UiState from "./UiState.ts"
+
+export const Reason = Schema.Literals([
+  "press",
+  "choose",
+  "key",
+  "escape",
+  "outside",
+  "focus",
+  "hover",
+  "type",
+])
+
+export type Reason = typeof Reason.Type
+
+export type Given<A> = {
+  readonly value: Reactive<A>
+  readonly onAsk: (next: A, reason: Reason) => Action
+}
+
+export type Held<A> = {
+  readonly value: Derived<A>
+  readonly get: Effect.Effect<A>
+  readonly ask: (next: A, reason: Reason) => Action
+  readonly askWith: (change: (now: A) => A, reason: Reason) => Action
+}
+
+const asking =
+  <A>(get: Effect.Effect<A>, ask: Held<A>["ask"]): Held<A>["askWith"] =>
+  (change, reason) =>
+    Effect.map(get, (now) => ask(change(now), reason))
+
+const own = <A>(state: UiState.UiState<A>): Held<A> => {
+  const ask: Held<A>["ask"] = (next) => UiState.set(state, next)
+
+  return { value: UiState.value(state), get: state.get, ask, askWith: asking(state.get, ask) }
+}
+
+const lent = Effect.fnUntraced(function* <A>(
+  name: string,
+  schema: Schema.Codec<A, unknown>,
+  given: Given<A>,
+) {
+  const scope = yield* ViewScope
+  const place = `${pathOf(scope).join(" / ")} . ${name}`
+  const encoded = Schema.encodeUnknownOption(Schema.toCodecJson(schema))
+  const isSame = Schema.toEquivalence(schema)
+  const answered = (next: A, reason: Reason): Action =>
+    Effect.flatMap(given.value.get, (now) =>
+      Timeline.note("asked", place, () => ({
+        to: Option.getOrNull(encoded(next)),
+        reason,
+        taken: isSame(now, next),
+      })),
+    )
+  const ask: Held<A>["ask"] = (next, reason) => [given.onAsk(next, reason), answered(next, reason)]
+  const held: Held<A> = {
+    value: UiState.value(given.value),
+    get: given.value.get,
+    ask,
+    askWith: asking(given.value.get, ask),
+  }
+
+  return held
+})
+
+export const make = <A>(
+  name: string,
+  schema: Schema.Codec<A, unknown>,
+  initial: NoInfer<A>,
+  given: Given<A> | null,
+): Effect.Effect<Held<A>, never, ViewScope> =>
+  given === null ? Effect.map(UiState.make(name, schema, initial), own) : lent(name, schema, given)
