@@ -32,6 +32,8 @@ export type Backed<A, Held extends Cell.Cell<A> = Cell.Cell<A>> = Reactive<A> & 
   readonly [Backing]: Held
 }
 
+export const Writable: unique symbol = Symbol.for("~spar/Reactive/writable")
+
 export const Typed: unique symbol = Symbol.for("~spar/Reactive/typed")
 
 export type Typed<A> = Reactive<A> & ({ readonly [Backing]: unknown } | { readonly [Typed]: true })
@@ -70,6 +72,20 @@ export const make = <A>(get: Effect.Effect<A>, changes: Stream.Stream<A>): React
 
 export const isReactive = (value: unknown): value is Reactive<unknown> =>
   Predicate.hasProperty(value, TypeId)
+
+const isWritten = (held: unknown): boolean =>
+  Predicate.hasProperty(held, Writable) && held[Writable] === true
+
+export const isWritable = (value: object): boolean => {
+  if (Typed in value) return true
+
+  return Predicate.hasProperty(value, Backing) && isWritten(value[Backing])
+}
+
+export type Derived<A> = Reactive<A> & {
+  readonly [Typed]?: never
+  readonly [Backing]?: Cell.Cell<A> & { readonly [Writable]?: never }
+}
 
 export const succeed = <A>(value: A): Reactive<A> => ({
   [TypeId]: TypeId,

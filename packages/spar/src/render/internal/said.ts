@@ -52,6 +52,21 @@ export const atRun = {
     what: "A component has no name, so its place in the tree, its saved state and its trace would be told apart by nothing.",
     fix: 'Make it with Effect.fn and its name: Effect.fn("Cart")(function* () { ... }, Effect.map(CartView)). A plain view is named by its constant. Where Bun runs the source without a build, such as a server, run it with --preload spar/transform/preload.',
   },
+  SPAR_VIEW_NOT_BUILT: {
+    kind: "run",
+    what: "A view made with View.of was not built by Spar's plugin, so nothing in it would follow a change.",
+    fix: "Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of, under that name.",
+  },
+  SPAR_REACTIVE_GIVEN_ONCE: {
+    kind: "run",
+    what: "A value that changes was given to a component that reads its props once, so it would show the first value for good.",
+    fix: "Make the child a View.of view, or have its props take a Reactive and give it View.live(props.value).",
+  },
+  SPAR_NO_VALUE_NOW: {
+    kind: "run",
+    what: "A handler read a prop that has no value to read at once, such as one made from a SubscriptionRef or a Stream.",
+    fix: "Read it in an Effect the component returns as the handler, or make it with Reactive.fromStream, which holds the last value.",
+  },
   SPAR_COMPONENT_OUTSIDE_A_VIEW: {
     kind: "run",
     what: "A component was written in JSX that is not drawn by a component, so it has no services to run with.",

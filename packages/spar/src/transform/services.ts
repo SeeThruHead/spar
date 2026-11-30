@@ -51,7 +51,7 @@ const serviceName = (argument: unknown): ReadonlyArray<string> => {
   return [`${argument.object.name}.${argument.property.name}`]
 }
 
-const childrenOf = (node: object): ReadonlyArray<unknown> =>
+export const childrenOf = (node: object): ReadonlyArray<unknown> =>
   Object.values(node).flatMap((value) => Array.ensure(value))
 
 const everyNode = (node: unknown): ReadonlyArray<object> =>
@@ -107,7 +107,7 @@ export const componentNeeds = (
   declared: ReadonlyMap<string, unknown>,
 ): ReadonlyArray<string> => Array.dedupe(args.flatMap((given) => yieldedIn(given, declared)))
 
-export { everyNode, isDeclared, isNamed, isMember, isCapital }
+export { everyNode, isNode, isDeclared, isNamed, isMember, isCapital }
 
 const listed = (services: ReadonlyArray<string>): string =>
   services.map((name) => `"${name}"`).join(",")

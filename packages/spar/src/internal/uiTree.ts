@@ -1,4 +1,5 @@
 import { Context, Option, Schema } from "effect"
+import { Writable } from "../render/build/reactive.ts"
 import * as Cell from "../render/build/cell.ts"
 
 import type { Path } from "../render/build/place.ts"
@@ -67,6 +68,10 @@ export class Kept<A> implements Cell.Cell<A> {
     this.first = Cell.make(initial)
     this.live = Cell.make(initial)
     this.tree = tree
+  }
+
+  get [Writable](): true {
+    return true
   }
 
   settled(): void {
