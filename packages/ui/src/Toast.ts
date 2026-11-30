@@ -1,5 +1,5 @@
 import { Context, Duration, Effect, Layer, Schema, pipe } from "effect"
-import { Component, Reactive, Store } from "spar"
+import { Reactive, Store } from "spar"
 import { ToastView, ToastsView } from "./ToastView.tsx"
 
 const Tone = Schema.Literals(["info", "success", "problem"])
@@ -70,24 +70,20 @@ export class Toasts extends Context.Service<
   ).pipe(Layer.provide(ToastStore.layer))
 }
 
-export const Viewport = Component.make(
-  {},
-  function* Viewport() {
-    const service = yield* Toasts
-    const toasts = yield* pipe(
-      service.showing,
-      Reactive.mapBy(
-        (toast: Toast) => toast.id,
-        ToastView,
-        (toast, id) => ({
-          message: Reactive.map(toast, (now) => now.message),
-          tone: Reactive.map(toast, (now) => now.tone),
-          onDismiss: service.dismiss(id),
-        }),
-      ),
-    )
+export const Viewport = Effect.fn("Viewport")(function* () {
+  const service = yield* Toasts
+  const toasts = yield* pipe(
+    service.showing,
+    Reactive.mapBy(
+      (toast: Toast) => toast.id,
+      ToastView,
+      (toast, id) => ({
+        message: Reactive.map(toast, (now) => now.message),
+        tone: Reactive.map(toast, (now) => now.tone),
+        onDismiss: service.dismiss(id),
+      }),
+    ),
+  )
 
-    return { toasts }
-  },
-  ToastsView,
-)
+  return { toasts }
+}, Effect.map(ToastsView))

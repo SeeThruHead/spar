@@ -1,7 +1,7 @@
+import { Reactive, UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
-import { Component, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { matching, steppedTo } from "../src/Combobox.ts"
 import { Combobox, Listbox, Popover, Tooltip } from "../src/index.ts"
@@ -21,47 +21,43 @@ const fruits = [
   { value: "orange", label: "Orange" },
 ]
 
-const Kit = Component.make(
-  {},
-  function* Kit() {
-    const chosen = yield* UiState.make("chosen", Schema.String, "m")
-    const picked = yield* UiState.make("picked", Schema.String, "")
+const Kit = Effect.fn("Kit")(function* () {
+  const chosen = yield* UiState.make("chosen", Schema.String, "m")
+  const picked = yield* UiState.make("picked", Schema.String, "")
 
-    return {
-      remove: yield* Tooltip.make("Removes the project for everyone"),
-      archive: yield* Tooltip.make("Hides the project from lists"),
-      popover: yield* Popover.mount({
-        label: "Sharing",
-        text: "Share",
-        content: TextView({ text: "Anyone with the link can view." }),
-      }),
-      size: yield* Listbox.mount({
-        label: "Size",
-        name: "size",
-        choices: sizes,
-        value: chosen,
-        onChange: (value) => UiState.set(chosen, value),
-      }),
-      colour: yield* Listbox.mount({
-        label: "Colour",
-        name: "colour",
-        choices: [{ value: "red", label: "Red" }],
-        value: Reactive.succeed("unknown"),
-        onChange: () => [],
-      }),
-      fruit: yield* Combobox.mount({
-        label: "Fruit",
-        name: "fruit",
-        choices: fruits,
-        value: picked,
-        onChange: (value) => UiState.set(picked, value),
-      }),
-      chosen,
-      picked,
-    }
-  },
-  OverlayKitView,
-)
+  return {
+    remove: yield* Tooltip.make("Removes the project for everyone"),
+    archive: yield* Tooltip.make("Hides the project from lists"),
+    popover: yield* View.mount(Popover, {
+      label: "Sharing",
+      text: "Share",
+      content: TextView({ text: "Anyone with the link can view." }),
+    }),
+    size: yield* View.mount(Listbox, {
+      label: "Size",
+      name: "size",
+      choices: sizes,
+      value: chosen,
+      onChange: (value) => UiState.set(chosen, value),
+    }),
+    colour: yield* View.mount(Listbox, {
+      label: "Colour",
+      name: "colour",
+      choices: [{ value: "red", label: "Red" }],
+      value: Reactive.succeed("unknown"),
+      onChange: () => [],
+    }),
+    fruit: yield* View.mount(Combobox, {
+      label: "Fruit",
+      name: "fruit",
+      choices: fruits,
+      value: picked,
+      onChange: (value) => UiState.set(picked, value),
+    }),
+    chosen,
+    picked,
+  }
+}, Effect.map(OverlayKitView))
 
 const focused = (name: string) =>
   Testing.eventually(() =>

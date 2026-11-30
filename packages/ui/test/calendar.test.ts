@@ -1,7 +1,7 @@
+import { UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Option, Schema } from "effect"
-import { Component, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { gridOf, indexIn, monthTitle, movedBy } from "../src/days.ts"
 import { shownDay } from "../src/DatePicker.ts"
@@ -9,41 +9,33 @@ import { Calendar, DatePicker } from "../src/index.ts"
 import { CalendarKitView } from "./CalendarKit.tsx"
 
 const Kit = (start: string) =>
-  Component.make(
-    {},
-    function* CalendarKit() {
-      const day = yield* UiState.make("day", Schema.String, start)
-
-      return {
-        day,
-        calendar: yield* Calendar.mount({
-          label: "Due date",
-          value: day,
-          autoFocus: false,
-          onChange: (picked) => UiState.set(day, picked),
-        }),
-      }
-    },
-    CalendarKitView,
-  )
-
-const Picker = Component.make(
-  {},
-  function* Picker() {
-    const day = yield* UiState.make("start", Schema.String, "")
+  Effect.fn("CalendarKit")(function* () {
+    const day = yield* UiState.make("day", Schema.String, start)
 
     return {
       day,
-      calendar: yield* DatePicker.mount({
-        label: "Start",
-        name: "start",
+      calendar: yield* View.mount(Calendar, {
+        label: "Due date",
         value: day,
+        autoFocus: false,
         onChange: (picked) => UiState.set(day, picked),
       }),
     }
-  },
-  CalendarKitView,
-)
+  }, Effect.map(CalendarKitView))
+
+const Picker = Effect.fn("Picker")(function* () {
+  const day = yield* UiState.make("start", Schema.String, "")
+
+  return {
+    day,
+    calendar: yield* View.mount(DatePicker, {
+      label: "Start",
+      name: "start",
+      value: day,
+      onChange: (picked) => UiState.set(day, picked),
+    }),
+  }
+}, Effect.map(CalendarKitView))
 
 const keyOnFocus = (name: string) =>
   Effect.sync(() => fireEvent.keyDown(document.activeElement ?? document.body, { key: name }))

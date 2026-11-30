@@ -1,14 +1,15 @@
-import { Schema } from "effect"
-import { Component, Props } from "spar"
+import { Reactive } from "spar"
+import type { Element } from "spar"
 
-export const CalendarKitView = Component.make(
-  { calendar: Props.Element, day: Props.Reactive(Schema.String) },
-  function CalendarKitView({ calendar, day }) {
-    return (
-      <main>
-        {calendar}
-        <output aria-label="Picked day">{day}</output>
-      </main>
-    )
-  },
+export const CalendarKitView = ({
+  calendar,
+  day,
+}: {
+  readonly calendar: Element
+  readonly day: Reactive.Reactive<string>
+}) => (
+  <main>
+    {calendar}
+    <output aria-label="Picked day">{day}</output>
+  </main>
 )
