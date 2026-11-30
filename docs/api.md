@@ -224,7 +224,8 @@ They are joined, on the page and the server:
   differently die (`SPAR_PARTS_DISAGREE`).
 
 Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), because the second silently
-replaces what both have. A part given as a component's prop has the Schema `Part.Part`.
+replaces what both have. So is a spread after a handler, a ref or a `use`
+(`SPAR_SPREAD_AFTER_HANDLER`); a spread before them leaves them as written. A part given as a component's prop has the Schema `Part.Part`.
 
 ## Reactive
 

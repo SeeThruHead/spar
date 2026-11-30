@@ -198,6 +198,12 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "two-spreads",
   },
   {
+    file: "spread-after-handler.tsx",
+    rule: "Spreading a record after a handler, a ref or a use, where what it has replaces them",
+    by: "build",
+    expect: "spread-after-handler",
+  },
+  {
     file: "part-with-a-class.ts",
     rule: "Giving a part a class: a part is behaviour, and looks are the element's own",
     by: "types",

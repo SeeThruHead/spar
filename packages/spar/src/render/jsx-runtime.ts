@@ -93,7 +93,7 @@ type PartNames =
 
 type Placed = Omit<Html<"input">, "value"> & Html<"form"> & Html<"a">
 
-export type PartAttributes = Pick<Placed, PartNames> &
+export type PartAttributes = Partial<Pick<Placed, PartNames>> &
   Events<HTMLElement, HTMLElementEventMap> &
   Pick<Common, "for" | "ref" | "role"> & {
     readonly style?: Styles

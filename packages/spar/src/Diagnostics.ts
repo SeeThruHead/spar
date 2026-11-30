@@ -28,6 +28,11 @@ const atBuild = {
     what: "View.of was given something other than a view's name or a function written in place, or Props.view something other than a function written in place, so the build cannot see what it reads.",
     fix: "Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).",
   },
+  SPAR_SPREAD_AFTER_HANDLER: {
+    kind: "build",
+    what: "An element has a spread after a handler, a ref or a use. What is in the spread silently replaces it.",
+    fix: "Give behaviour as parts, which are joined: <button use={menu.trigger} onClick={mine}>. Or write the spread first, where what the element writes itself is what it has.",
+  },
   SPAR_TWO_SPREADS: {
     kind: "build",
     what: "An element has two spreads. The second silently replaces what both have: a handler, a ref, an id.",

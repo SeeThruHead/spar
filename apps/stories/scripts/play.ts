@@ -57,6 +57,19 @@ const staysOnScreen = async (
   page: Page,
   role: "tooltip" | "dialog" | "listbox" | "menu",
 ): Promise<void> => {
+  await page.getByRole(role).waitFor()
+  await page
+    .waitForFunction(
+      (name) => {
+        const box = document.querySelector(`[role=${name}]`)?.getBoundingClientRect()
+
+        return box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight
+      },
+      role,
+      { timeout: 2000 },
+    )
+    .catch(() => null)
+
   const box = await page.getByRole(role).boundingBox()
   const view = page.viewportSize()
   if (box === null || view === null) throw new Error(`The ${role} has no place on the page`)

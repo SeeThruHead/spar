@@ -75,6 +75,7 @@ export const NumberField = Props.view({
         −
       </button>
       <input
+        {...Form.text(field)}
         id={id}
         type="text"
         inputMode="decimal"
@@ -85,7 +86,6 @@ export const NumberField = Props.view({
         aria-valuenow={Reactive.map(field.value, numberOf)}
         aria-describedby={`${id}-problem`}
         onKeydown={keyed(field, { min, max, step })}
-        {...Form.text(field)}
       />
       <button
         type="button"

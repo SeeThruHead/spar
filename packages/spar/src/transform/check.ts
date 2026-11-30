@@ -14,6 +14,7 @@ export type Violation = {
     | Live.Rule
     | "jsx-only-in-views"
     | "two-spreads"
+    | "spread-after-handler"
     | "jsx-inside-its-effect"
     | "no-effect-run-in-views"
     | "child-needs-a-service"
@@ -63,6 +64,7 @@ const codes = {
   "row-not-followed": "SPAR_ROW_NOT_FOLLOWED",
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
   "two-spreads": "SPAR_TWO_SPREADS",
+  "spread-after-handler": "SPAR_SPREAD_AFTER_HANDLER",
   "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
   "child-needs-a-service": "SPAR_CHILD_NEEDS_A_SERVICE",
@@ -107,8 +109,24 @@ const isOpening = Schema.is(
   }),
 )
 
-const isOverwritten = (node: unknown): boolean =>
-  isOpening(node) && node.attributes.filter(({ type }) => type === "JSXSpreadAttribute").length > 1
+const isSpread = ({ type }: { readonly type: string }): boolean => type === "JSXSpreadAttribute"
+
+const isBehaviour = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("JSXAttribute"),
+    name: Schema.Struct({ name: Schema.String.check(Schema.isPattern(/^(on[A-Z]|ref$|use$)/)) }),
+  }),
+)
+
+const lost = (node: unknown): ReadonlyArray<Violation["rule"]> => {
+  if (!isOpening(node)) return []
+  if (node.attributes.filter(isSpread).length > 1) return ["two-spreads"]
+
+  const beforeSpread = Array.takeWhile(node.attributes, (attribute) => !isSpread(attribute))
+  if (beforeSpread.length === node.attributes.length) return []
+
+  return beforeSpread.some(isBehaviour) ? ["spread-after-handler"] : []
+}
 
 const ruleFor = (
   node: unknown,
@@ -118,9 +136,8 @@ const ruleFor = (
 ): ReadonlyArray<Violation["rule"]> => {
   if (jsxTypes.has(type)) return isDrawn ? [] : jsxRule[where]
   if (isEffectCall(node)) return ["no-effect-run-in-views"]
-  if (isOverwritten(node)) return ["two-spreads"]
 
-  return []
+  return lost(node)
 }
 
 const visit = (

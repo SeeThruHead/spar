@@ -1583,7 +1583,8 @@ They are joined, on the page and the server:
   differently die (`SPAR_PARTS_DISAGREE`).
 
 Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), because the second silently
-replaces what both have. A part given as a component's prop has the Schema `Part.Part`.
+replaces what both have. So is a spread after a handler, a ref or a `use`
+(`SPAR_SPREAD_AFTER_HANDLER`); a spread before them leaves them as written. A part given as a component's prop has the Schema `Part.Part`.
 
 ### Reactive
 
@@ -5056,6 +5057,14 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 View.of was given something other than a view's name or a function written in place, or Props.view something other than a function written in place, so the build cannot see what it reads.
 
 Fix: Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_SPREAD_AFTER_HANDLER
+
+An element has a spread after a handler, a ref or a use. What is in the spread silently replaces it.
+
+Fix: Give behaviour as parts, which are joined: <button use={menu.trigger} onClick={mine}>. Or write the spread first, where what the element writes itself is what it has.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
