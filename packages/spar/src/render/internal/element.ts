@@ -19,7 +19,17 @@ export type Mounted<A> = Listed<A> & {
   readonly mount: (key: string, item: Reactive<A>) => Effect.Effect<Element, never, Scope.Scope>
 }
 
-export type Rows<A> = Drawn<A> | Mounted<A>
+export type Told<A> = Listed<A> & {
+  readonly kind: "told by its first row"
+  readonly tell: (wanted: ReadonlyArray<readonly [string, A]>) => Drawn<A> | Mounted<A>
+}
+
+export type Rows<A> = Drawn<A> | Mounted<A> | Told<A>
+
+export const toldBy = <A>(
+  rows: Rows<A>,
+  wanted: ReadonlyArray<readonly [string, A]>,
+): Drawn<A> | Mounted<A> => (rows.kind === "told by its first row" ? rows.tell(wanted) : rows)
 
 export type Intrinsic = {
   readonly [TypeId]: "Intrinsic"

@@ -1,6 +1,6 @@
-import { Option } from "effect"
+import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Props, Reactive, Router } from "spar"
+import { Reactive, Router } from "spar"
 import {
   ProductParams,
   ProductQuery,
@@ -24,50 +24,46 @@ const statusIn = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
         onSuccess: () => "loaded",
       })
 
-const ProductPage = Component.make(
-  { params: Props.Reactive(ProductParams) },
-  function* ProductPage({ params }) {
-    const router = yield* Router.Router
-    const product = yield* ProductQuery.ask(Reactive.map(params, (now) => now.id))
-    const found = Reactive.map(product.result, AsyncResult.value)
-    const supplier = yield* SupplierQuery.ask(
-      Reactive.map(found, (shown) => Option.map(shown, (now) => now.supplierId)),
-    )
+const ProductPage = Effect.fn("ProductPage")(function* ({
+  params,
+}: {
+  readonly params: Reactive.Reactive<typeof ProductParams.Type>
+}) {
+  const router = yield* Router.Router
+  const product = yield* ProductQuery.ask(Reactive.map(params, (now) => now.id))
+  const found = Reactive.map(product.result, AsyncResult.value)
+  const supplier = yield* SupplierQuery.ask(
+    Reactive.map(found, (shown) => Option.map(shown, (now) => now.supplierId)),
+  )
 
-    return {
-      name: Reactive.map(found, (shown) =>
-        Option.match(shown, { onNone: () => "", onSome: (now) => now.name }),
-      ),
-      status: Reactive.map(product.result, statusIn),
-      supplier: Reactive.map(supplier.result, (result) =>
-        Option.match(AsyncResult.value(result), { onNone: () => "", onSome: (now) => now.name }),
-      ),
-      supplierStatus: Reactive.map(supplier.result, statusIn),
-      back: router.link(home, {}),
-    }
-  },
-  ProductView,
-)
+  return {
+    name: Reactive.map(found, (shown) =>
+      Option.match(shown, { onNone: () => "", onSome: (now) => now.name }),
+    ),
+    status: Reactive.map(product.result, statusIn),
+    supplier: Reactive.map(supplier.result, (result) =>
+      Option.match(AsyncResult.value(result), { onNone: () => "", onSome: (now) => now.name }),
+    ),
+    supplierStatus: Reactive.map(supplier.result, statusIn),
+    back: router.link(home, {}),
+  }
+}, Effect.map(ProductView))
 
-export const Site = Component.make(
-  {},
-  function* Site() {
-    const router = yield* Router.Router
+export const Site = Effect.fn("Site")(function* () {
+  const router = yield* Router.Router
 
-    return {
-      cheese: router.link(productRoute, { id: "cheese" }),
-      bread: router.link(productRoute, { id: "bread" }),
-      page: yield* Router.outlet({
-        routes: [
-          Router.on(home, Shop),
-          Router.on(twoAtOnceRoute, TwoAtOnce),
-          Router.on(nestedRoute, Nested),
-          Router.live(productRoute, ProductPage),
-          Router.live(slowRoute, ProductPage),
-        ],
-        otherwise: MissingView,
-      }),
-    }
-  },
-  SiteView,
-)
+  return {
+    cheese: router.link(productRoute, { id: "cheese" }),
+    bread: router.link(productRoute, { id: "bread" }),
+    page: yield* Router.outlet({
+      routes: [
+        Router.on(home, Shop),
+        Router.on(twoAtOnceRoute, TwoAtOnce),
+        Router.on(nestedRoute, Nested),
+        Router.live(productRoute, ProductPage),
+        Router.live(slowRoute, ProductPage),
+      ],
+      otherwise: MissingView,
+    }),
+  }
+}, Effect.map(SiteView))

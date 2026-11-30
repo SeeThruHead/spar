@@ -19,7 +19,7 @@ import { report } from "./crash.ts"
 import * as Dom from "./dom.ts"
 import { HandleTypeId, isHandle } from "./handle.ts"
 import type { Handle } from "./handle.ts"
-import { TypeId, isElement } from "./element.ts"
+import { TypeId, isElement, toldBy } from "./element.ts"
 import type { Drawn, Element, Intrinsic, Mounted, Rows } from "./element.ts"
 import { causedAt, starter, starterIn, traced } from "./listen.ts"
 import { noticed } from "./notice.ts"
@@ -535,10 +535,11 @@ const fillRows = Effect.fnUntraced(function* <A>(
     Effect.flatMap(Ref.getAndSet(claiming, undefined), (claim) => {
       const inside: Place = { ...place, before: anchor, claim }
       const made = Cell.waiting<Entry<A>>()
+      const told = toldBy(rows, wanted)
       const placed = (
-        rows.kind === "drawn"
-          ? drawEach(rows, wanted, positions, keptCount, inside, made)
-          : mountEach(rows, wanted, positions, keptCount, inside, made)
+        told.kind === "drawn"
+          ? drawEach(told, wanted, positions, keptCount, inside, made)
+          : mountEach(told, wanted, positions, keptCount, inside, made)
       ).pipe(Effect.onError(() => Effect.suspend(() => removeEntries(Cell.take(made)))))
 
       return claim === undefined

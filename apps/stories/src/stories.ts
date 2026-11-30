@@ -1,5 +1,5 @@
+import { Form, Reactive, Store, UiState, View } from "spar"
 import { Effect, Schema, pipe } from "effect"
-import { Component, Form, Reactive, Store, UiState } from "spar"
 import {
   Accordion,
   AlertDialog,
@@ -54,82 +54,70 @@ class Saved extends Store.Tag<Saved>()("stories/Saved", {
   },
 }) {}
 
-const ControlsForm = Component.make(
-  {},
-  function* ControlsForm() {
-    const store = yield* Saved
-    const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
-    const compact = yield* UiState.make("compact", Schema.Boolean, false)
+const ControlsForm = Effect.fn("ControlsForm")(function* () {
+  const store = yield* Saved
+  const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
+  const compact = yield* UiState.make("compact", Schema.Boolean, false)
 
-    return {
-      name: form.field("name"),
-      plan: Select({
-        id: "plan",
-        label: "Plan",
-        field: form.field("plan"),
-        options: [
-          { value: "free", label: "Free" },
-          { value: "team", label: "Team" },
-        ],
-      }),
-      news: form.field("news"),
-      busy: form.submitting,
-      compact,
-      idle,
-      saved: store.select.text,
-      onSubmit: form.submit((profile) =>
-        store.commands.saved(`${profile.name} on the ${profile.plan} plan`),
-      ),
-      onToggleCompact: UiState.update(compact, (on) => !on),
-      onReset: form.reset,
-    }
-  },
-  ControlsView,
-)
+  return {
+    name: form.field("name"),
+    plan: Select({
+      id: "plan",
+      label: "Plan",
+      field: form.field("plan"),
+      options: [
+        { value: "free", label: "Free" },
+        { value: "team", label: "Team" },
+      ],
+    }),
+    news: form.field("news"),
+    busy: form.submitting,
+    compact,
+    idle,
+    saved: store.select.text,
+    onSubmit: form.submit((profile) =>
+      store.commands.saved(`${profile.name} on the ${profile.plan} plan`),
+    ),
+    onToggleCompact: UiState.update(compact, (on) => !on),
+    onReset: form.reset,
+  }
+}, Effect.map(ControlsView))
 
 export const Controls = Saved.with(ControlsForm)
 
-export const TabsStory = Component.make(
-  {},
-  function* TabsStory() {
-    return {
-      tabs: yield* Tabs.mount({
-        label: "Project sections",
-        tabs: [
-          {
-            id: "overview",
-            title: "Overview",
-            content: TextView({ text: "What the project is." }),
-          },
-          { id: "members", title: "Members", content: TextView({ text: "Who is on it." }) },
-          { id: "billing", title: "Billing", content: TextView({ text: "What it costs." }) },
-        ],
-      }),
-    }
-  },
-  TabsStoryView,
-)
+export const TabsStory = Effect.fn("TabsStory")(function* () {
+  return {
+    tabs: yield* View.mount(Tabs, {
+      label: "Project sections",
+      tabs: [
+        {
+          id: "overview",
+          title: "Overview",
+          content: TextView({ text: "What the project is." }),
+        },
+        { id: "members", title: "Members", content: TextView({ text: "Who is on it." }) },
+        { id: "billing", title: "Billing", content: TextView({ text: "What it costs." }) },
+      ],
+    }),
+  }
+}, Effect.map(TabsStoryView))
 
-export const AccordionStory = Component.make(
-  {},
-  function* AccordionStory() {
-    return {
-      accordion: yield* Accordion.mount({
-        several: false,
-        sections: [
-          {
-            id: "billing",
-            title: "Billing",
-            content: TextView({ text: "Invoices go out monthly." }),
-          },
-          { id: "access", title: "Access", content: TextView({ text: "Owners invite members." }) },
-          { id: "data", title: "Your data", content: TextView({ text: "Export it at any time." }) },
-        ],
-      }),
-    }
-  },
-  AccordionStoryView,
-)
+export const AccordionStory = Effect.fn("AccordionStory")(function* () {
+  return {
+    accordion: yield* View.mount(Accordion, {
+      several: false,
+      sections: [
+        {
+          id: "billing",
+          title: "Billing",
+          content: TextView({ text: "Invoices go out monthly." }),
+        },
+        { id: "access", title: "Access", content: TextView({ text: "Owners invite members." }) },
+        { id: "data", title: "Your data", content: TextView({ text: "Export it at any time." }) },
+      ],
+    }),
+  }
+}, Effect.map(AccordionStoryView))
 
 const Delivery = Schema.Struct({
   speed: Schema.String.check(Schema.makeFilter((speed) => speed !== "" || "Pick a speed")),
@@ -146,235 +134,187 @@ class Ordered extends Store.Tag<Ordered>()("stories/Ordered", {
   },
 }) {}
 
-const DeliveryForm = Component.make(
-  {},
-  function* DeliveryForm() {
-    const store = yield* Ordered
-    const form = yield* Form.make(Delivery, { speed: "" })
+const DeliveryForm = Effect.fn("DeliveryForm")(function* () {
+  const store = yield* Ordered
+  const form = yield* Form.make(Delivery, { speed: "" })
 
-    return {
-      speed: RadioGroup({
-        id: "speed",
-        label: "Delivery",
-        field: form.field("speed"),
-        choices: [
-          { value: "standard", label: "Standard" },
-          { value: "express", label: "Express" },
-          { value: "pickup", label: "Pick up" },
-        ],
-      }),
-      busy: form.submitting,
-      ordered: store.select.speed,
-      onSubmit: form.submit(({ speed }) => store.commands.ordered(speed)),
-    }
-  },
-  RadioGroupStoryView,
-)
+  return {
+    speed: RadioGroup({
+      id: "speed",
+      label: "Delivery",
+      field: form.field("speed"),
+      choices: [
+        { value: "standard", label: "Standard" },
+        { value: "express", label: "Express" },
+        { value: "pickup", label: "Pick up" },
+      ],
+    }),
+    busy: form.submitting,
+    ordered: store.select.speed,
+    onSubmit: form.submit(({ speed }) => store.commands.ordered(speed)),
+  }
+}, Effect.map(RadioGroupStoryView))
 
 export const RadioGroupStory = Ordered.with(DeliveryForm)
 
-export const MenuStory = Component.make(
-  {},
-  function* MenuStory() {
-    const chosen = yield* UiState.make("chosen", Schema.String, "none")
+export const MenuStory = Effect.fn("MenuStory")(function* () {
+  const chosen = yield* UiState.make("chosen", Schema.String, "none")
 
-    return {
-      chosen,
-      menu: yield* Menu.mount({
-        label: "More actions",
-        text: "More actions",
-        items: [
-          { label: "Rename", onChoose: UiState.set(chosen, "Rename") },
-          { label: "Duplicate", onChoose: UiState.set(chosen, "Duplicate") },
-          { label: "Archive", onChoose: UiState.set(chosen, "Archive") },
-        ],
-      }),
-    }
-  },
-  MenuStoryView,
-)
+  return {
+    chosen,
+    menu: yield* View.mount(Menu, {
+      label: "More actions",
+      text: "More actions",
+      items: [
+        { label: "Rename", onChoose: UiState.set(chosen, "Rename") },
+        { label: "Duplicate", onChoose: UiState.set(chosen, "Duplicate") },
+        { label: "Archive", onChoose: UiState.set(chosen, "Archive") },
+      ],
+    }),
+  }
+}, Effect.map(MenuStoryView))
 
-export const DialogStory = Component.make(
-  {},
-  function* DialogStory() {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
+export const DialogStory = Effect.fn("DialogStory")(function* () {
+  const open = yield* UiState.make("open", Schema.Boolean, false)
 
-    return {
-      idle,
-      onOpen: UiState.set(open, true),
-      dialog: yield* pipe(
-        open,
-        Reactive.when(
-          Dialog(
-            { id: "details", title: "Project details" },
-            Effect.sync(() =>
-              TextView({ text: "Created last spring, three members, on the team plan." }),
-            ),
+  return {
+    idle,
+    onOpen: UiState.set(open, true),
+    dialog: yield* pipe(
+      open,
+      Reactive.when(
+        Dialog(
+          { id: "details", title: "Project details" },
+          Effect.sync(() =>
+            TextView({ text: "Created last spring, three members, on the team plan." }),
           ),
-          { onClose: UiState.set(open, false) },
         ),
+        { onClose: UiState.set(open, false) },
       ),
-    }
-  },
-  DialogStoryView,
-)
+    ),
+  }
+}, Effect.map(DialogStoryView))
 
-export const AlertDialogStory = Component.make(
-  {},
-  function* AlertDialogStory() {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const kept = yield* UiState.make("kept", Schema.Boolean, true)
+export const AlertDialogStory = Effect.fn("AlertDialogStory")(function* () {
+  const open = yield* UiState.make("open", Schema.Boolean, false)
+  const kept = yield* UiState.make("kept", Schema.Boolean, true)
 
-    return {
-      idle,
-      project: Reactive.map(kept, (now) => (now ? "kept" : "deleted")),
-      onOpen: UiState.set(open, true),
-      dialog: yield* pipe(
-        open,
-        Reactive.when(AlertDialog, {
-          id: "delete",
-          title: "Delete the project?",
-          text: "Everyone on the team loses it. This cannot be undone.",
-          confirm: "Delete it",
-          cancel: "Keep it",
-          onConfirm: [UiState.set(open, false), UiState.set(kept, false)],
-          onCancel: UiState.set(open, false),
-        }),
-      ),
-    }
-  },
-  AlertDialogStoryView,
-)
+  return {
+    idle,
+    project: Reactive.map(kept, (now) => (now ? "kept" : "deleted")),
+    onOpen: UiState.set(open, true),
+    dialog: yield* pipe(
+      open,
+      Reactive.when(AlertDialog, {
+        id: "delete",
+        title: "Delete the project?",
+        text: "Everyone on the team loses it. This cannot be undone.",
+        confirm: "Delete it",
+        cancel: "Keep it",
+        onConfirm: [UiState.set(open, false), UiState.set(kept, false)],
+        onCancel: UiState.set(open, false),
+      }),
+    ),
+  }
+}, Effect.map(AlertDialogStoryView))
 
 const Sound = Schema.Struct({ volume: Schema.String })
 
-export const SliderStory = Component.make(
-  {},
-  function* SliderStory() {
-    const form = yield* Form.make(Sound, { volume: "30" })
+export const SliderStory = Effect.fn("SliderStory")(function* () {
+  const form = yield* Form.make(Sound, { volume: "30" })
 
-    return { volume: form.field("volume") }
-  },
-  SliderStoryView,
-)
+  return { volume: form.field("volume") }
+}, Effect.map(SliderStoryView))
 
-export const ToastStory = Component.make(
-  {},
-  function* ToastStory() {
-    const toasts = yield* Toast.Toasts
+export const ToastStory = Effect.fn("ToastStory")(function* () {
+  const toasts = yield* Toast.Toasts
 
-    return {
-      idle,
-      onNotify: toasts.show("Your changes are saved", "success"),
-      onWarn: toasts.show("The server could not be reached", "problem"),
-    }
-  },
-  ToastStoryView,
-)
+  return {
+    idle,
+    onNotify: toasts.show("Your changes are saved", "success"),
+    onWarn: toasts.show("The server could not be reached", "problem"),
+  }
+}, Effect.map(ToastStoryView))
 
-export const TooltipStory = Component.make(
-  {},
-  function* TooltipStory() {
-    return { tip: yield* Tooltip.make("Removes the project for everyone on the team") }
-  },
-  TooltipStoryView,
-)
+export const TooltipStory = Effect.fn("TooltipStory")(function* () {
+  return { tip: yield* Tooltip.make("Removes the project for everyone on the team") }
+}, Effect.map(TooltipStoryView))
 
-export const PopoverStory = Component.make(
-  {},
-  function* PopoverStory() {
-    return {
-      popover: yield* Popover.mount({
-        label: "Sharing",
-        text: "Share",
-        content: TextView({
-          text: "Anyone with the link can view this project. Members can also edit it and invite others.",
-        }),
+export const PopoverStory = Effect.fn("PopoverStory")(function* () {
+  return {
+    popover: yield* View.mount(Popover, {
+      label: "Sharing",
+      text: "Share",
+      content: TextView({
+        text: "Anyone with the link can view this project. Members can also edit it and invite others.",
       }),
-    }
-  },
-  PopoverStoryView,
-)
+    }),
+  }
+}, Effect.map(PopoverStoryView))
 
-export const DatePickerStory = Component.make(
-  {},
-  function* DatePickerStory() {
-    const day = yield* UiState.make("start", Schema.String, "2026-11-26")
+export const DatePickerStory = Effect.fn("DatePickerStory")(function* () {
+  const day = yield* UiState.make("start", Schema.String, "2026-11-26")
 
-    return {
-      day,
-      picker: yield* DatePicker.mount({
-        label: "Start",
-        name: "start",
-        value: day,
-        onChange: (picked) => UiState.set(day, picked),
-      }),
-    }
-  },
-  DatePickerStoryView,
-)
+  return {
+    day,
+    picker: yield* View.mount(DatePicker, {
+      label: "Start",
+      name: "start",
+      value: day,
+      onChange: (picked) => UiState.set(day, picked),
+    }),
+  }
+}, Effect.map(DatePickerStoryView))
 
-export const CalendarStory = Component.make(
-  {},
-  function* CalendarStory() {
-    const day = yield* UiState.make("day", Schema.String, "2026-11-26")
+export const CalendarStory = Effect.fn("CalendarStory")(function* () {
+  const day = yield* UiState.make("day", Schema.String, "2026-11-26")
 
-    return {
-      day,
-      calendar: yield* Calendar.mount({
-        label: "Due date",
-        value: day,
-        autoFocus: false,
-        onChange: (picked) => UiState.set(day, picked),
-      }),
-    }
-  },
-  CalendarStoryView,
-)
+  return {
+    day,
+    calendar: yield* View.mount(Calendar, {
+      label: "Due date",
+      value: day,
+      autoFocus: false,
+      onChange: (picked) => UiState.set(day, picked),
+    }),
+  }
+}, Effect.map(CalendarStoryView))
 
-export const ComboboxStory = Component.make(
-  {},
-  function* ComboboxStory() {
-    const fruit = yield* UiState.make("fruit", Schema.String, "")
+export const ComboboxStory = Effect.fn("ComboboxStory")(function* () {
+  const fruit = yield* UiState.make("fruit", Schema.String, "")
 
-    return {
-      picked: fruit,
-      combobox: yield* Combobox.mount({
-        label: "Fruit",
-        name: "fruit",
-        choices: [
-          { value: "apple", label: "Apple" },
-          { value: "banana", label: "Banana" },
-          { value: "mango", label: "Mango" },
-          { value: "orange", label: "Orange" },
-        ],
-        value: fruit,
-        onChange: (value) => UiState.set(fruit, value),
-      }),
-    }
-  },
-  ComboboxStoryView,
-)
+  return {
+    picked: fruit,
+    combobox: yield* View.mount(Combobox, {
+      label: "Fruit",
+      name: "fruit",
+      choices: [
+        { value: "apple", label: "Apple" },
+        { value: "banana", label: "Banana" },
+        { value: "mango", label: "Mango" },
+        { value: "orange", label: "Orange" },
+      ],
+      value: fruit,
+      onChange: (value) => UiState.set(fruit, value),
+    }),
+  }
+}, Effect.map(ComboboxStoryView))
 
-export const ListboxStory = Component.make(
-  {},
-  function* ListboxStory() {
-    const size = yield* UiState.make("size", Schema.String, "m")
+export const ListboxStory = Effect.fn("ListboxStory")(function* () {
+  const size = yield* UiState.make("size", Schema.String, "m")
 
-    return {
-      chosen: size,
-      listbox: yield* Listbox.mount({
-        label: "Size",
-        name: "size",
-        choices: [
-          { value: "s", label: "Small" },
-          { value: "m", label: "Medium" },
-          { value: "l", label: "Large" },
-        ],
-        value: size,
-        onChange: (value) => UiState.set(size, value),
-      }),
-    }
-  },
-  ListboxStoryView,
-)
+  return {
+    chosen: size,
+    listbox: yield* View.mount(Listbox, {
+      label: "Size",
+      name: "size",
+      choices: [
+        { value: "s", label: "Small" },
+        { value: "m", label: "Medium" },
+        { value: "l", label: "Large" },
+      ],
+      value: size,
+      onChange: (value) => UiState.set(size, value),
+    }),
+  }
+}, Effect.map(ListboxStoryView))

@@ -1,14 +1,16 @@
 import { Effect } from "effect"
-import { isPlainView } from "./internal/component.ts"
+import { isComponent, isPlainView, nameOf } from "./internal/component.ts"
 import { inContext } from "./internal/context.ts"
 import { drawingNow } from "./internal/drawing.ts"
 import { keyed } from "./internal/element.ts"
-import type { Element } from "./internal/element.ts"
-import { map } from "./internal/reactive.ts"
+import type { Drawn, Element, Mounted } from "./internal/element.ts"
+import * as Cell from "./internal/cell.ts"
+import { drawn as inspected } from "./internal/inspect.ts"
+import { map, succeed } from "./internal/reactive.ts"
 import { RowKey } from "./internal/viewScope.ts"
 import type { Reactive } from "./internal/reactive.ts"
 import { child } from "./internal/viewParts.ts"
-import type { Mountable } from "./View.ts"
+import type { Built, Mountable, View } from "./View.ts"
 
 export { fromAtom, fromRef, fromStream, make, map, succeed, zip } from "./internal/reactive.ts"
 export type { Reactive } from "./internal/reactive.ts"
@@ -21,23 +23,67 @@ export const mapBy = <A, Props, R = never>(
 ) =>
   Effect.fnUntraced(function* (list: Reactive<ReadonlyArray<A>>) {
     const context = yield* Effect.context<R>()
+    const listed = { items: list, key }
+    const mounted: Mounted<A> = {
+      ...listed,
+      kind: "mounted",
+      mount: (id, item) =>
+        inContext(Effect.provideService(child(component, toProps(item, id)), RowKey, id), context),
+    }
+    if (isComponent(component)) return keyed(mounted)
+
     if (isPlainView(component)) {
       return keyed({
+        ...listed,
         kind: "drawn",
-        items: list,
-        key,
         draw: (id, item) => drawingNow(context, () => component(toProps(item, id))),
       })
     }
 
+    const told = ([id, first]: readonly [string, A]): Drawn<A> | Mounted<A> => {
+      const props = toProps(succeed(first), id)
+      if (
+        !drawsPlainly(
+          component,
+          drawingNow(context, () => component(props)),
+        )
+      )
+        return mounted
+
+      return {
+        ...listed,
+        kind: "drawn",
+        draw: (rowKey, item) =>
+          drawingNow(context, () => {
+            const given = toProps(item, rowKey)
+
+            return inspected(nameOf(component), undefined, given, component(given))
+          }),
+      }
+    }
+    const found = Cell.make<Drawn<A> | Mounted<A>>(mounted)
+    const isFound = Cell.make(false)
+
     return keyed({
-      kind: "mounted",
-      items: list,
-      key,
-      mount: (id, item) =>
-        inContext(Effect.provideService(child(component, toProps(item, id)), RowKey, id), context),
+      ...listed,
+      kind: "told by its first row",
+      tell: (wanted) => {
+        if (isFound.read()) return found.read()
+
+        wanted.slice(0, 1).forEach((first) => {
+          found.write(told(first))
+          isFound.write(true)
+        })
+
+        return found.read()
+      },
     })
   })
+
+const drawsPlainly = <Props, R>(
+  _component: View<Props> | Built<Props, never, R>,
+  made: unknown,
+): _component is View<Props> => !Effect.isEffect(made)
 
 const shown: ReadonlyArray<"shown"> = ["shown"]
 

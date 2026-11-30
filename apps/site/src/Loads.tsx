@@ -1,7 +1,7 @@
+import { Query, Reactive, UiState } from "spar"
 import { Clock, Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Duration } from "effect"
-import { Component, Props, Query, Reactive, UiState } from "spar"
 
 const Run = Schema.Struct({ run: Schema.Int, at: Schema.Finite })
 
@@ -45,15 +45,20 @@ export const queries = Layer.mergeAll(ProfileQuery.live, OrdersQuery.live, Sugge
 
 const percent = (millis: number): string => `${Math.min(Math.max((millis / scale) * 100, 0), 100)}%`
 
-const LoadRow = Component.make(
-  {
-    name: Schema.String,
-    note: Schema.String,
-    status: Props.Reactive(Schema.String),
-    value: Props.Reactive(Schema.NullOr(Timed)),
-    run: Props.Reactive(Schema.NullOr(Run)),
-  },
-  function* LoadRow({ value, run }) {
+const LoadRow = Effect.fn("LoadRow")(
+  function* ({
+    value,
+    run,
+    name,
+    note,
+    status,
+  }: {
+    readonly name: string
+    readonly note: string
+    readonly status: Reactive.Reactive<string>
+    readonly value: Reactive.Reactive<Timed | null>
+    readonly run: Reactive.Reactive<Run | null>
+  }) {
     const seen = yield* Reactive.zip(value, run)
     const span = Reactive.map(seen, ([timedNow, runNow]) =>
       timedNow === null || runNow === null
@@ -65,12 +70,15 @@ const LoadRow = Component.make(
     )
 
     return {
+      name,
+      note,
+      status,
       took: Reactive.map(span, (now) => (now.width === 0 ? "" : `${now.width} ms`)),
       left: Reactive.map(span, (now) => percent(now.left)),
       width: Reactive.map(span, (now) => percent(now.width)),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <li class="load-row" data-status={props.status}>
       <span class="load-name">{props.name}</span>
       <span class="load-note">{props.note}</span>
@@ -81,7 +89,7 @@ const LoadRow = Component.make(
         {props.took}
       </output>
     </li>
-  ),
+  )),
 )
 
 const endOf = (found: Timed | null): number => found?.endedAt ?? 0
@@ -107,9 +115,8 @@ const told = (run: Run | null, ends: ReadonlyArray<number>): string => {
   return `Three requests that take 1,300 ms between them were done ${Math.max(...ends) - run.at} ms after the press.`
 }
 
-export const Loads = Component.make(
-  {},
-  function* Loads() {
+export const Loads = Effect.fn("Loads")(
+  function* () {
     const run = yield* UiState.make("run", Schema.NullOr(Run), null)
     const asked = Reactive.map(run, Option.fromNullOr)
     const profile = yield* Effect.map(ProfileQuery.ask(asked), shownOf)
@@ -143,7 +150,7 @@ export const Loads = Component.make(
       }),
     }
   },
-  ({ profile, orders, suggestions, run, summary, onRun }) => (
+  Effect.map(({ profile, orders, suggestions, run, summary, onRun }) => (
     <section class="demo" aria-label="Live example: three requests">
       <p class="demo-label">Live example</p>
       <p>
@@ -165,5 +172,5 @@ export const Loads = Component.make(
         devtools in the top bar and press again to see the same thing as a trace.
       </p>
     </section>
-  ),
+  )),
 )
