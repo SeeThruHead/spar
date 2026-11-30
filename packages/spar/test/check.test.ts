@@ -137,6 +137,12 @@ describe("the JSX build check", () => {
     expect(rules(source)).toEqual(["jsx-only-in-views"])
   })
 
+  it("rejects a second spread on an element, where the first would be lost", () => {
+    expect(rules("const A = (props) => <p {...props.a} {...props.b} />")).toEqual(["two-spreads"])
+    expect(rules("const A = (props) => <p {...props.a} id={props.b} />")).toEqual([])
+    expect(rules("const A = (props) => <Row {...props.a} {...props.b} />")).toEqual([])
+  })
+
   it("rejects running an Effect from a view and reports where", () => {
     const source = `export const Count = function Count({ count }) {\n  const now = Effect.runSync(held.get)\n  return <output>{now}</output>\n}`
 

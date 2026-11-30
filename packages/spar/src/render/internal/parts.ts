@@ -1,0 +1,109 @@
+import { Array, Predicate } from "effect"
+import { toAction } from "./action.ts"
+import { isEach } from "./given.ts"
+import { hole } from "./live.ts"
+import * as Diagnostics from "./said.ts"
+import { whatIs } from "./whatIs.ts"
+
+export const PartTypeId = "~spar/Part"
+
+type Attributes = Readonly<Record<string, unknown>>
+
+export type Part = { readonly [PartTypeId]: Attributes }
+
+export const isPart = (value: unknown): value is Part => Predicate.hasProperty(value, PartTypeId)
+
+const isLeftOut = (value: unknown): boolean => Predicate.isNullish(value) || value === false
+
+const refused = (value: unknown): Error =>
+  new Error(
+    Diagnostics.text("SPAR_ATTRIBUTE_NOT_SET", {
+      said: `use was given something it cannot be: ${whatIs(value)}.`,
+    }),
+  )
+
+const disagreeing = (name: string): Error =>
+  new Error(
+    Diagnostics.text("SPAR_PARTS_DISAGREE", {
+      said: `Two parts used on one element each set ${name}, to different values.`,
+    }),
+  )
+
+const partsIn = (used: unknown): ReadonlyArray<Attributes> => {
+  if (isLeftOut(used)) return []
+  if (isPart(used)) return [used[PartTypeId]]
+  if (Array.isArray(used)) return used.flatMap(partsIn)
+
+  throw refused(used)
+}
+
+const isEvent = (name: string): boolean => /^on[A-Z]/.test(name)
+
+const joinedByName: ReadonlySet<string> = new Set([
+  "aria-controls",
+  "aria-describedby",
+  "aria-details",
+  "aria-flowto",
+  "aria-labelledby",
+  "aria-owns",
+])
+
+type Values = ReadonlyArray<unknown>
+
+const given = (values: Values): Values => values.filter(Predicate.isNotNullish)
+
+const handlers = (values: Values): unknown => {
+  const [only, ...others] = given(values)
+  if (others.length === 0) return only
+
+  return (event: Event): unknown => given(values).map((handler) => toAction(handler, event))
+}
+
+const words = (...values: Values): string | null => {
+  const said = values.filter((value) => !isLeftOut(value) && value !== "").map(String)
+
+  return said.length === 0 ? null : said.join(" ")
+}
+
+const styles = (values: Values): unknown => {
+  const all = given(values)
+  if (all.length < 2) return all[0]
+  if (!all.every((value) => isEach("style", value))) throw disagreeing("style")
+
+  return all.reduce((one, other) => Object.assign({}, one, other))
+}
+
+type Held = { readonly own: Values; readonly parts: Values }
+
+const agreed = (name: string, { own, parts }: Held): unknown => {
+  if (own.length > 0) return own[0]
+  if (Array.dedupeWith(parts, Object.is).length > 1) throw disagreeing(name)
+
+  return parts[0]
+}
+
+const joined = (name: string, held: Held): unknown => {
+  const values = [...held.parts, ...held.own]
+  if (isEvent(name)) return handlers(values)
+  if (name === "ref") return given(values)
+  if (name === "style") return styles(values)
+  if (joinedByName.has(name)) return hole(given(values), words)
+
+  return agreed(name, held)
+}
+
+const valuesOf = (name: string, from: ReadonlyArray<Attributes>): Values =>
+  from.filter((attributes) => name in attributes).map((attributes) => attributes[name])
+
+export const withParts = (props: Attributes): Attributes => {
+  const parts = partsIn(props["use"])
+  const own = Object.fromEntries(Object.entries(props).filter(([name]) => name !== "use"))
+  const names = Array.dedupe([...parts.flatMap(Object.keys), ...Object.keys(own)])
+
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      joined(name, { own: valuesOf(name, [own]), parts: valuesOf(name, parts) }),
+    ]),
+  )
+}

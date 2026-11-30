@@ -192,6 +192,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "is not assignable to type 'boolean | Derived<boolean>'",
   },
   {
+    file: "two-spreads.tsx",
+    rule: "Spreading two records on one element, where the second replaces the first's handlers",
+    by: "build",
+    expect: "two-spreads",
+  },
+  {
+    file: "part-with-a-class.ts",
+    rule: "Giving a part a class: a part is behaviour, and looks are the element's own",
+    by: "types",
+    expect: "'class' does not exist in type",
+  },
+  {
     file: "function-tag-wrong-prop.tsx",
     rule: "Giving a function used as a tag a Reactive of another type than its prop",
     by: "types",

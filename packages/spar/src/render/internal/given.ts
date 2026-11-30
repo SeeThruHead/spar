@@ -64,6 +64,7 @@ export const markup = (value: unknown): string => {
 export const ref = (value: unknown): ReadonlyArray<Handle> => {
   if (isHandle(value)) return [value]
   if (Predicate.isNullish(value)) return []
+  if (Array.isArray(value)) return value.flatMap(ref)
 
   throw refused("ref", value)
 }

@@ -1547,6 +1547,44 @@ has no other children. It is drawn the same on the server, and hydrating keeps t
 server sent. Use it for HTML you made yourself, such as rendered markdown; never for text a user
 typed.
 
+### Part
+
+A part is what one element needs to take part in a behaviour: attributes, a ref and handlers, never
+looks. `Part.make({ ... })` makes one, in an Effect that a component yields, and an element takes it
+with `use`:
+
+```tsx
+const menu = Effect.fnUntraced(function* () {
+  const anchor = yield* Handle.make
+
+  return {
+    anchor,
+    trigger: Part.make({
+      ref: anchor,
+      "aria-describedby": "menu",
+      "aria-haspopup": "menu",
+      type: "button",
+      title: "from the part",
+      style: { top: "1px", left: "2px" },
+      onClick: Events.prevent(() => note("menu")),
+    }),
+  }
+})
+```
+
+(`packages/spar/test/parts.test.tsx`)
+
+`<button use={menu.trigger} class="mine" onClick={mine}>`, or several, `use={[tip.trigger, menu.trigger]}`.
+They are joined, on the page and the server:
+
+- every handler runs, in order, the element's own last, and every ref attaches;
+- `aria-describedby`, `aria-labelledby`, `aria-controls` and the like hold what all of them say;
+- any other attribute is the element's own if it sets it, and the parts' if not. Two parts that set one
+  differently die (`SPAR_PARTS_DISAGREE`).
+
+Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), because the second silently
+replaces what both have. A part given as a component's prop has the Schema `Part.Part`.
+
 ### Reactive
 
 A `Reactive<A>` is a value that changes: `get` reads it and `changes` is a stream that starts with
@@ -4978,6 +5016,14 @@ Fix: Write the view inside it: View.of((props: { readonly count: number }) => <p
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
+#### SPAR_TWO_SPREADS
+
+An element has two spreads. The second silently replaces what both have: a handler, a ref, an id.
+
+Fix: Give behaviour as parts, which are joined: <button use={[tip.trigger, menu.trigger]}>. Put plain props in one record.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
 #### SPAR_JSX_OUTSIDE_VIEW
 
 JSX is in a place the build does not follow: a call, || or ??, or an expression of a function that is not a view.
@@ -5138,11 +5184,19 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+#### SPAR_PARTS_DISAGREE
+
+Two parts used on one element each set the same attribute, to different values.
+
+Fix: Set it on the element itself, which wins over its parts, or use the parts on two elements.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 #### SPAR_ATTRIBUTE_NOT_SET
 
 An element was given an attribute, class, style, ref, markup or handler that it cannot be.
 
-Fix: An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.
+Fix: An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, use takes Parts, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

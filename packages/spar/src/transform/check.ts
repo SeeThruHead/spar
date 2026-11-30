@@ -13,6 +13,7 @@ export type Violation = {
     | "handle-read-as-value"
     | Live.Rule
     | "jsx-only-in-views"
+    | "two-spreads"
     | "jsx-inside-its-effect"
     | "no-effect-run-in-views"
     | "child-needs-a-service"
@@ -61,6 +62,7 @@ const codes = {
   "row-without-a-key": "SPAR_ROW_WITHOUT_A_KEY",
   "row-not-followed": "SPAR_ROW_NOT_FOLLOWED",
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
+  "two-spreads": "SPAR_TWO_SPREADS",
   "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
   "child-needs-a-service": "SPAR_CHILD_NEEDS_A_SERVICE",
@@ -97,6 +99,17 @@ const whereInside = (node: unknown, type: string, where: Where): Where => {
   return functions.has(type) ? "view" : where
 }
 
+const isOpening = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("JSXOpeningElement"),
+    name: Schema.Struct({ name: Schema.String.check(Schema.isPattern(/^[a-z]/)) }),
+    attributes: Schema.Array(Schema.Struct({ type: Schema.String })),
+  }),
+)
+
+const isOverwritten = (node: unknown): boolean =>
+  isOpening(node) && node.attributes.filter(({ type }) => type === "JSXSpreadAttribute").length > 1
+
 const ruleFor = (
   node: unknown,
   type: string,
@@ -105,6 +118,7 @@ const ruleFor = (
 ): ReadonlyArray<Violation["rule"]> => {
   if (jsxTypes.has(type)) return isDrawn ? [] : jsxRule[where]
   if (isEffectCall(node)) return ["no-effect-run-in-views"]
+  if (isOverwritten(node)) return ["two-spreads"]
 
   return []
 }
