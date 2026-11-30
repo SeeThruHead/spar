@@ -240,6 +240,14 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_PART_GREW
+
+A part that changes was given an attribute it did not start with, so nothing on the element follows it.
+
+Fix: Give the part every attribute it may have from the start, as null when it has none. To use a part only sometimes, choose between two elements with a ternary.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_PARTS_DISAGREE
 
 Two parts used on one element each set the same attribute, to different values.

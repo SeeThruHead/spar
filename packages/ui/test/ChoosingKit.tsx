@@ -31,7 +31,8 @@ export const Twins = Effect.fn("Twins")(
       onToggle,
       toggle: Headless.Toggle.part({ pressed: on, onToggle }),
       styled: RadioGroup({ id: "plan", label: "Plan", field: form.field("plan"), choices: plans }),
-      radios: Headless.RadioGroup.make({ id: "plan", field: form.field("plan"), choices: plans }),
+      plans,
+      field: form.field("plan"),
       problem: form.field("plan").error,
     }
   },
@@ -44,15 +45,15 @@ export const Twins = Effect.fn("Twins")(
         </section>
         <section aria-label="own">
           <button use={props.toggle}>Bold</button>
-          <div use={props.radios.group}>
-            <span use={props.radios.label}>Plan</span>
-            {props.radios.choices.map((choice) => (
-              <label key={choice.value} use={choice.labelled}>
-                <input use={choice.input} />
+          <div use={Headless.RadioGroup.group("plan", props.field)}>
+            <span use={Headless.RadioGroup.label("plan")}>Plan</span>
+            {props.plans.map((choice) => (
+              <label key={choice.value} use={Headless.RadioGroup.labelled("plan", choice)}>
+                <input use={Headless.RadioGroup.input("plan", props.field, choice)} />
                 {choice.label}
               </label>
             ))}
-            <p use={props.radios.problem}>{props.problem}</p>
+            <p use={Headless.RadioGroup.problem("plan")}>{props.problem}</p>
           </div>
         </section>
       </main>

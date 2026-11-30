@@ -1,35 +1,23 @@
 import { Schema } from "effect"
-import { Form, Props, Reactive } from "spar"
+import { Form, Props } from "spar"
+import { Choice } from "./headless/Choice.ts"
+import * as Headless from "./headless/RadioGroup.ts"
 
 export const RadioGroup = Props.view({
   id: Schema.String,
   label: Schema.String,
   field: Form.Field(Schema.String),
-  choices: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+  choices: Schema.Array(Choice),
 })(({ id, label, field, choices }) => (
-  <div
-    class="spar-field"
-    role="radiogroup"
-    aria-labelledby={`${id}-label`}
-    aria-describedby={`${id}-problem`}
-    aria-invalid={field.invalid}
-  >
-    <span id={`${id}-label`}>{label}</span>
+  <div use={Headless.group(id, field)} class="spar-field">
+    <span use={Headless.label(id)}>{label}</span>
     {choices.map((choice) => (
-      <label key={choice.value} class="spar-check" for={`${id}-${choice.value}`}>
-        <input
-          id={`${id}-${choice.value}`}
-          type="radio"
-          name={field.name}
-          value={choice.value}
-          checked={Reactive.map(field.value, (picked) => picked === choice.value)}
-          onChange={field.change(choice.value)}
-          onBlur={field.touch}
-        />
+      <label key={choice.value} use={Headless.labelled(id, choice)} class="spar-check">
+        <input use={Headless.input(id, field, choice)} />
         {choice.label}
       </label>
     ))}
-    <p id={`${id}-problem`} class="spar-problem" role="alert">
+    <p use={Headless.problem(id)} class="spar-problem">
       {field.error}
     </p>
   </div>

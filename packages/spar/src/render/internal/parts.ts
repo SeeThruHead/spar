@@ -2,7 +2,10 @@ import { Array, Predicate } from "effect"
 import { toAction } from "./action.ts"
 import { isEach } from "./given.ts"
 import { hole } from "./live.ts"
+import { isReactive, map } from "./reactive.ts"
+import type { Reactive } from "./reactive.ts"
 import * as Diagnostics from "./said.ts"
+import { nowOf, switched } from "./switched.ts"
 import { whatIs } from "./whatIs.ts"
 
 export const PartTypeId = "~spar/Part"
@@ -62,6 +65,7 @@ const attributesFor = (part: AnyPart, tag: string): Attributes => {
 
 const partsIn = (used: unknown, tag: string): ReadonlyArray<Attributes> => {
   if (isLeftOut(used)) return []
+  if (isReactive(used)) return [followed(used, tag)]
   if (isAnyPart(used)) return [attributesFor(used, tag)]
   if (Array.isArray(used)) return used.flatMap((each) => partsIn(each, tag))
 
@@ -126,9 +130,7 @@ const joined = (name: string, held: Held): unknown => {
 const valuesOf = (name: string, from: ReadonlyArray<Attributes>): Values =>
   from.filter((attributes) => name in attributes).map((attributes) => attributes[name])
 
-export const withParts = (props: Attributes, tag: string): Attributes => {
-  const parts = partsIn(props["use"], tag)
-  const own = Object.fromEntries(Object.entries(props).filter(([name]) => name !== "use"))
+const merged = (parts: ReadonlyArray<Attributes>, own: Attributes): Attributes => {
   const names = Array.dedupe([...parts.flatMap(Object.keys), ...Object.keys(own)])
 
   return Object.fromEntries(
@@ -138,3 +140,54 @@ export const withParts = (props: Attributes, tag: string): Attributes => {
     ]),
   )
 }
+
+const grown = (name: string): Error =>
+  new Error(
+    Diagnostics.text("SPAR_PART_GREW", {
+      said: `A part that changes was given ${name}, which it did not start with.`,
+    }),
+  )
+
+const sameNames = (first: Attributes, next: Attributes): Attributes => {
+  const added = Object.keys(next).find((name) => !(name in first))
+  if (added !== undefined) throw grown(added)
+
+  return next
+}
+
+const followedEach = (name: string, first: Attributes, at: Reactive<unknown>): Attributes =>
+  Object.fromEntries(
+    Object.keys(first).map((each) => [
+      each,
+      switched(map(at, (now) => sameNames(first, recordOf(name, now))[each])),
+    ]),
+  )
+
+const recordOf = (name: string, value: unknown): Attributes => {
+  if (isEach(name, value)) return value
+  if (isLeftOut(value)) return {}
+
+  throw refused(value)
+}
+
+const followed = (source: Reactive<unknown>, tag: string): Attributes => {
+  const now = nowOf(source)
+  const first = merged(partsIn(now.read(), tag), {})
+  const read = (value: unknown): Attributes => sameNames(first, merged(partsIn(value, tag), {}))
+  const follow = (name: string): unknown => {
+    const at = map(source, (value) => read(value)[name])
+    if (isEvent(name)) return (event: Event) => toAction(read(now.read())[name], event)
+    if (name === "ref") return first[name]
+    if (isEach(name, first[name])) return followedEach(name, first[name], at)
+
+    return switched(at)
+  }
+
+  return Object.fromEntries(Object.keys(first).map((name) => [name, follow(name)]))
+}
+
+export const withParts = (props: Attributes, tag: string): Attributes =>
+  merged(
+    partsIn(props["use"], tag),
+    Object.fromEntries(Object.entries(props).filter(([name]) => name !== "use")),
+  )
