@@ -1,8 +1,7 @@
 import { Context, Effect, pipe, Schema } from "effect"
-import { Reactive, UiState, View } from "spar"
+import { UiState, View } from "spar"
 import { ShopStore } from "./ShopStore.ts"
-import type { Item } from "./ShopStore.ts"
-import { CountingView, ItemView, ShopView, StockView } from "./ShopView.tsx"
+import { CountingView, ShopView, StockView } from "./ShopView.tsx"
 
 export class Stockroom extends Context.Service<
   Stockroom,
@@ -19,23 +18,20 @@ const Stock = pipe(
   View.pending(CountingView),
 )
 
-export const Shop = Effect.fn("Shop")(function* () {
-  const store = yield* ShopStore
-  const basket = yield* UiState.make("basket", Schema.Finite, 0)
+export const Shop = Effect.fn("Shop")(
+  function* () {
+    const store = yield* ShopStore
+    const basket = yield* UiState.make("basket", Schema.Finite, 0)
 
-  return {
-    count: store.select.count,
-    basket,
-    items: yield* pipe(
-      store.select.items,
-      Reactive.mapBy(
-        (item: Item) => item.id,
-        ItemView,
-        (item, id) => ({ item, onRemove: store.commands.removed({ id }) }),
-      ),
-    ),
-    stock: yield* View.mount(Stock, {}),
-    onAdd: store.commands.stocked({ id: "pears", name: "Pears" }),
-    onPick: UiState.update(basket, (now) => now + 1),
-  }
-}, Effect.map(ShopView))
+    return {
+      count: store.select.count,
+      basket: UiState.value(basket),
+      items: store.select.items,
+      onRemove: (id: string) => store.commands.removed({ id }),
+      stock: yield* View.mount(Stock, {}),
+      onAdd: store.commands.stocked({ id: "pears", name: "Pears" }),
+      onPick: UiState.update(basket, (now) => now + 1),
+    }
+  },
+  Effect.map(View.of(ShopView)),
+)

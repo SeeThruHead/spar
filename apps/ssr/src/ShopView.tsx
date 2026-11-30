@@ -1,31 +1,16 @@
-import { Reactive } from "spar"
 import type { Action, Element } from "spar"
 import type { Item } from "./ShopStore.ts"
-
-export const ItemView = ({
-  item,
-  onRemove,
-}: {
-  readonly item: Reactive.Reactive<Item>
-  readonly onRemove: Action
-}) => (
-  <li>
-    <span>{Reactive.map(item, (now) => now.name)}</span>{" "}
-    <button type="button" onClick={onRemove}>
-      Remove {Reactive.map(item, (now) => now.name)}
-    </button>
-  </li>
-)
 
 export const StockView = ({ note }: { readonly note: string }) => <p aria-label="Stock">{note}</p>
 
 export const CountingView = () => <p aria-label="Stock">Counting stock</p>
 
 export const ShopView = (props: {
-  readonly count: Reactive.Reactive<number>
-  readonly basket: Reactive.Reactive<number>
-  readonly items: Element
+  readonly count: number
+  readonly basket: number
+  readonly items: ReadonlyArray<Item>
   readonly stock: Element
+  readonly onRemove: (id: string) => Action
   readonly onAdd: Action
   readonly onPick: Action
 }) => (
@@ -41,7 +26,16 @@ export const ShopView = (props: {
     <button type="button" onClick={props.onAdd}>
       Stock pears
     </button>
-    <ul aria-label="Shelf">{props.items}</ul>
+    <ul aria-label="Shelf">
+      {props.items.map((item) => (
+        <li key={item.id}>
+          <span>{item.name}</span>{" "}
+          <button type="button" onClick={() => props.onRemove(item.id)}>
+            Remove {item.name}
+          </button>
+        </li>
+      ))}
+    </ul>
     {props.stock}
   </main>
 )

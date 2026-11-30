@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Reactive, Router } from "spar"
+import { Reactive, Router, View } from "spar"
 import {
   ProductParams,
   ProductQuery,
@@ -15,39 +15,23 @@ import { Nested, TwoAtOnce } from "./Pair.tsx"
 import { Shop } from "./Shop.ts"
 import { MissingView, ProductView, SiteView } from "./SiteView.tsx"
 
-const statusIn = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
-  result.waiting
-    ? "loading"
-    : AsyncResult.match(result, {
-        onInitial: () => "waiting",
-        onFailure: () => "failed",
-        onSuccess: () => "loaded",
-      })
+const ProductPage = Effect.fn("ProductPage")(
+  function* ({ params }: { readonly params: Reactive.Reactive<typeof ProductParams.Type> }) {
+    const router = yield* Router.Router
+    const product = yield* ProductQuery.ask(Reactive.map(params, (now) => now.id))
+    const found = Reactive.map(product.result, AsyncResult.value)
+    const supplier = yield* SupplierQuery.ask(
+      Reactive.map(found, (shown) => Option.map(shown, (now) => now.supplierId)),
+    )
 
-const ProductPage = Effect.fn("ProductPage")(function* ({
-  params,
-}: {
-  readonly params: Reactive.Reactive<typeof ProductParams.Type>
-}) {
-  const router = yield* Router.Router
-  const product = yield* ProductQuery.ask(Reactive.map(params, (now) => now.id))
-  const found = Reactive.map(product.result, AsyncResult.value)
-  const supplier = yield* SupplierQuery.ask(
-    Reactive.map(found, (shown) => Option.map(shown, (now) => now.supplierId)),
-  )
-
-  return {
-    name: Reactive.map(found, (shown) =>
-      Option.match(shown, { onNone: () => "", onSome: (now) => now.name }),
-    ),
-    status: Reactive.map(product.result, statusIn),
-    supplier: Reactive.map(supplier.result, (result) =>
-      Option.match(AsyncResult.value(result), { onNone: () => "", onSome: (now) => now.name }),
-    ),
-    supplierStatus: Reactive.map(supplier.result, statusIn),
-    back: router.link(home, {}),
-  }
-}, Effect.map(ProductView))
+    return {
+      product: product.result,
+      supplier: supplier.result,
+      back: router.link(home, {}),
+    }
+  },
+  Effect.map(View.of(ProductView)),
+)
 
 export const Site = Effect.fn("Site")(function* () {
   const router = yield* Router.Router

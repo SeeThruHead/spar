@@ -3,7 +3,6 @@ import { Events, Outbox, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { MailApi, ThreadLoadFailed } from "../server/MailApi.ts"
 import { MailStore, Replies } from "./MailStore.ts"
-import type { Reply } from "./MailStore.ts"
 
 export const ThreadSkeleton = ({ id }: { readonly id: string }) => (
   <article aria-label={`Thread ${id}`}>
@@ -34,10 +33,6 @@ const ThreadMenu = ({ onArchive, onMarkUnread }: Picks) => (
   </ul>
 )
 
-const ReplyRow = ({ reply }: { readonly reply: Reactive.Reactive<Reply> }) => (
-  <li>{Reactive.map(reply, (item) => item.text)}</li>
-)
-
 const closedOnEscapeOrOutside = Effect.fnUntraced(function* (open: UiState.UiState<boolean>) {
   yield* Events.onDocument("pointerdown", UiState.set(open, false))
   yield* Events.onDocument("keydown", (event) =>
@@ -51,25 +46,20 @@ const menuFor = Effect.fnUntraced(function* (status: UiState.UiState<string>) {
 
   yield* closedOnEscapeOrOutside(menuOpen)
 
-  const menu = yield* pipe(
-    menuOpen,
-    Reactive.when(ThreadMenu, { onArchive: pick("Archived"), onMarkUnread: pick("Unread") }),
-  )
-
-  return { menuOpen, menu }
+  return {
+    menuOpen: UiState.value(menuOpen),
+    onActions: UiState.update(menuOpen, (open) => !open),
+    onArchive: pick("Archived"),
+    onMarkUnread: pick("Unread"),
+  }
 })
 
 const repliesTo = Effect.fnUntraced(function* (id: string) {
   const store = yield* MailStore
   const sending = yield* Replies
   const draft = yield* UiState.make("draft", Schema.String, "")
-  const replies = yield* pipe(
-    Reactive.map(store.select.replies, (all) => all.filter((reply) => reply.threadId === id)),
-    Reactive.mapBy(
-      (reply: Reply) => reply.id,
-      ReplyRow,
-      (reply) => ({ reply }),
-    ),
+  const replies = Reactive.map(store.select.replies, (all) =>
+    all.filter((reply) => reply.threadId === id),
   )
 
   return {
@@ -98,35 +88,40 @@ const LoadedThread = Effect.fn("Thread")(
       ...(yield* repliesTo(id)),
     }
   },
-  Effect.map((props) => (
-    <article aria-label={props.subject}>
-      <h3>{props.subject}</h3>
-      <p>
-        Status: <output aria-label="Thread status">{props.status}</output>
-      </p>
-      <span onPointerdown={Events.stop([])}>
-        <button
-          aria-expanded={props.menuOpen}
-          onClick={UiState.update(props.menuOpen, (open) => !open)}
-        >
-          Actions
-        </button>
-        {props.menu}
-      </span>
-      <p>{props.messages.join(" ")}</p>
-      <ul aria-label="Replies">{props.replies}</ul>
-      <input
-        aria-label="Reply"
-        placeholder="Write a reply"
-        value={props.draft}
-        onInput={(event) => UiState.set(props.draft, event.currentTarget.value)}
-      />
-      <button onClick={props.onSend}>Send reply</button>
-      <p>
-        Waiting to send: <output aria-label="Unsent replies">{props.unsent}</output>
-      </p>
-    </article>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <article aria-label={props.subject}>
+        <h3>{props.subject}</h3>
+        <p>
+          Status: <output aria-label="Thread status">{props.status}</output>
+        </p>
+        <span onPointerdown={Events.stop([])}>
+          <button aria-expanded={props.menuOpen} onClick={props.onActions}>
+            Actions
+          </button>
+          {props.menuOpen ? (
+            <ThreadMenu onArchive={props.onArchive} onMarkUnread={props.onMarkUnread} />
+          ) : null}
+        </span>
+        <p>{props.messages.join(" ")}</p>
+        <ul aria-label="Replies">
+          {props.replies.map((reply) => (
+            <li key={reply.id}>{reply.text}</li>
+          ))}
+        </ul>
+        <input
+          aria-label="Reply"
+          placeholder="Write a reply"
+          value={props.draft}
+          onInput={(event) => UiState.set(props.draft, event.currentTarget.value)}
+        />
+        <button onClick={props.onSend}>Send reply</button>
+        <p>
+          Waiting to send: <output aria-label="Unsent replies">{props.unsent}</output>
+        </p>
+      </article>
+    )),
+  ),
 )
 
 export const Thread = pipe(

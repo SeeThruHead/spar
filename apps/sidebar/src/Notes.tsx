@@ -1,5 +1,5 @@
-import { Effect, Schema, pipe } from "effect"
-import { Events, Form, Reactive, Store } from "spar"
+import { Effect, Schema } from "effect"
+import { Events, Form, Store, View } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -38,49 +38,43 @@ const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
     onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NoteRow = ({ note }: { readonly note: Reactive.Reactive<Note> }) => (
-  <li>{Reactive.map(note, (now) => now.text)}</li>
-)
-
 const NotesPanel = Effect.fn("NotesPanel")(
   function* ({ id, title }: { readonly id: string; readonly title: string }) {
     const store = yield* NotesStore
-    const notes = yield* pipe(
-      store.select.notes,
-      Reactive.mapBy(
-        (note: Note) => String(note.id),
-        NoteRow,
-        (note) => ({ note }),
-      ),
-    )
 
     return {
       id,
       title,
       count: store.select.count,
-      notes,
+      notes: store.select.notes,
       ...(yield* drafting(store.commands.added)),
     }
   },
-  Effect.map((props) => (
-    <section class="notes" aria-label={props.title}>
-      <h2>{props.title}</h2>
-      <p>
-        <output aria-label={`${props.title} count`}>{props.count}</output>
-      </p>
-      <ul>{props.notes}</ul>
-      <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
-        <TextField
-          id={props.id}
-          label="Note"
-          hint={`Kept in ${props.title}`}
-          type="text"
-          field={props.field}
-        />
-        <SubmitButton label="Add note" busy={props.busy} />
-      </form>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="notes" aria-label={props.title}>
+        <h2>{props.title}</h2>
+        <p>
+          <output aria-label={`${props.title} count`}>{props.count}</output>
+        </p>
+        <ul>
+          {props.notes.map((note) => (
+            <li key={note.id}>{note.text}</li>
+          ))}
+        </ul>
+        <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
+          <TextField
+            id={props.id}
+            label="Note"
+            hint={`Kept in ${props.title}`}
+            type="text"
+            field={props.field}
+          />
+          <SubmitButton label="Add note" busy={props.busy} />
+        </form>
+      </section>
+    )),
+  ),
 )
 
 export const Notes = NotesStore.with(NotesPanel)

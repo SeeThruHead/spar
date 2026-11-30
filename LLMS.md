@@ -358,23 +358,24 @@ const ReportPage = Effect.fn("ReportPage")(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
     )
 
-    return { report, author }
+    return { report: report.result, author: author.result }
   },
-  Effect.map((props) => (
-    <section class="segment" aria-label="Report">
-      <h1>
-        <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
-      </h1>
-      <p>
-        <output aria-label="Report status">{Reactive.map(props.report.result, statusOf)}</output>
-      </p>
-      <p>
-        Written by{" "}
-        <output aria-label="Author name">{Reactive.map(props.author.result, labelOf)}</output>{" "}
-        <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
-      </p>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="segment" aria-label="Report">
+        <h1>
+          <output aria-label="Report name">{labelOf(props.report)}</output>
+        </h1>
+        <p>
+          <output aria-label="Report status">{statusOf(props.report)}</output>
+        </p>
+        <p>
+          Written by <output aria-label="Author name">{labelOf(props.author)}</output>{" "}
+          <output aria-label="Author status">{statusOf(props.author)}</output>
+        </p>
+      </section>
+    )),
+  ),
 )
 ```
 
@@ -1439,34 +1440,36 @@ export const AgentPage = pipe(
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    Effect.map((props) => (
-      <section>
-        <p>
-          <a
-            href={props.home.href}
-            onClick={props.home.onClick}
-            onPointerenter={props.home.onIntent}
-            onFocus={props.home.onIntent}
-          >
-            All agents
-          </a>
-        </p>
-        <h1>{props.name}</h1>
-        <dl>
-          <dt>Status</dt>
-          <dd>{props.status}</dd>
-          <dt>Project</dt>
-          <dd>{props.project}</dd>
-          <dt>Tags</dt>
-          <dd>{props.tags}</dd>
-        </dl>
-        <ServerRecord name={props.agentName} />
-        <Notes id="agent-note" title="Notes on this agent" />
-        <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
-          {props.pinLabel}
-        </button>
-      </section>
-    )),
+    Effect.map(
+      View.of((props) => (
+        <section>
+          <p>
+            <a
+              href={props.home.href}
+              onClick={props.home.onClick}
+              onPointerenter={props.home.onIntent}
+              onFocus={props.home.onIntent}
+            >
+              All agents
+            </a>
+          </p>
+          <h1>{props.agent.name}</h1>
+          <dl>
+            <dt>Status</dt>
+            <dd>{props.agent.status}</dd>
+            <dt>Project</dt>
+            <dd>{props.project}</dd>
+            <dt>Tags</dt>
+            <dd>{tagsText(props.agent)}</dd>
+          </dl>
+          <ServerRecord name={props.agentName} />
+          <Notes id="agent-note" title="Notes on this agent" />
+          <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
+            {props.agent.pinned ? "Unpin" : "Pin to the top"}
+          </button>
+        </section>
+      )),
+    ),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),
@@ -1547,19 +1550,50 @@ the current value.
 | `Reactive.fromRef(ref)`                                  | A `SubscriptionRef`.                                                  |
 | `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
 
-```ts
-const agentRows = (props: SectionProps) =>
-  pipe(
-    Reactive.map(props.section, (section) => section.rows),
-    Reactive.mapBy(
-      (agent: Agent) => agent.id,
-      AgentRow,
-      (agent, id) => ({ agent, id, editing: props.editing, dragging: props.dragging }),
-    ),
-  )
+```tsx
+export const Todos = Effect.fn("Todos")(
+  function* () {
+    const store = yield* TodoStore
+    const draft = yield* UiState.make("draft", Schema.String, "")
+
+    return {
+      draft,
+      todos: store.select.todos,
+      remaining: store.select.remaining,
+      onAdd: [
+        Effect.flatMap(draft.get, (title) => store.commands.added({ title })),
+        UiState.set(draft, ""),
+      ],
+      onReverse: store.commands.reversed(),
+    }
+  },
+  Effect.map(
+    View.of(({ draft, todos, remaining, onAdd, onReverse }) => (
+      <section aria-label="Todos">
+        <h2>Keyed list</h2>
+        <input
+          aria-label="New todo"
+          placeholder="What needs doing?"
+          value={draft}
+          onInput={(event) => UiState.set(draft, event.currentTarget.value)}
+        />
+        <button onClick={onAdd}>Add todo</button>
+        <button onClick={onReverse}>Reverse order</button>
+        <ul aria-label="Todo list">
+          {todos.map((todo) => (
+            <TodoRow key={todo.id} todo={View.live(todo)} />
+          ))}
+        </ul>
+        <p>
+          <output aria-label="Remaining">{remaining}</output> left
+        </p>
+      </section>
+    )),
+  ),
+)
 ```
 
-(`apps/sidebar/src/Sidebar.ts`)
+(`apps/demo/src/todos/Todos.tsx`)
 
 ### UiState
 
@@ -1636,8 +1670,8 @@ const pricing = Layer.succeed(Pricing, { priceOf: (count) => Effect.succeed(coun
 #### A store beside its view
 
 ```tsx
-import { Effect, Schema, pipe } from "effect"
-import { Events, Form, Reactive, Store } from "spar"
+import { Effect, Schema } from "effect"
+import { Events, Form, Store, View } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -1676,49 +1710,43 @@ const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
     onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NoteRow = ({ note }: { readonly note: Reactive.Reactive<Note> }) => (
-  <li>{Reactive.map(note, (now) => now.text)}</li>
-)
-
 const NotesPanel = Effect.fn("NotesPanel")(
   function* ({ id, title }: { readonly id: string; readonly title: string }) {
     const store = yield* NotesStore
-    const notes = yield* pipe(
-      store.select.notes,
-      Reactive.mapBy(
-        (note: Note) => String(note.id),
-        NoteRow,
-        (note) => ({ note }),
-      ),
-    )
 
     return {
       id,
       title,
       count: store.select.count,
-      notes,
+      notes: store.select.notes,
       ...(yield* drafting(store.commands.added)),
     }
   },
-  Effect.map((props) => (
-    <section class="notes" aria-label={props.title}>
-      <h2>{props.title}</h2>
-      <p>
-        <output aria-label={`${props.title} count`}>{props.count}</output>
-      </p>
-      <ul>{props.notes}</ul>
-      <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
-        <TextField
-          id={props.id}
-          label="Note"
-          hint={`Kept in ${props.title}`}
-          type="text"
-          field={props.field}
-        />
-        <SubmitButton label="Add note" busy={props.busy} />
-      </form>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="notes" aria-label={props.title}>
+        <h2>{props.title}</h2>
+        <p>
+          <output aria-label={`${props.title} count`}>{props.count}</output>
+        </p>
+        <ul>
+          {props.notes.map((note) => (
+            <li key={note.id}>{note.text}</li>
+          ))}
+        </ul>
+        <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
+          <TextField
+            id={props.id}
+            label="Note"
+            hint={`Kept in ${props.title}`}
+            type="text"
+            field={props.field}
+          />
+          <SubmitButton label="Add note" busy={props.busy} />
+        </form>
+      </section>
+    )),
+  ),
 )
 
 export const Notes = NotesStore.with(NotesPanel)
@@ -1732,7 +1760,7 @@ store's key and the place it is mounted (`sidebar/Notes @ ShellView / NotesView`
 beside it is numbered (`... NotesView#2`), and it registers with the devtools like every other
 store, so its actions are in the one log and it rewinds and forks with the rest. Underneath it is
 the same model, view, update as an app-wide store: one definition, pure reducers, every change an
-action. (`apps/sidebar/src/Notes.ts`)
+action. (`apps/sidebar/src/Notes.tsx`)
 
 The build refuses any other way to hold state in app code (rule `state-only-through-spar`):
 `Ref.make`, `SubscriptionRef.make` and their relatives, `let` and `var`. Code under a `server/`
@@ -1781,27 +1809,30 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 
 ### Form
 
-```ts
-const ProjectForm = Effect.fn("ProjectForm")(function* ({ onClose }: FormProps) {
-  const store = yield* BoardStore
-  const form = yield* Form.make(Named, { name: "" })
+```tsx
+const ProjectForm = Effect.fn("ProjectForm")(
+  function* ({ onClose }: FormProps) {
+    const store = yield* BoardStore
+    const form = yield* Form.make(Named, { name: "" })
 
-  return {
-    id: "project-name",
-    label: "Project name",
-    hint: "Agents can be moved into it afterwards",
-    action: "Add project",
-    field: form.field("name"),
-    busy: form.submitting,
-    onSubmit: form.submitThen(
-      ({ name }) => store.commands.spaceAdded({ name: name.trim() }),
-      onClose,
-    ),
-  }
-}, Effect.map(NameFormView))
+    return {
+      id: "project-name",
+      label: "Project name",
+      hint: "Agents can be moved into it afterwards",
+      action: "Add project",
+      field: form.field("name"),
+      busy: form.submitting,
+      onSubmit: form.submitThen(
+        ({ name }) => store.commands.spaceAdded({ name: name.trim() }),
+        onClose,
+      ),
+    }
+  },
+  Effect.map(View.of(NameFormView)),
+)
 ```
 
-(`apps/sidebar/src/Sidebar.ts`)
+(`apps/sidebar/src/Sidebar.tsx`)
 
 A form's values, which fields have been left, whether a submit was tried and what the server
 rejected are the component's UI state, under a name such as `form (name)`. So typing, leaving a
@@ -1820,7 +1851,7 @@ shows once the field has been left or a submit was tried. Fail the submit Effect
 `form.submitThen(onValid, onDone)` also runs an action (closing a dialog, clearing the form) once
 the submit has worked, and not when the input was invalid or the server refused it.
 
-(`apps/sidebar/src/Sidebar.ts`, `packages/spar/test/form.test.ts`)
+(`apps/sidebar/src/Sidebar.tsx`, `packages/spar/test/form.test.ts`)
 
 ### Router
 
@@ -3771,7 +3802,7 @@ For a layer above the page use `View.portal` with `Overlay.dismissable`.
 Wrap the form component with the kit's `Dialog` and mount it while some UI state says so. The form
 is mounted fresh each time the dialog opens.
 
-```ts
+```tsx
 const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
   const onClose = UiState.set(editing, { _tag: "Nothing" })
   const shared = { editing, onClose }
@@ -3811,7 +3842,7 @@ const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) 
 })
 ```
 
-(`apps/sidebar/src/Sidebar.ts`)
+(`apps/sidebar/src/Sidebar.tsx`)
 
 ### Work that must reach the server
 
@@ -5703,8 +5734,8 @@ export const BoardStoreLive = AgentStarts.layer.pipe(Layer.provideMerge(BoardSto
 A component that yields a form Effect of its own (`drafting`) and a store declared beside it, shipped as one unit. It is mounted twice in the app and each place has its own notes.
 
 ```tsx
-import { Effect, Schema, pipe } from "effect"
-import { Events, Form, Reactive, Store } from "spar"
+import { Effect, Schema } from "effect"
+import { Events, Form, Store, View } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -5743,49 +5774,43 @@ const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
     onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NoteRow = ({ note }: { readonly note: Reactive.Reactive<Note> }) => (
-  <li>{Reactive.map(note, (now) => now.text)}</li>
-)
-
 const NotesPanel = Effect.fn("NotesPanel")(
   function* ({ id, title }: { readonly id: string; readonly title: string }) {
     const store = yield* NotesStore
-    const notes = yield* pipe(
-      store.select.notes,
-      Reactive.mapBy(
-        (note: Note) => String(note.id),
-        NoteRow,
-        (note) => ({ note }),
-      ),
-    )
 
     return {
       id,
       title,
       count: store.select.count,
-      notes,
+      notes: store.select.notes,
       ...(yield* drafting(store.commands.added)),
     }
   },
-  Effect.map((props) => (
-    <section class="notes" aria-label={props.title}>
-      <h2>{props.title}</h2>
-      <p>
-        <output aria-label={`${props.title} count`}>{props.count}</output>
-      </p>
-      <ul>{props.notes}</ul>
-      <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
-        <TextField
-          id={props.id}
-          label="Note"
-          hint={`Kept in ${props.title}`}
-          type="text"
-          field={props.field}
-        />
-        <SubmitButton label="Add note" busy={props.busy} />
-      </form>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="notes" aria-label={props.title}>
+        <h2>{props.title}</h2>
+        <p>
+          <output aria-label={`${props.title} count`}>{props.count}</output>
+        </p>
+        <ul>
+          {props.notes.map((note) => (
+            <li key={note.id}>{note.text}</li>
+          ))}
+        </ul>
+        <form aria-label={`Add to ${props.title}`} onSubmit={Events.prevent(props.onSubmit)}>
+          <TextField
+            id={props.id}
+            label="Note"
+            hint={`Kept in ${props.title}`}
+            type="text"
+            field={props.field}
+          />
+          <SubmitButton label="Add note" busy={props.busy} />
+        </form>
+      </section>
+    )),
+  ),
 )
 
 export const Notes = NotesStore.with(NotesPanel)
@@ -5843,7 +5868,7 @@ Its component, which yields the store. The buttons are never disabled; the store
 
 ```tsx
 import { Effect, Schema } from "effect"
-import { Events, Reactive, UiState } from "spar"
+import { Events, UiState, View } from "spar"
 import { ResetCounterStore } from "./ResetCounterStore.ts"
 
 const delayed = Effect.fnUntraced(function* () {
@@ -5869,44 +5894,44 @@ const ResetCounterPanel = Effect.fn("ResetCounterPanel")(
 
     return {
       count: store.select.count,
-      status: Reactive.map(store.running.reset, (resetting) =>
-        resetting ? "Resetting" : "Counting",
-      ),
+      resetting: store.running.reset,
       onIncrement,
       onReset: store.tasks.reset(),
       ...(yield* delayed()),
     }
   },
-  Effect.map((props) => (
-    <section class="reset-counter" aria-label="Counter">
-      <h2>Counter</h2>
-      <p>
-        <output aria-label="Count">{props.count}</output>{" "}
-        <output aria-label="Counter status">{props.status}</output>
-      </p>
-      <p>
-        <button type="button" class="spar-button" onClick={props.onIncrement}>
-          Add 1
-        </button>{" "}
-        <button type="button" class="spar-button spar-quiet" onClick={props.onReset}>
-          Reset after a delay
-        </button>
-      </p>
-      <label>
-        Delay in seconds{" "}
-        <input
-          type="number"
-          min="0"
-          value={props.delay}
-          onInput={(event) => props.onDelay(event.currentTarget.value)}
-        />
-      </label>
-      <p class="hint">
-        The + key adds 1 too. While the reset runs, the store refuses Add 1 and a second reset: the
-        reset is one task of the store, and it names what it refuses.
-      </p>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="reset-counter" aria-label="Counter">
+        <h2>Counter</h2>
+        <p>
+          <output aria-label="Count">{props.count}</output>{" "}
+          <output aria-label="Counter status">{props.resetting ? "Resetting" : "Counting"}</output>
+        </p>
+        <p>
+          <button type="button" class="spar-button" onClick={props.onIncrement}>
+            Add 1
+          </button>{" "}
+          <button type="button" class="spar-button spar-quiet" onClick={props.onReset}>
+            Reset after a delay
+          </button>
+        </p>
+        <label>
+          Delay in seconds{" "}
+          <input
+            type="number"
+            min="0"
+            value={props.delay}
+            onInput={(event) => props.onDelay(event.currentTarget.value)}
+          />
+        </label>
+        <p class="hint">
+          The + key adds 1 too. While the reset runs, the store refuses Add 1 and a second reset:
+          the reset is one task of the store, and it names what it refuses.
+        </p>
+      </section>
+    )),
+  ),
 )
 
 export const ResetCounter = ResetCounterStore.with(ResetCounterPanel)
@@ -5993,10 +6018,9 @@ export const exportCsv = Effect.fn("People.exportCsv")(function* () {
 The people table, its rows a keyed list made with Reactive.mapBy.
 
 ```tsx
-import { Effect, Option, pipe } from "effect"
+import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Reactive } from "spar"
-import type { Action } from "spar"
+import { View } from "spar"
 import type { User } from "./api.ts"
 import { PeopleStore, UsersQuery, exportCsv } from "./People.ts"
 
@@ -6009,100 +6033,89 @@ const statusOf = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
         onSuccess: () => "Loaded",
       })
 
+const peopleIn = <E,>(
+  result: AsyncResult.AsyncResult<ReadonlyArray<User>, E>,
+): ReadonlyArray<User> => Option.getOrElse(AsyncResult.value(result), () => [])
+
 const exporting = Effect.fnUntraced(function* () {
   const services = yield* Effect.context<PeopleStore | UsersQuery>()
 
   return { onExport: Effect.provideContext(exportCsv(), services) }
 })
 
-const Person = (props: {
-  readonly user: Reactive.Reactive<User>
-  readonly id: string
-  readonly picked: Reactive.Reactive<boolean>
-  readonly onToggle: Action
-}) => (
-  <tr data-selected={props.picked}>
-    <td>
-      <input
-        type="checkbox"
-        id={`person-${props.id}`}
-        checked={props.picked}
-        onChange={props.onToggle}
-      />
-    </td>
-    <td>
-      <label for={`person-${props.id}`}>{Reactive.map(props.user, (now) => now.name)}</label>
-    </td>
-    <td>{Reactive.map(props.user, (now) => now.email)}</td>
-  </tr>
-)
-
 const PeoplePanel = Effect.fn("PeoplePanel")(
   function* () {
     const users = yield* UsersQuery.ask()
     const people = yield* PeopleStore
-    const rows = yield* pipe(
-      Reactive.map(users.result, (result) => Option.getOrElse(AsyncResult.value(result), () => [])),
-      Reactive.mapBy(
-        (user: User) => String(user.id),
-        Person,
-        (user, id) => ({
-          user,
-          id,
-          picked: Reactive.map(people.select.selected, (all) => all.includes(Number(id))),
-          onToggle: people.commands.toggled(Number(id)),
-        }),
-      ),
-    )
 
     return {
-      users,
-      rows,
-      count: Reactive.map(people.select.selected, (selected) => `${selected.length} selected`),
+      users: users.result,
+      refetch: users.refetch,
+      selected: people.select.selected,
+      onToggle: people.commands.toggled,
       csv: people.select.csv,
       download: people.select.download,
       problem: people.select.problem,
       ...(yield* exporting()),
     }
   },
-  Effect.map((props) => (
-    <section class="people" aria-label="People">
-      <h2>People</h2>
-      <p>
-        <output aria-label="People status">{Reactive.map(props.users.result, statusOf)}</output>,{" "}
-        <output aria-label="People selected">{props.count}</output>
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Pick</th>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-          </tr>
-        </thead>
-        <tbody>{props.rows}</tbody>
-      </table>
-      <p>
-        <button type="button" class="spar-button" onClick={props.onExport}>
-          Export CSV
-        </button>{" "}
-        <button type="button" class="spar-button spar-quiet" onClick={props.users.refetch}>
-          Load again
-        </button>
-      </p>
-      <p>
-        <output aria-label="Export problem">{props.problem}</output>
-      </p>
-      <output class="csv" aria-label="Exported CSV">
-        {props.csv}
-      </output>
-      <p>
-        <a href={props.download} download="people.csv">
-          Download people.csv
-        </a>
-      </p>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="people" aria-label="People">
+        <h2>People</h2>
+        <p>
+          <output aria-label="People status">{statusOf(props.users)}</output>,{" "}
+          <output aria-label="People selected">{`${props.selected.length} selected`}</output>
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Pick</th>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+            </tr>
+          </thead>
+          <tbody>
+            {peopleIn(props.users).map((user) => (
+              <tr key={user.id} data-selected={props.selected.includes(user.id)}>
+                <td>
+                  <input
+                    type="checkbox"
+                    id={`person-${user.id}`}
+                    checked={props.selected.includes(user.id)}
+                    onChange={() => props.onToggle(user.id)}
+                  />
+                </td>
+                <td>
+                  <label for={`person-${user.id}`}>{user.name}</label>
+                </td>
+                <td>{user.email}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          <button type="button" class="spar-button" onClick={props.onExport}>
+            Export CSV
+          </button>{" "}
+          <button type="button" class="spar-button spar-quiet" onClick={props.refetch}>
+            Load again
+          </button>
+        </p>
+        <p>
+          <output aria-label="Export problem">{props.problem}</output>
+        </p>
+        <output class="csv" aria-label="Exported CSV">
+          {props.csv}
+        </output>
+        <p>
+          <a href={props.download} download="people.csv">
+            Download people.csv
+          </a>
+        </p>
+      </section>
+    )),
+  ),
 )
 
 export const People = UsersQuery.beside(PeopleStore.with(PeoplePanel))
@@ -7407,8 +7420,8 @@ Its components: each segment yields two small Effects of its own, children writt
 ```tsx
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Reactive, Router } from "spar"
-import type { Query, View } from "spar"
+import { Reactive, Router, View } from "spar"
+import type { Query } from "spar"
 import type { Found, ServerUnreachable } from "./api.ts"
 import {
   AuthorQuery,
@@ -7476,23 +7489,24 @@ const ReportPage = Effect.fn("ReportPage")(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
     )
 
-    return { report, author }
+    return { report: report.result, author: author.result }
   },
-  Effect.map((props) => (
-    <section class="segment" aria-label="Report">
-      <h1>
-        <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
-      </h1>
-      <p>
-        <output aria-label="Report status">{Reactive.map(props.report.result, statusOf)}</output>
-      </p>
-      <p>
-        Written by{" "}
-        <output aria-label="Author name">{Reactive.map(props.author.result, labelOf)}</output>{" "}
-        <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
-      </p>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="segment" aria-label="Report">
+        <h1>
+          <output aria-label="Report name">{labelOf(props.report)}</output>
+        </h1>
+        <p>
+          <output aria-label="Report status">{statusOf(props.report)}</output>
+        </p>
+        <p>
+          Written by <output aria-label="Author name">{labelOf(props.author)}</output>{" "}
+          <output aria-label="Author status">{statusOf(props.author)}</output>
+        </p>
+      </section>
+    )),
+  ),
 )
 
 const Reports = Effect.fn("Reports")(function* ({ params }: At<typeof Member.Type>) {
@@ -7575,9 +7589,11 @@ const ServerRecord = Effect.fn("ServerRecord")(
   function* ({ name }: { readonly name: string }) {
     const record: Query.Handle<Started, NoRecord | ServerUnreachable> = yield* RecordQuery.ask(name)
 
-    return { text: Reactive.map(record.result, (result) => recordText(name, result)) }
+    return { name, record: record.result }
   },
-  Effect.map((props) => <p aria-label="Server record">{props.text}</p>),
+  Effect.map(
+    View.of((props) => <p aria-label="Server record">{recordText(props.name, props.record)}</p>),
+  ),
 )
 
 const projectOf = (board: Board, agent: Agent): string =>
@@ -7585,6 +7601,8 @@ const projectOf = (board: Board, agent: Agent): string =>
     onNone: () => "No project",
     onSome: (space) => space.name,
   })
+
+const tagsText = ({ tags }: Agent): string => (tags.length === 0 ? "None" : tags.join(", "))
 
 const agentNamed = Effect.fnUntraced(function* (id: string) {
   const store = yield* BoardStore
@@ -7603,11 +7621,8 @@ const agentNamed = Effect.fnUntraced(function* (id: string) {
 
   return {
     agentName: found.name,
-    name: Reactive.map(agent, (now) => now.name),
-    status: Reactive.map(agent, (now) => now.status),
-    tags: Reactive.map(agent, (now) => (now.tags.length === 0 ? "None" : now.tags.join(", "))),
+    agent,
     project: Reactive.map(store.select.board, (now) => projectOf(now, current(now))),
-    pinLabel: Reactive.map(agent, (now) => (now.pinned ? "Unpin" : "Pin to the top")),
     onPin: store.commands.pinToggled({ id: found.id }),
   }
 })
@@ -7619,34 +7634,36 @@ export const AgentPage = pipe(
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    Effect.map((props) => (
-      <section>
-        <p>
-          <a
-            href={props.home.href}
-            onClick={props.home.onClick}
-            onPointerenter={props.home.onIntent}
-            onFocus={props.home.onIntent}
-          >
-            All agents
-          </a>
-        </p>
-        <h1>{props.name}</h1>
-        <dl>
-          <dt>Status</dt>
-          <dd>{props.status}</dd>
-          <dt>Project</dt>
-          <dd>{props.project}</dd>
-          <dt>Tags</dt>
-          <dd>{props.tags}</dd>
-        </dl>
-        <ServerRecord name={props.agentName} />
-        <Notes id="agent-note" title="Notes on this agent" />
-        <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
-          {props.pinLabel}
-        </button>
-      </section>
-    )),
+    Effect.map(
+      View.of((props) => (
+        <section>
+          <p>
+            <a
+              href={props.home.href}
+              onClick={props.home.onClick}
+              onPointerenter={props.home.onIntent}
+              onFocus={props.home.onIntent}
+            >
+              All agents
+            </a>
+          </p>
+          <h1>{props.agent.name}</h1>
+          <dl>
+            <dt>Status</dt>
+            <dd>{props.agent.status}</dd>
+            <dt>Project</dt>
+            <dd>{props.project}</dd>
+            <dt>Tags</dt>
+            <dd>{tagsText(props.agent)}</dd>
+          </dl>
+          <ServerRecord name={props.agentName} />
+          <Notes id="agent-note" title="Notes on this agent" />
+          <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
+            {props.agent.pinned ? "Unpin" : "Pin to the top"}
+          </button>
+        </section>
+      )),
+    ),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),
@@ -7668,7 +7685,7 @@ import { Notes } from "./Notes.tsx"
 import { People } from "./PeoplePanel.tsx"
 import { ResetCounter } from "./ResetCounter.tsx"
 import { agentRoute, home } from "./routes.ts"
-import { Sidebar } from "./Sidebar.ts"
+import { Sidebar } from "./Sidebar.tsx"
 import { EmptyPageView, MissingPageView } from "./SidebarView.tsx"
 
 const pages = Router.outlet({

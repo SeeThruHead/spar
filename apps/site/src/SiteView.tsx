@@ -1,84 +1,43 @@
-import { Markup, Reactive, Router, UiState } from "spar"
+import { Option } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Markup, Router, UiState, View } from "spar"
 import type { Action, Element, Handler } from "spar"
+import type { Hit, Page } from "./api.ts"
+import { Loads } from "./Loads.tsx"
+import { entries as pages } from "./nav.ts"
+import type { groups } from "./nav.ts"
+import { NavGroup } from "./NavGroup.tsx"
+import { StoreDemo } from "./StoreDemo.tsx"
 
-export const NavLinkView = ({
-  title,
-  link,
-  current,
-}: {
-  readonly title: string
-  readonly link: Router.Link
-  readonly current: Reactive.Reactive<string | null>
-}) => (
-  <li>
-    <a
-      href={link.href}
-      aria-current={current}
-      onClick={link.onClick}
-      onPointerenter={link.onIntent}
-      onFocus={link.onIntent}
-    >
-      {title}
-    </a>
-  </li>
-)
+export const shownIn = <A, E>(result: AsyncResult.AsyncResult<A, E>): A | null =>
+  Option.getOrNull(AsyncResult.value(result))
 
-export const NavGroupView = ({
-  title,
-  links,
-}: {
-  readonly title: string
-  readonly links: Element
-}) => (
-  <section class="nav-group">
-    <h2>{title}</h2>
-    <ul>{links}</ul>
-  </section>
-)
+const statusIn = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
+  result.waiting
+    ? "loading"
+    : AsyncResult.match(result, {
+        onInitial: () => "waiting",
+        onFailure: () => "failed",
+        onSuccess: () => "loaded",
+      })
 
-export const HeadingLinkView = ({
-  text,
-  href,
-  depth,
-}: {
-  readonly text: Reactive.Reactive<string>
-  readonly href: Reactive.Reactive<string>
-  readonly depth: Reactive.Reactive<string>
-}) => (
-  <li data-depth={depth}>
-    <a href={href}>{text}</a>
-  </li>
-)
+type Asked<A> = AsyncResult.AsyncResult<A, unknown>
 
-export const HitView = ({
-  title,
-  heading,
-  excerpt,
-  href,
-}: {
-  readonly title: Reactive.Reactive<string>
-  readonly heading: Reactive.Reactive<string>
-  readonly excerpt: Reactive.Reactive<string>
-  readonly href: Reactive.Reactive<string>
-}) => (
-  <li>
-    <a href={href}>
-      <strong>{heading}</strong>
-      <span class="hit-page">{title}</span>
-      <span class="hit-excerpt">{excerpt}</span>
-    </a>
-  </li>
-)
+const sectionTitle = (slug: string): string =>
+  pages.find((entry) => entry.slug === slug)?.title ?? slug
+
+const bodyOf = (page: Asked<Page>): Markup.Markup => Markup.trusted(shownIn(page)?.html ?? "")
+
+const headingsOf = (page: Asked<Page>) => shownIn(page)?.headings ?? []
+
+const said = (page: Asked<Page>, slug: string): string =>
+  statusIn(page) === "failed" ? `There is no page called ${slug}.` : ""
 
 export const DocView = (props: {
-  readonly groups: ReadonlyArray<Element>
-  readonly body: Reactive.Reactive<Markup.Markup>
-  readonly headings: Element
-  readonly problem: Reactive.Reactive<string>
-  readonly busy: Reactive.Reactive<string>
-  readonly section: Reactive.Reactive<string>
-  readonly sectionsOpen: Reactive.Reactive<boolean>
-  readonly sectionsSaid: Reactive.Reactive<string>
+  readonly groups: typeof groups
+  readonly current: string
+  readonly page: Asked<Page>
+  readonly sectionsOpen: boolean
   readonly onSections: Action
   readonly onPicked: Action
   readonly onLink: Handler<HTMLElementEventMap["click"]>
@@ -88,44 +47,54 @@ export const DocView = (props: {
       <button
         type="button"
         class="doc-nav-bar"
-        aria-expanded={props.sectionsSaid}
+        aria-expanded={props.sectionsOpen}
         onClick={props.onSections}
       >
         <span class="doc-nav-bar-label">Docs</span>
-        <span class="doc-nav-bar-current">{props.section}</span>
+        <span class="doc-nav-bar-current">{sectionTitle(props.current)}</span>
       </button>
       <div class="doc-nav-groups" onClick={props.onPicked}>
-        {props.groups}
+        {props.groups.map((group) => (
+          <NavGroup
+            key={group.title}
+            title={group.title}
+            entries={group.entries}
+            current={View.live(props.current)}
+          />
+        ))}
       </div>
     </nav>
-    <main class="doc-main" aria-busy={props.busy}>
+    <main class="doc-main" aria-busy={props.page.waiting}>
       <p class="problem" role="alert">
-        {props.problem}
+        {said(props.page, props.current)}
       </p>
-      <article class="prose" markup={props.body} onClick={props.onLink} />
+      <article class="prose" markup={bodyOf(props.page)} onClick={props.onLink} />
     </main>
     <nav class="doc-toc" aria-label="On this page">
       <h2>On this page</h2>
-      <ul>{props.headings}</ul>
+      <ul>
+        {headingsOf(props.page).map((heading) => (
+          <li key={heading.id} data-depth={heading.level}>
+            <a href={`#${heading.id}`}>{heading.text}</a>
+          </li>
+        ))}
+      </ul>
     </nav>
   </div>
 )
 
+const demo = /<p>\[\[demo:[a-z]+\]\]<\/p>/
+
+const partOf = (page: Asked<Page>, index: number): Markup.Markup =>
+  Markup.trusted((shownIn(page)?.html ?? "").split(demo)[index] ?? "")
+
 export const HomeView = ({
-  before,
-  between,
-  after,
-  loads,
-  store,
+  page,
   start,
   principles,
   onLink,
 }: {
-  readonly before: Reactive.Reactive<Markup.Markup>
-  readonly between: Reactive.Reactive<Markup.Markup>
-  readonly after: Reactive.Reactive<Markup.Markup>
-  readonly loads: Element
-  readonly store: Element
+  readonly page: Asked<Page>
   readonly start: Router.Link
   readonly principles: Router.Link
   readonly onLink: Handler<HTMLElementEventMap["click"]>
@@ -172,11 +141,11 @@ export const HomeView = ({
       />
       <figcaption>Spar in under two minutes (1:48, with sound).</figcaption>
     </figure>
-    <article class="prose" markup={before} onClick={onLink} />
-    {loads}
-    <article class="prose" markup={between} onClick={onLink} />
-    {store}
-    <article class="prose" markup={after} onClick={onLink} />
+    <article class="prose" markup={partOf(page, 0)} onClick={onLink} />
+    <Loads />
+    <article class="prose" markup={partOf(page, 1)} onClick={onLink} />
+    <StoreDemo />
+    <article class="prose" markup={partOf(page, 2)} onClick={onLink} />
   </main>
 )
 
@@ -187,15 +156,27 @@ export const MissingView = ({ path }: { readonly path: string }) => (
   </main>
 )
 
+export const wanted = (text: string): Option.Option<string> =>
+  text.trim().length < 2 ? Option.none() : Option.some(text.trim())
+
+const summaryOf = (status: string, found: number): string => {
+  if (status === "waiting") return ""
+  if (status === "loading") return "Searching"
+  if (found === 0) return "Nothing matches"
+
+  return found === 1 ? "1 place" : `${found} places`
+}
+
+const foundIn = (hits: Asked<ReadonlyArray<Hit>>): ReadonlyArray<Hit> => shownIn(hits) ?? []
+
 export const SiteView = (props: {
   readonly home: Router.Link
   readonly docs: Router.Link
   readonly errors: Router.Link
   readonly text: UiState.UiState<string>
   readonly onSearch: Handler<HTMLElementEventMap["input"]>
-  readonly summary: Reactive.Reactive<string>
-  readonly searching: Reactive.Reactive<boolean>
-  readonly hits: Element
+  readonly typed: string
+  readonly hits: Asked<ReadonlyArray<Hit>>
   readonly page: Element
 }) => (
   <div class="site">
@@ -242,9 +223,19 @@ export const SiteView = (props: {
             onInput={props.onSearch}
           />
         </label>
-        <div class={{ "search-panel": true, open: props.searching }}>
-          <p role="status">{props.summary}</p>
-          <ul>{props.hits}</ul>
+        <div class={{ "search-panel": true, open: Option.isSome(wanted(props.typed)) }}>
+          <p role="status">{summaryOf(statusIn(props.hits), foundIn(props.hits).length)}</p>
+          <ul>
+            {foundIn(props.hits).map((hit) => (
+              <li key={`${hit.slug}#${hit.anchor}`}>
+                <a href={`/docs/${hit.slug}#${hit.anchor}`}>
+                  <strong>{hit.heading}</strong>
+                  <span class="hit-page">{hit.title}</span>
+                  <span class="hit-excerpt">{hit.excerpt}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </search>
     </header>

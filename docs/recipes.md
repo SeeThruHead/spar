@@ -26,7 +26,7 @@ For a layer above the page use `View.portal` with `Overlay.dismissable`.
 Wrap the form component with the kit's `Dialog` and mount it while some UI state says so. The form
 is mounted fresh each time the dialog opens.
 
-<<< apps/sidebar/src/Sidebar.ts#dialogs
+<<< apps/sidebar/src/Sidebar.tsx#dialogs
 
 ## Work that must reach the server
 

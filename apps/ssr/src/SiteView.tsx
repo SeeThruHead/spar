@@ -1,23 +1,37 @@
-import { Reactive, Router } from "spar"
+import { Option } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Router } from "spar"
 import type { Element } from "spar"
 
+type Asked = AsyncResult.AsyncResult<{ readonly name: string }, unknown>
+
+const nameIn = (result: Asked): string =>
+  Option.match(AsyncResult.value(result), { onNone: () => "", onSome: (now) => now.name })
+
+const statusIn = (result: Asked): string =>
+  result.waiting
+    ? "loading"
+    : AsyncResult.match(result, {
+        onInitial: () => "waiting",
+        onFailure: () => "failed",
+        onSuccess: () => "loaded",
+      })
+
 export const ProductView = (props: {
-  readonly name: Reactive.Reactive<string>
-  readonly status: Reactive.Reactive<string>
-  readonly supplier: Reactive.Reactive<string>
-  readonly supplierStatus: Reactive.Reactive<string>
+  readonly product: Asked
+  readonly supplier: Asked
   readonly back: Router.Link
 }) => (
   <main>
     <h1>
-      <output aria-label="Product">{props.name}</output>
+      <output aria-label="Product">{nameIn(props.product)}</output>
     </h1>
     <p>
-      Product <output aria-label="Product status">{props.status}</output>
+      Product <output aria-label="Product status">{statusIn(props.product)}</output>
     </p>
     <p>
-      Supplied by <output aria-label="Supplier">{props.supplier}</output>{" "}
-      <output aria-label="Supplier status">{props.supplierStatus}</output>
+      Supplied by <output aria-label="Supplier">{nameIn(props.supplier)}</output>{" "}
+      <output aria-label="Supplier status">{statusIn(props.supplier)}</output>
     </p>
     <a href={props.back.href} onClick={props.back.onClick}>
       Back to the shop

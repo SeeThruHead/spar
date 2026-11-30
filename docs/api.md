@@ -218,7 +218,7 @@ the current value.
 | `Reactive.fromRef(ref)`                                  | A `SubscriptionRef`.                                                  |
 | `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
 
-<<< apps/sidebar/src/Sidebar.ts#agentRows
+<<< apps/demo/src/todos/Todos.tsx#Todos
 
 ## UiState
 
@@ -280,7 +280,7 @@ store's key and the place it is mounted (`sidebar/Notes @ ShellView / NotesView`
 beside it is numbered (`... NotesView#2`), and it registers with the devtools like every other
 store, so its actions are in the one log and it rewinds and forks with the rest. Underneath it is
 the same model, view, update as an app-wide store: one definition, pure reducers, every change an
-action. (`apps/sidebar/src/Notes.ts`)
+action. (`apps/sidebar/src/Notes.tsx`)
 
 The build refuses any other way to hold state in app code (rule `state-only-through-spar`):
 `Ref.make`, `SubscriptionRef.make` and their relatives, `let` and `var`. Code under a `server/`
@@ -329,7 +329,7 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 
 ## Form
 
-<<< apps/sidebar/src/Sidebar.ts#ProjectForm
+<<< apps/sidebar/src/Sidebar.tsx#ProjectForm
 
 A form's values, which fields have been left, whether a submit was tried and what the server
 rejected are the component's UI state, under a name such as `form (name)`. So typing, leaving a
@@ -348,7 +348,7 @@ shows once the field has been left or a submit was tried. Fail the submit Effect
 `form.submitThen(onValid, onDone)` also runs an action (closing a dialog, clearing the form) once
 the submit has worked, and not when the input was invalid or the server refused it.
 
-(`apps/sidebar/src/Sidebar.ts`, `packages/spar/test/form.test.ts`)
+(`apps/sidebar/src/Sidebar.tsx`, `packages/spar/test/form.test.ts`)
 
 ## Router
 
