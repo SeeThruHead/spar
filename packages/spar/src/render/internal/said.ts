@@ -64,8 +64,8 @@ export const atRun = {
   },
   SPAR_HANDLE_READ_AS_VALUE: {
     kind: "build",
-    what: "A view tests UI state as if it were its value. It is a handle, so the test would always hold.",
-    fix: "Give the view the value from the component's Effect, UiState.value(open), and type the prop as the value.",
+    what: "A view tests UI state or a Reactive as if it were its value. It is a handle, so the test would always hold.",
+    fix: "Type the prop as the value, which may be given reactive, and give it UiState.value(open) from the component's Effect.",
   },
   SPAR_HANDLE_IN_A_CALL: {
     kind: "run",

@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest"
-import { Effect, Ref, Schema, SubscriptionRef } from "effect"
-import { Props, Reactive, Renderer, Server, UiState, View } from "spar"
-import type { Element } from "spar"
+import { Deferred, Effect, Ref, Schema, SubscriptionRef } from "effect"
+import { Events, Props, Reactive, Renderer, Server, UiState, View } from "spar"
+import type { Action, Element } from "spar"
 import * as Testing from "spar/testing"
 
 type CountProps = {
@@ -15,6 +15,34 @@ const CountView = View.of(({ label, count, note }: CountProps) => (
     {label}: {count + 1} {note ?? ""}
   </p>
 ))
+
+type BareProps = { readonly count: number; readonly onAdd: Action }
+
+const BareView = ({ count, onAdd }: BareProps) => (
+  <button onClick={onAdd}>{count > 2 ? <b>{count + 1}</b> : <i>{count}</i>}</button>
+)
+
+function DeclaredView(props: { readonly count: number }) {
+  return props.count > 2 ? <b>{props.count + 1}</b> : <i>{props.count}</i>
+}
+
+const ListView = <A,>(props: {
+  readonly items: ReadonlyArray<A>
+  readonly label: (item: A) => string
+}) => <p>{props.items.map(props.label).join()}</p>
+
+const FormView = ({ onSend }: { readonly onSend: Effect.Effect<void> }) => (
+  <form aria-label="Send" onSubmit={Events.prevent(onSend)} />
+)
+
+const BareCounter = Effect.fn("BareCounter")(
+  function* () {
+    const count = yield* UiState.make("count", Schema.Int, 1)
+
+    return { count: UiState.value(count), onAdd: UiState.update(count, (now) => now + 1) }
+  },
+  Effect.map(View.of(BareView)),
+)
 
 const PartsView = View.of(
   (props: { readonly user: { readonly name: string }; readonly n: number }) => (
@@ -231,6 +259,53 @@ describe("a view written with plain props", () => {
     }),
   )
 
+  it.live("is the same for a function with nothing around it, as a tag", () =>
+    Effect.gen(function* () {
+      const count = yield* SubscriptionRef.make(1)
+      const items = Reactive.map(Reactive.fromRef(count), (now) => [{ id: `a${now}` }])
+      const Page = () => (
+        <main>
+          <BareView count={1} onAdd={Effect.void} />
+          <BareView count={Reactive.fromRef(count)} onAdd={Effect.void} />
+          <DeclaredView count={Reactive.fromRef(count)} />
+          <ListView items={items} label={(item) => item.id} />
+        </main>
+      )
+
+      yield* Testing.mount(Page)
+      yield* shows("main", "111a1")
+      yield* SubscriptionRef.set(count, 4)
+      yield* shows("main", "155a4")
+    }),
+  )
+
+  it.live("takes a function by name to hand it to Effect.map", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(BareCounter)
+      yield* shows("button", "1")
+      yield* Effect.sync(() => document.querySelector("button")?.click())
+      yield* shows("button", "2")
+      yield* Effect.sync(() => document.querySelector("button")?.click())
+      yield* shows("button", "4")
+    }),
+  )
+
+  it.live("keeps what Events.prevent asks for, of an action or a Reactive of one", () =>
+    Effect.gen(function* () {
+      const sent = yield* Deferred.make<void>()
+      const Page = () => <FormView onSend={Effect.asVoid(Deferred.succeed(sent, undefined))} />
+
+      yield* Testing.mount(Page)
+
+      const form = document.querySelector("form")
+      const event = new SubmitEvent("submit", { cancelable: true, bubbles: true })
+
+      form?.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      yield* Deferred.await(sent)
+    }),
+  )
+
   it.live("is drawn on the server", () =>
     Effect.gen(function* () {
       const html = yield* Server.renderToString(Sent, { layer: Renderer.html })
@@ -244,7 +319,7 @@ describe("a view written with plain props", () => {
     const { of, live } = View
     const { view } = Props
 
-    expect(() => of(CountView)).toThrow("SPAR_VIEW_NOT_BUILT")
+    expect(() => of((_props: CountProps) => <p />)).toThrow("SPAR_VIEW_NOT_BUILT")
     expect(() => live(1)).toThrow("SPAR_VIEW_NOT_BUILT")
     expect(() => view({})(Nothing)).toThrow("SPAR_VIEW_NOT_BUILT")
   })

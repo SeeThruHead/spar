@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import { isNode } from "./services.ts"
+import { isCapital, isNode } from "./services.ts"
 
 export const Placed = { start: Schema.Finite, end: Schema.Finite }
 
@@ -252,7 +252,9 @@ export const Property = Schema.Struct({
 export const isStateCall = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({ object: Schema.Struct({ name: Schema.Literal("UiState") }) }),
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literals(["UiState", "Reactive"]) }),
+    }),
     arguments: Schema.Array(Schema.Unknown),
   }),
 )
@@ -331,7 +333,66 @@ export type Seen = {
   readonly fields: ReadonlyArray<unknown>
 }
 
+const isConstant = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("VariableDeclarator"),
+    id: Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String }),
+    init: Schema.Unknown,
+  }),
+)
+
+const isFunctionDeclared = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("FunctionDeclaration"),
+    id: Schema.Struct({ name: Schema.String }),
+    params: Schema.Array(Schema.Unknown),
+    body: Schema.Unknown,
+  }),
+)
+
+const isChoice = (node: unknown): boolean => {
+  if (isConditional(node)) return isDrawn(node.consequent) || isDrawn(node.alternate)
+
+  return isLogical(node) && node.operator === "&&" && isDrawn(node.right)
+}
+
+export const isDrawn = (given: unknown): boolean => {
+  const node = unwrapped(given)
+
+  return isJsx(node) || isChoice(node)
+}
+
+const draws = (body: unknown): boolean => {
+  if (!isBlock(body)) return isDrawn(body)
+
+  return body.body.some((statement) => isReturn(statement) && isDrawn(statement.argument))
+}
+
+export type Bare = {
+  readonly name: string
+  readonly params: ReadonlyArray<unknown>
+  readonly body: unknown
+}
+
+const namedFunction = (node: object): Option.Option<Bare> => {
+  if (isFunctionDeclared(node))
+    return Option.some({ name: node.id.name, params: node.params, body: node.body })
+  if (!isConstant(node) || !isFunction(node.init)) return Option.none()
+
+  return Option.some({ name: node.id.name, params: node.init.params, body: node.init.body })
+}
+
+export const bareView = (node: object): Option.Option<Bare> =>
+  Option.filter(namedFunction(node), ({ name, body }) => isCapital(name) && draws(body))
+
+export const takesProps = (node: object): boolean =>
+  Option.exists(bareView(node), ({ params }) => params.length > 0)
+
 export const viewOf = (node: object): Option.Option<Seen> => {
+  const bare = bareView(node)
+  if (Option.isSome(bare))
+    return Option.some({ params: bare.value.params, body: bare.value.body, fields: [] })
+
   if (!isViewOf(node) && !isPropsView(node)) return Option.none()
 
   const [draw] = node.arguments
@@ -341,6 +402,3 @@ export const viewOf = (node: object): Option.Option<Seen> => {
     ? Option.some({ params: draw.params, body: draw.body, fields })
     : Option.none()
 }
-
-export const viewsIn = (source: string): boolean =>
-  source.includes("View.of(") || source.includes("Props.view(")

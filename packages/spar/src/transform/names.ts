@@ -5,6 +5,7 @@ import { locate } from "./check.ts"
 import { everyNode, isCapital } from "./services.ts"
 import { applied, imported, liveIn } from "./live.ts"
 import type { Edit } from "./live.ts"
+import { takesProps } from "./syntax.ts"
 
 const Placed = { start: Schema.Finite, end: Schema.Finite }
 
@@ -124,8 +125,13 @@ const property = (written: Written, offset: number): string =>
     ? `, "~spar/at": { value: ${placeOf(written, offset)}, configurable: true }`
     : ""
 
-const wrapped = (written: Written, name: string, { start, end }: Span): ReadonlyArray<Edit> => [
-  { at: start, text: `/* @__PURE__ */ __sparNamed("${name}", ` },
+const wrapped = (
+  written: Written,
+  by: string,
+  name: string,
+  { start, end }: Span,
+): ReadonlyArray<Edit> => [
+  { at: start, text: `/* @__PURE__ */ ${by}("${name}", ` },
   { at: end, text: `${argument(written, start)})` },
 ]
 
@@ -143,12 +149,14 @@ const isComponentMade = (init: { readonly type: string }): boolean => {
   return isEffectCall(init) || isPropsView(init) || isViewOf(init)
 }
 
+const byOf = (node: object): string => (takesProps(node) ? "__sparLive.view" : "__sparNamed")
+
 const editsFor = (written: Written, node: object): ReadonlyArray<Edit> => {
   if (isEffectFn(node)) return saying(written, node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
   if (isEffectFn(node.init)) return []
 
-  return isComponentMade(node.init) ? wrapped(written, node.id.name, node.init) : []
+  return isComponentMade(node.init) ? wrapped(written, byOf(node), node.id.name, node.init) : []
 }
 
 const declarationOf = (statement: unknown): unknown =>
@@ -158,7 +166,9 @@ const declaredIn = (statements: ReadonlyArray<unknown>): ReadonlyArray<string> =
   statements.map(declarationOf).flatMap((statement) => {
     if (!isFunctionDeclared(statement) || !isCapital(statement.id.name)) return []
 
-    return everyNode(statement).some(isJsx) ? [statement.id.name] : []
+    return everyNode(statement).some(isJsx)
+      ? [`${byOf(statement)}("${statement.id.name}", ${statement.id.name}); `]
+      : []
   })
 
 const isInstalled = (file: string): boolean => file.includes("/node_modules/")
@@ -183,15 +193,15 @@ export const nameComponents = (
       others || isEffectFn(node) ? editsFor({ file, source, locations }, node) : [],
     )
     .concat(others ? liveIn(source, program).edits : [])
-  const declared = (others ? declaredIn(program.body) : []).map(
-    (name) => `__sparNamed("${name}", ${name}); `,
-  )
+  const declared = others ? declaredIn(program.body) : []
   if (edits.length === 0 && declared.length === 0) return source
 
   const edited = applied(source, { start: 0, end: source.length }, edits)
 
-  const live = imported(edited)
-  if (!edited.includes("__sparNamed(") && declared.length === 0) return `${live}${edited}`
+  const whole = `${declared.join("")}${edited}`
+  const named = whole.includes("__sparNamed(")
+    ? 'import { named as __sparNamed } from "spar/named"; '
+    : ""
 
-  return `${live}import { named as __sparNamed } from "spar/named"; ${declared.join("")}${edited}`
+  return `${imported(whole)}${named}${whole}`
 }

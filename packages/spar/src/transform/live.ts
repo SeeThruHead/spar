@@ -18,6 +18,7 @@ import {
   isChange,
   isConditional,
   isContainer,
+  isDrawn,
   isDeclarator,
   isElement,
   isFragment,
@@ -43,7 +44,7 @@ import {
   operandsOf,
   testsOf,
   unwrapped,
-  viewsIn,
+  viewOf,
 } from "./syntax.ts"
 import type { Spanned } from "./syntax.ts"
 
@@ -146,8 +147,8 @@ const readsOfMember = (props: Props, node: Schema.Schema.Type<typeof Member>): R
     return readOf(props, node, node.start, node.end)
 
   return readsAll([
-    asValue([node.object], readsIn(props, node.object)),
-    node.computed ? asValue([node.property], readsIn(props, node.property)) : unread,
+    asValue([node.object], readsWithin(props, node.object)),
+    node.computed ? asValue([node.property], readsWithin(props, node.property)) : unread,
   ])
 }
 
@@ -160,9 +161,12 @@ const shortened = ({ reads, problems }: Reads): Reads => ({
 })
 
 const readsOfProperty = (props: Props, node: Schema.Schema.Type<typeof Property>): Reads => {
-  if (node.shorthand) return shortened(readsIn(props, node.value))
+  if (node.shorthand) return shortened(readsWithin(props, node.value))
 
-  return readsAll([node.computed ? readsIn(props, node.key) : unread, readsIn(props, node.value)])
+  return readsAll([
+    node.computed ? readsWithin(props, node.key) : unread,
+    readsWithin(props, node.value),
+  ])
 }
 
 const pathOf = (node: unknown): string => {
@@ -199,7 +203,7 @@ const constantAt = (props: Props, node: unknown): Option.Option<Reads> => {
 const endOf = (node: typeof Span.Type): number =>
   isIdentifier(node) ? node.start + node.name.length : node.end
 
-const readsIn = (props: Props, node: unknown): Reads => {
+const readsWithin = (props: Props, node: unknown): Reads => {
   if (!isNode(node) || isAnyType(node)) return unread
 
   const constant = constantAt(props, node)
@@ -208,12 +212,21 @@ const readsIn = (props: Props, node: unknown): Reads => {
   if (isProperty(node)) return readsOfProperty(props, node)
   if (isWhole(props, node)) return { reads: [], problems: [["prop-read-once", node.start]] }
   if (isLocal(props, node)) return readOf(props, node, node.start, node.start + node.name.length)
-  if (isFunction(node)) return readsIn(without(props, boundIn(node.params, node.body)), node.body)
+  if (isFunction(node))
+    return readsWithin(without(props, boundIn(node.params, node.body)), node.body)
 
-  const inside = readsAll(childrenOf(node).map((child) => readsIn(props, child)))
-  if (isStateCall(node)) return used(node.arguments, "handle", inside)
+  const inside = readsAll(childrenOf(node).map((child) => readsWithin(props, child)))
+  if (isStateCall(node)) return used(node.arguments.flatMap(placesIn), "handle", inside)
 
   return asValue(valuesOf(node), inside)
+}
+
+const placesIn = (given: unknown): ReadonlyArray<unknown> => {
+  const node = unwrapped(given)
+  if (isArray(node)) return node.elements.flatMap(placesIn)
+  if (!isObject(node)) return [node]
+
+  return node.properties.filter(isProperty).flatMap(({ value }) => placesIn(value))
 }
 
 const valuesOf = (node: unknown): ReadonlyArray<unknown> => {
@@ -240,12 +253,18 @@ const asValue = (places: ReadonlyArray<unknown>, reads: Reads): Reads =>
 
 const asDep = (reads: ReadonlyArray<Read>, name: string): string => {
   const uses = new Set(reads.map(({ use }) => use))
-  if (uses.size === 0 || uses.has("handle") || uses.has("item")) return name
+  if (uses.size === 0 || uses.has("item")) return name
 
   return uses.has("argument") ? `${runtime}.argument(${name})` : `${runtime}.value(${name})`
 }
 
 const isLive = ({ constant }: Read): boolean => constant === undefined
+
+const readsIn = (props: Props, node: unknown): Reads => {
+  const { reads, problems } = readsWithin(props, node)
+
+  return { reads: reads.filter(({ use }) => use !== "handle"), problems }
+}
 
 const replaced = (
   source: string,
@@ -697,27 +716,47 @@ const drawnIn = (view: View, node: unknown): Found => {
   ])
 }
 
+const jsxWithin = (view: View, node: unknown): Found => {
+  if (!isNode(node)) return nothing
+  if (isJsx(node)) return drawnIn(view, node)
+  if (!isFunction(node)) return all(childrenOf(node).map((child) => jsxWithin(view, child)))
+
+  return jsxWithin(
+    { ...view, props: without(view.props, boundIn(node.params, node.body)) },
+    node.body,
+  )
+}
+
 const outside = (view: View, node: unknown): Found => {
   const { reads, problems } = readsIn(view.props, node)
+  const drawn = everyNode(node).filter(isJsx).filter(isSpan)
+  const isOnce = (at: number): boolean => !drawn.some(({ start, end }) => at >= start && at < end)
+  const inside = jsxWithin(view, node)
 
   return {
-    ...nothing,
+    ...inside,
     problems: [
-      ...reads.filter(isLive).map(({ start }) => ["prop-read-once", start] as const),
-      ...problems,
+      ...reads
+        .filter(isLive)
+        .filter(({ start }) => isOnce(start))
+        .map(({ start }) => ["prop-read-once", start] as const),
+      ...problems.filter(([, at]) => isOnce(at)),
+      ...inside.problems,
     ],
   }
 }
 
+const rootIn = (view: View, node: unknown): Found =>
+  isJsx(node) || !isSpan(node) ? drawnIn(view, node) : childOf(view, node)
+
 const bodyOf = (view: View, body: unknown): Found => {
-  const drawn = unwrapped(body)
-  if (isJsx(drawn)) return drawnIn(view, drawn)
+  if (isDrawn(body)) return rootIn(view, unwrapped(body))
   if (!isBlock(body)) return outside(view, body)
 
   return all(
     body.body.map((statement) =>
-      isReturn(statement) && isJsx(unwrapped(statement.argument))
-        ? drawnIn(view, unwrapped(statement.argument))
+      isReturn(statement) && isDrawn(statement.argument)
+        ? rootIn(view, unwrapped(statement.argument))
         : outside(view, statement),
     ),
   )
@@ -763,27 +802,32 @@ const viewIn = (
   handles: (node: object) => ReadonlySet<string>,
   node: object,
 ): Found => {
-  if (!isViewOf(node) && !isPropsView(node)) return nothing
+  const seen = viewOf(node)
+  if (Option.isNone(seen)) return given(node)
 
-  const [draw] = node.arguments
-  if (!isFunction(draw)) return problem("view-of-needs-a-function", draw.start)
-
-  const [param] = draw.params
+  const { params, body } = seen.value
+  const [param] = params
 
   return Option.match(propsOf(param), {
-    onNone: () => problem("prop-read-once", draw.start),
-    onSome: (props) => {
-      const inside = bodyOf({ source, props: { ...props, handles: handles(node) } }, draw.body)
-
-      return { ...inside, edits: [...inside.edits, { at: draw.end, text: ", true" }] }
-    },
+    onNone: () => all([param].filter(isSpan).map(({ start }) => problem("prop-read-once", start))),
+    onSome: (props) =>
+      both(given(node), bodyOf({ source, props: { ...props, handles: handles(node) } }, body)),
   })
 }
 
-export const liveIn = (source: string, program: unknown): Found =>
-  viewsIn(source) ? liveWith(source, program) : nothing
+const isComponentName = (node: unknown): boolean => isIdentifier(node) && isComponentTag(node.name)
 
-const liveWith = (source: string, program: unknown): Found => {
+const given = (node: object): Found => {
+  if (!isViewOf(node) && !isPropsView(node)) return nothing
+
+  const [draw] = node.arguments
+  if (isViewOf(node) && isComponentName(draw)) return nothing
+  if (!isFunction(draw)) return problem("view-of-needs-a-function", draw.start)
+
+  return { ...nothing, edits: [{ at: draw.end, text: ", true" }] }
+}
+
+export const liveIn = (source: string, program: unknown): Found => {
   const handles = handlesIn(program)
 
   return all(everyNode(program).map((node) => viewIn(source, handles, node)))

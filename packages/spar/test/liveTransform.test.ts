@@ -23,6 +23,8 @@ const uses = (body: string, param = "props") =>
     ([, use, name]) => `${use} ${name}`,
   )
 
+const draws = (body: string, param = "{ a, b }") => code(`const A = (${param}) => ${body}`)
+
 const code = (source: string) => nameComponents("a.tsx", source, { locations: false })
 
 const props = (body: string) => written("props", body)
@@ -277,7 +279,7 @@ describe("what the build writes for a view with plain props", () => {
       "Props.view({ a: S })(({ a }) => <p>{__sparLive.hole([__sparLive.value(a)], (__spar0) => (__spar0 + 1))}</p>, true)",
     )
     expect(code("const A = Props.view({ a: Props.State(S) })(({ a }) => <p>{f(a)}</p>)")).toContain(
-      "__sparLive.hole([a], ",
+      "<p>{f(a)}</p>",
     )
     expect(code("const A = Props.view(fields)(({ a }) => <p>{f(a)}</p>)")).toContain(
       "__sparLive.hole([__sparLive.argument(a)], ",
@@ -287,6 +289,80 @@ describe("what the build writes for a view with plain props", () => {
     expect(refused("const A = Props.view({})((props) => { f(props.a); return <p /> })")).toEqual([
       "prop-read-once",
     ])
+  })
+
+  it("does the same to a function named like a component, which needs nothing around it", () => {
+    const drawn =
+      "({ a }) => <p>{__sparLive.hole([__sparLive.value(a)], (__spar0) => (__spar0 + 1))}</p>"
+
+    expect(code("const A = ({ a }) => <p>{a + 1}</p>")).toContain(
+      `const A = /* @__PURE__ */ __sparLive.view("A", ${drawn})`,
+    )
+    expect(code("const A = function ({ a }) { return <p>{a + 1}</p> }")).toContain(
+      "__sparLive.hole",
+    )
+    expect(code("export function A({ a }) { return <p>{a + 1}</p> }")).toContain(
+      '__sparLive.view("A", A); export function A({ a }) { return <p>{__sparLive.hole(',
+    )
+    expect(code("const A = () => <p />")).toContain('__sparNamed("A", () => <p />)')
+    expect(code("export function A() { return <p /> }")).toContain('__sparNamed("A", A); ')
+    expect(code("const a = ({ b }) => <p>{b + 1}</p>")).not.toContain("__sparLive")
+    expect(code("const A = ({ b }) => f(<p>{b + 1}</p>)")).not.toContain("__sparLive")
+    expect(code("const A = (b) => b + 1")).not.toContain("__sparLive")
+    expect(code("const A = ({ a }) => <p>{a}</p>")).not.toContain("hole")
+  })
+
+  it("draws a view that chooses what it is", () => {
+    const chosen =
+      "__sparLive.choose(__sparLive.hole([__sparLive.value(a)], (__spar0) => ((__spar0) ? 0 : 1)), "
+
+    expect(code("const A = ({ a }) => a ? <b /> : <i />")).toContain(
+      `({ a }) => ${chosen}[() => (<b />), () => (<i />)])`,
+    )
+    expect(code("const A = ({ a }) => { return (a ? <b /> : <i />) }")).toContain(
+      `return (${chosen}`,
+    )
+    expect(code("const A = ({ a }) => a ? f : <i />")).toContain(chosen)
+    expect(code("const A = ({ a }) => a && <i />")).toContain("__sparLive.choose(")
+    expect(code("const A = ({ a }) => a || <i />")).not.toContain("__sparLive")
+    expect(code("const A = ({ a }) => a ? 1 : 2")).not.toContain("__sparLive")
+    expect(code("const A = View.of(({ a }) => a ? <b /> : <i />)")).toContain(chosen)
+  })
+
+  it("leaves what is typed as a Reactive, or given to one of its functions, as it is", () => {
+    expect(draws("<p>{Reactive.map(a, f)}</p>")).toContain("<p>{Reactive.map(a, f)}</p>")
+    expect(draws("<p>{Reactive.all([a, { c: b }], { ...a })}</p>")).toContain(
+      "__sparLive.argument(a)",
+    )
+    expect(draws("<p>{Reactive.all([a, [b]])}</p>")).toContain("<p>{Reactive.all([a, [b]])}</p>")
+    expect(draws("<p>{Reactive.all({ a, c: (b) })}</p>")).toContain(
+      "<p>{Reactive.all({ a, c: (b) })}</p>",
+    )
+    expect(draws("<p>{f(a) + b}</p>", "{ a, b }: { a: Reactive<x>; b: number }")).toContain(
+      "__sparLive.hole([__sparLive.value(b)], (__spar0) => (f(a) + __spar0))",
+    )
+    expect(draws("<p>{f(a)}</p>", "{ a }: { a: Reactive.Reactive<x> }")).toContain("<p>{f(a)}</p>")
+    expect(draws("<p onClick={() => f(a)} />", "{ a }: { a: UiState.UiState<x> }")).toContain(
+      "onClick={() => f(a)}",
+    )
+    expect(draws("{ const c = Reactive.map(a, f); return <p>{c}{b + 1}</p> }")).toContain(
+      "const c = Reactive.map(a, f); return <p>{c}{__sparLive.hole([__sparLive.value(b)]",
+    )
+    expect(draws("{ const c = f(<i>{a + 1}</i>); return <p>{c}</p> }")).toContain(
+      "f(<i>{__sparLive.hole([",
+    )
+    expect(draws("{ const c = (a) => <i>{a + 1}</i>; return <p>{c}</p> }")).toContain(
+      "<i>{a + 1}</i>",
+    )
+    expect(
+      refused("const A = ({ a }) => { const c = f(<i>{g(a)}</i>); return <p>{c}</p> }"),
+    ).toEqual([])
+    expect(
+      refused("const A = (props) => { const c = <i>{f(props)}</i>; return <p>{c}</p> }"),
+    ).toEqual(["prop-read-once"])
+    expect(
+      refused("const A = ({ a }) => { const c = f(a, <i>{a}</i>); return <p>{c}</p> }"),
+    ).toEqual(["prop-read-once"])
   })
 
   it("reads what a block returns", () => {
@@ -414,7 +490,10 @@ describe("what the build refuses in a view with plain props", () => {
     expect(refusedIn('<p>{props.a["map"]((b) => <i key={b.id} />)}</p>')).toEqual([
       "jsx-only-in-views",
     ])
-    expect(refused("const A = (props) => <p>{props.a.map((b) => <i key={b.id} />)}</p>")).toEqual([
+    expect(refused("const A = (props) => <p>{props.a.map((b) => <i key={b.id} />)}</p>")).toEqual(
+      [],
+    )
+    expect(refused("const a = (props) => <p>{props.a.map((b) => <i key={b.id} />)}</p>")).toEqual([
       "jsx-only-in-views",
     ])
   })
@@ -429,7 +508,8 @@ describe("what the build refuses in a view with plain props", () => {
     expect(refusedIn("<p>{props.a ? <b>{c.flatMap(() => <i />)}</b> : 1}</p>")).toEqual([
       "jsx-only-in-views",
     ])
-    expect(refused("const A = (props) => <p>{props.a ? <b /> : <i />}</p>")).toEqual([
+    expect(refused("const A = (props) => <p>{props.a ? <b /> : <i />}</p>")).toEqual([])
+    expect(refused("const a = (props) => <p>{props.a ? <b /> : <i />}</p>")).toEqual([
       "jsx-only-in-views",
       "jsx-only-in-views",
     ])
@@ -439,7 +519,8 @@ describe("what the build refuses in a view with plain props", () => {
   })
 
   it("anything but a function written in place", () => {
-    expect(refused("const A = View.of(CartView)")).toEqual(["view-of-needs-a-function"])
+    expect(refused("const A = View.of(CartView)")).toEqual([])
+    expect(refused("const A = View.of(cartView)")).toEqual(["view-of-needs-a-function"])
     expect(refused("const A = View.of(made())")).toEqual(["view-of-needs-a-function"])
     expect(refused("const A = View.of(function (props) { return <p>{props.a}</p> })")).toEqual([])
     expect(refused("const A = Other.of(CartView)")).toEqual([])

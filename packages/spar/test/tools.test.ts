@@ -374,6 +374,10 @@ describe("devtools an app did not ask for", () => {
         expect(traceShown()).toBe(first)
         yield* Testing.click("button", "Back to now")
         yield* shows("1", "later", "Now")
+        fireEvent.click(screen.getByText('Desk . draft "hi"', { selector: "code" }))
+        yield* shows("0", "hi", "At 1")
+        yield* Testing.click("button", "Back to now")
+        yield* shows("1", "later", "Now")
         yield* Testing.eventually(() =>
           expect(changedText()).toMatch(/Desk \. draft\s+"hi" → "later"/),
         )

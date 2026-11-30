@@ -7,7 +7,7 @@ import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
 import { drawnPlainly } from "./internal/inspect.ts"
 import { placedIn } from "./internal/placed.ts"
-import type { Reactive, Typed } from "./internal/reactive.ts"
+import type { Derived, Reactive, TypeId as ReactiveId, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
 import type { Markup } from "./Markup.ts"
 import type { Built, View } from "./View.ts"
@@ -167,7 +167,20 @@ type SvgElements = {
     Events<SVGElementTagNameMap[Tag], SVGElementEventMap>
 }
 
+type Unfollowed<A> = A extends { readonly [ReactiveId]: unknown } ? never : A
+
+type Followed<Props> = {
+  [K in keyof Props]: K extends "children" ? Props[K] : Props[K] | Derived<Unfollowed<Props[K]>>
+}
+
+type Given<Tag, Props> = Tag extends { readonly [TypeId]: unknown }
+  ? Props
+  : Tag extends View<never>
+    ? Followed<Props>
+    : Props
+
 export declare namespace JSX {
+  type LibraryManagedAttributes<Tag, Props> = Given<Tag, Props>
   type Element = SparElement
   type ElementType = keyof IntrinsicElements | View<never> | Built<never, never, unknown>
   type IntrinsicAttributes = { readonly key?: string | number }

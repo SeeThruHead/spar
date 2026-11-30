@@ -10,7 +10,7 @@ import { fromCell, map } from "./internal/reactive.ts"
 import type { Derived, Reactive } from "./internal/reactive.ts"
 import { Hydrating, OnServer } from "./internal/server.ts"
 import { recovering } from "./internal/inspect.ts"
-import { asLive, refused } from "./internal/live.ts"
+import { asLive, isBuilt, refused } from "./internal/live.ts"
 import { SlowAfter, child, component, partOf } from "./internal/viewParts.ts"
 import type { Outside } from "./internal/viewParts.ts"
 import type { ViewScope } from "./internal/viewScope.ts"
@@ -49,7 +49,7 @@ export function of<Props extends object>(
 ): View<Props>
 export function of<Props>(draw: View<Props>, built?: true): View<Live<Props>>
 export function of(draw: View<never>, built?: true): View<never> {
-  if (built !== true) throw refused("SPAR_VIEW_NOT_BUILT")
+  if (built !== true && !isBuilt(draw)) throw refused("SPAR_VIEW_NOT_BUILT")
 
   return asLive(draw)
 }

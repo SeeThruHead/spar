@@ -210,9 +210,9 @@ Reported by: The running app: an error's message, or an entry in the log.
 
 ### SPAR_HANDLE_READ_AS_VALUE
 
-A view tests UI state as if it were its value. It is a handle, so the test would always hold.
+A view tests UI state or a Reactive as if it were its value. It is a handle, so the test would always hold.
 
-Fix: Give the view the value from the component's Effect, UiState.value(open), and type the prop as the value.
+Fix: Type the prop as the value, which may be given reactive, and give it UiState.value(open) from the component's Effect.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
