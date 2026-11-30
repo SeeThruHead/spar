@@ -82,7 +82,25 @@ describe("an overlay beside its anchor", () => {
         left: "150px",
         top: "60px",
         maxHeight: `${window.innerHeight - 60 - 8}px`,
+        minWidth: "0px",
       })
+    }),
+  )
+
+  it.live("is to the right and down when there is as much room either way", () =>
+    Effect.gen(function* () {
+      const x = (window.innerWidth - 100) / 2
+      const y = (window.innerHeight - 20) / 2
+
+      expect(yield* placed(x, y)).toMatchObject({ left: `${x + 100}px`, top: `${y}px` })
+    }),
+  )
+
+  it.live("goes up as soon as there is more room above its bottom than below its top", () =>
+    Effect.gen(function* () {
+      const y = (window.innerHeight - 20) / 2 + 5
+
+      expect(yield* placed(50, y)).toMatchObject({ bottom: `${window.innerHeight - y - 20}px` })
     }),
   )
 

@@ -109,6 +109,12 @@ const anchorNodes = (anchor: Handle.Handle | undefined): ReadonlyArray<Node> =>
     Option.toArray(SubscriptionRef.getUnsafe(handle[HandleTypeId])),
   )
 
+const layersFrom = (overlays: HTMLElement, layer: HTMLElement): ReadonlyArray<Element> => {
+  const layers = [...overlays.children]
+
+  return layers.slice(layers.indexOf(layer))
+}
+
 export const dismissable = Effect.fnUntraced(function* (options: {
   readonly onDismiss: Dismiss
   readonly anchor?: Handle.Handle
@@ -120,10 +126,7 @@ export const dismissable = Effect.fnUntraced(function* (options: {
 
   yield* onEscape(frame.overlays, layer.element, options.onDismiss)
   yield* listen(document, "pointerdown", (event: Event): Action => {
-    const inside = [
-      ...Dom.layersFrom(frame.overlays, layer.element),
-      ...anchorNodes(options.anchor),
-    ]
+    const inside = [...layersFrom(frame.overlays, layer.element), ...anchorNodes(options.anchor)]
     if (inside.some((node) => Dom.holds(node, event.target))) return []
 
     return told(options.onDismiss, "outside")
