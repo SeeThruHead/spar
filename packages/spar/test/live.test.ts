@@ -100,10 +100,12 @@ describe("what an expression in a view reads", () => {
         () => undefined,
       )
 
-      yield* eventually(() => expect(seen.read()).toEqual([11]))
       yield* SubscriptionRef.set(ref, 2)
-      yield* eventually(() => expect(seen.read()).toEqual([11, 12]))
+      yield* eventually(() => expect(seen.read()).toEqual([12]))
       stop()
+      yield* SubscriptionRef.set(ref, 3)
+      yield* Effect.sleep("5 millis")
+      expect(seen.read()).toEqual([12])
     }),
   )
 
