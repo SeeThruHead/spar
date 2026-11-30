@@ -90,7 +90,7 @@ describe("a debounced query", () => {
   it.effect("asks for the first input at once, then only for what was left after a pause", () =>
     Effect.gen(function* () {
       const typed = yield* SubscriptionRef.make("a")
-      const search = yield* Search.ask(Reactive.fromSubscriptionRef(typed))
+      const search = yield* Search.ask(Reactive.fromRef(typed))
 
       yield* SubscriptionRef.set(typed, "ad")
       yield* TestClock.adjust("100 millis")

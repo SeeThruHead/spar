@@ -15,8 +15,8 @@ export const aggregateStore = Effect.fnUntraced(function* <State, Command, Rejec
   const refused = yield* SubscriptionRef.make(Option.none<Rejection>())
 
   return {
-    state: Reactive.fromSubscriptionRef(state),
-    refused: Reactive.fromSubscriptionRef(refused),
+    state: Reactive.fromRef(state),
+    refused: Reactive.fromRef(refused),
     send: (command: Command) =>
       send(command).pipe(
         Effect.flatMap(({ reply }) =>

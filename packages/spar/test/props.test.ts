@@ -18,7 +18,7 @@ const makeCard = (picked: SubscriptionRef.SubscriptionRef<string>) =>
       const draft = yield* UiState.make("draft", Schema.String, "hello")
 
       return {
-        title: Reactive.fromSubscriptionRef(picked),
+        title: Reactive.fromRef(picked),
         draft,
         count: 2,
         body: BadgeView({ text: "inside", tone: "loud" }),
@@ -91,10 +91,7 @@ describe("a view made from a Schema of its props", () => {
       expect(allShown(BadgeView.props, null)).toEqual({ tone: null })
       expect(Option.isNone(shown(Props.Reactive(Schema.String), "plain"))).toBe(true)
       expect(
-        allShown(
-          { title: Props.Reactive(Schema.String) },
-          { title: Reactive.fromSubscriptionRef(live) },
-        ),
+        allShown({ title: Props.Reactive(Schema.String) }, { title: Reactive.fromRef(live) }),
       ).toEqual({})
     }),
   )

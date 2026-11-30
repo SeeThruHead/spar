@@ -71,9 +71,7 @@ const board = Effect.fnUntraced(function* () {
   const items = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a" }, { id: "b" }])
   const shown = yield* SubscriptionRef.make(true)
 
-  yield* Testing.mount(
-    makeBoard(Reactive.fromSubscriptionRef(items), Reactive.fromSubscriptionRef(shown)),
-  )
+  yield* Testing.mount(makeBoard(Reactive.fromRef(items), Reactive.fromRef(shown)))
   yield* Testing.find("heading", "Board")
 
   return { items, shown }

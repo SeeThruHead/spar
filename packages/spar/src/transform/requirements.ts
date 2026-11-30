@@ -23,6 +23,7 @@ type Part = {
   readonly source: string
   readonly needs: ReadonlyArray<string>
   readonly gives: ReadonlyArray<string>
+  readonly layers: ReadonlyArray<unknown>
   readonly uses: ReadonlyArray<Use>
 }
 
@@ -49,6 +50,20 @@ const isMade = Schema.is(
     }),
     arguments: Schema.Array(Schema.Unknown),
   }),
+)
+
+const isJsx = Schema.is(Schema.Struct({ type: Schema.Literals(["JSXElement", "JSXFragment"]) }))
+
+const isArrow = Schema.is(
+  Schema.Struct({ type: Schema.Literal("ArrowFunctionExpression"), body: Schema.Unknown }),
+)
+
+const isCall = Schema.is(
+  Schema.Struct({ type: Schema.Literal("CallExpression"), callee: Schema.Unknown }),
+)
+
+const isMember = Schema.is(
+  Schema.Struct({ type: Schema.Literal("MemberExpression"), object: Named }),
 )
 
 const isBeside = Schema.is(
@@ -156,7 +171,74 @@ type Where = {
   readonly declared: ReadonlyMap<string, unknown>
 }
 
-const partOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
+const isEffectBuilt = (init: unknown): boolean => {
+  if (isArrow(init)) return isEffectBuilt(init.body)
+  if (isCall(init)) return isEffectBuilt(init.callee)
+  if (!isMember(init)) return false
+
+  return init.object.name === "Effect"
+}
+
+const isServiceRead = Schema.is(
+  Schema.Struct({
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({ name: Schema.Literal("service") }),
+    }),
+    arguments: Schema.Tuple([Named]),
+  }),
+)
+
+const isServiceMapped = Schema.is(
+  Schema.Struct({
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({ name: Schema.Literals(["map", "flatMap"]) }),
+    }),
+    arguments: Schema.Tuple([Named, Schema.Unknown]),
+  }),
+)
+
+const serviceReadIn = (node: unknown): ReadonlyArray<string> =>
+  isServiceRead(node) || isServiceMapped(node) ? [node.arguments[0].name] : []
+
+const isProvided = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({
+        name: Schema.Literals(["provide", "provideService", "provideServiceEffect"]),
+      }),
+    }),
+    arguments: Schema.Array(Schema.Unknown),
+  }),
+)
+
+const behaviours = (declared: ReadonlyMap<string, unknown>): ReadonlyMap<string, unknown> =>
+  new Map([...declared].filter(([name]) => !isCapital(name)))
+
+const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
+  if (!isCapital(name)) return Option.none()
+
+  const inside = everyNode(init)
+  if (!isEffectBuilt(init) && !inside.some(isJsx)) return Option.none()
+
+  return Option.some({
+    name,
+    file: where.file,
+    source: where.source,
+    needs: Array.dedupe([
+      ...componentNeeds([init], behaviours(where.declared)),
+      ...inside.flatMap(serviceReadIn).filter(isCapital),
+    ]),
+    gives: [],
+    layers: inside.flatMap((node) => (isProvided(node) ? node.arguments : [])),
+    uses: usesIn(init, name),
+  })
+}
+
+const madeOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
   const inside = everyNode(init)
   const made = inside.flatMap((node) => (isMade(node) ? [node] : []))
   const beside = inside.flatMap((node) => (isBeside(node) ? [node.callee.object.name] : []))
@@ -168,9 +250,13 @@ const partOf = (where: Where, name: string, init: unknown): Option.Option<Part> 
     source: where.source,
     needs: made.flatMap((node) => componentNeeds(node.arguments, where.declared)),
     gives: beside,
+    layers: [],
     uses: usesIn(init, name),
   })
 }
+
+const partOf = (where: Where, name: string, init: unknown): Option.Option<Part> =>
+  Option.orElse(madeOf(where, name, init), () => builtOf(where, name, init))
 
 const factsOf = (file: string, source: string, known: ReadonlySet<string>): Facts => {
   const nodes = everyNode(parseSync(file, source).program)
@@ -248,6 +334,9 @@ const providedBy = (
     })
   })
 
+const givenBy = (world: World, part: Part): ReadonlyArray<string> =>
+  part.layers.flatMap((layer) => providedBy(world, part.file, layer, new Set()))
+
 const covered = (need: string, provided: ReadonlySet<string>): boolean =>
   provided.has(need) || [...provided].some((given) => need.startsWith(`${given}.`))
 
@@ -280,7 +369,7 @@ const walked = (
   provided: ReadonlySet<string>,
   visited: ReadonlySet<string>,
 ): ReadonlyArray<Unprovided> => {
-  const around = new Set([...provided, ...part.gives])
+  const around = new Set([...provided, ...part.gives, ...givenBy(world, part)])
 
   return Array.dedupeWith(
     part.uses.flatMap((use) =>
@@ -293,7 +382,10 @@ const walked = (
     const key = `${child.file}#${child.name}`
     if (visited.has(key)) return []
 
-    const missing = child.needs.filter((need) => !covered(need, around))
+    const inChild = new Set([...around, ...givenBy(world, child)])
+    const missing = child.needs.filter(
+      (need) => Option.isNone(partNamed(world, child.file, need)) && !covered(need, inChild),
+    )
     const here = missing.length === 0 ? [] : [reported(part, use, child, missing)]
 
     return [...here, ...walked(world, child, around, new Set([...visited, key]))]

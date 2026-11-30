@@ -55,7 +55,7 @@ describe("taking over a page a server sent", () => {
   it.live("the server's nodes are kept, and the page works and matches a fresh one", () =>
     Effect.gen(function* () {
       const list = yield* SubscriptionRef.make(fruits)
-      const component = makePage(Reactive.fromSubscriptionRef(list))
+      const component = makePage(Reactive.fromRef(list))
       const html = yield* Server.renderToString(component, { layer: Renderer.html })
       const fresh = yield* freshlyMounted(component)
       const { target, kept } = yield* shownWith(html, component, App.hydrate)
@@ -88,7 +88,7 @@ describe("taking over a page a server sent", () => {
   it.live("whatever the server sent that does not fit is put right", () =>
     Effect.gen(function* () {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Fruit>>(fruits)
-      const component = makePage(Reactive.fromSubscriptionRef(list))
+      const component = makePage(Reactive.fromRef(list))
       const fresh = yield* freshlyMounted(component)
       const html = yield* Server.renderToString(component, { layer: Renderer.html })
       const spoiled = [

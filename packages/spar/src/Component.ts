@@ -1,15 +1,15 @@
-import { Context, Effect, Predicate } from "effect"
-import type { Schema, Scope } from "effect"
+import { Effect, Predicate } from "effect"
+import type { Context, Schema } from "effect"
 import { drawingIn, drawingNow } from "./internal/drawing.ts"
 import { fragment } from "./internal/element.ts"
 import type { Element } from "./internal/element.ts"
-import { drawn, placed } from "./internal/inspect.ts"
+import { drawn } from "./internal/inspect.ts"
 import * as Diagnostics from "./internal/said.ts"
-import { component, inViewScope, noticed } from "./internal/viewParts.ts"
-import { ViewScope, pathOf } from "./internal/viewScope.ts"
+import { Uses, component, mountedAt } from "./internal/viewParts.ts"
+import type { Outside } from "./internal/viewParts.ts"
 import type { Fields } from "./Props.ts"
 import type { Component, Declared, Mountable, View } from "./View.ts"
-import { isComponent } from "./internal/component.ts"
+import { isComponent, nameOf } from "./internal/component.ts"
 
 type Given<F extends Fields> = Schema.Struct<F>["Type"]
 
@@ -20,8 +20,6 @@ type Body<F extends Fields, Eff, A> = (props: Given<F>) => Generator<Eff, A, unk
 type ErrorOf<Eff> = Eff extends Effect.Effect<infer _A, infer E, infer _R> ? E : never
 
 type NeedsOf<Eff> = Eff extends Effect.Effect<infer _A, infer _E, infer R> ? R : never
-
-type Outside<R> = Exclude<R, ViewScope | Scope.Scope>
 
 const stepped = function* <Eff, A>(
   iterator: Generator<Eff, A, unknown>,
@@ -61,40 +59,16 @@ const shownWith =
       drawingIn(context, () => view({ ...props, ...built })),
     )
 
-const nameOf = (body: { readonly name: string }): string =>
-  body.name === "" ? "Component" : body.name
-
 const mounted = <E, R>(
   name: string,
   at: string,
   mark: (element: Element) => Element,
   drawnBy: Effect.Effect<Element, E, R>,
 ) =>
-  Effect.withSpan(
-    inViewScope(
-      Effect.flatMap(Effect.service(Uses), (services) =>
-        Effect.flatMap(noticed(name, at, Effect.provideService(drawnBy, Uses, [])), (element) =>
-          ViewScope.use((scope) =>
-            Effect.sync(() => {
-              const marked = mark(element)
-
-              placed(() => pathOf(scope), services)
-
-              return marked
-            }),
-          ),
-        ),
-      ),
-      name,
-      at,
-    ),
-    name,
-    { captureStackTrace: false, attributes: { "spar.kind": "view" } },
-  )
-
-const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Uses", {
-  defaultValue: () => [],
-})
+  Effect.withSpan(mountedAt(name, at, mark, drawnBy), name, {
+    captureStackTrace: false,
+    attributes: { "spar.kind": "view" },
+  })
 
 export function uses<Props, E, R, ViewProps>(
   services: ReadonlyArray<string>,

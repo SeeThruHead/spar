@@ -1,12 +1,15 @@
-import { Predicate } from "effect"
+import { Effect, Predicate } from "effect"
 import type { Handler } from "./internal/action.ts"
-import { drawingView } from "./internal/drawing.ts"
+import { nameOf } from "./internal/component.ts"
+import { drawingView, writtenHere } from "./internal/drawing.ts"
 import { fragment, intrinsic } from "./internal/element.ts"
 import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
+import { placedIn } from "./internal/placed.ts"
 import type { Reactive, Typed } from "./internal/reactive.ts"
+import { mountedEffect } from "./internal/viewParts.ts"
 import type { Markup } from "./Markup.ts"
-import type { View } from "./View.ts"
+import type { Built, View } from "./View.ts"
 
 type Child = string | number | Reactive<string | number> | SparElement
 
@@ -162,15 +165,24 @@ type SvgElements = {
 
 export declare namespace JSX {
   type Element = SparElement
-  type ElementType = keyof IntrinsicElements | View<never>
+  type ElementType = keyof IntrinsicElements | View<never> | Built<never, never, unknown>
   type ElementChildrenAttribute = { readonly children: unknown }
   type IntrinsicElements = HtmlElements & SvgElements
 }
 
 export const jsx = <Props extends Readonly<Record<string, unknown>>>(
-  tag: string | View<Props>,
+  tag: string | View<Props> | Built<Props>,
   props: Props,
-): SparElement => (Predicate.isString(tag) ? intrinsic(tag, props, drawingView()) : tag(props))
+): SparElement => {
+  if (Predicate.isString(tag)) return intrinsic(tag, props, drawingView())
+
+  const drawn = tag(props)
+  if (!Effect.isEffect(drawn)) return drawn
+
+  const name = nameOf(tag)
+
+  return placedIn(writtenHere(), name, mountedEffect(name, props, drawn))
+}
 
 export const jsxs = jsx
 

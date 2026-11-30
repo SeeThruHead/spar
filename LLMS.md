@@ -116,9 +116,8 @@ Three other errors to avoid:
 Compile errors (the proofs are the files in `apps/demo/forbidden`, each of which must fail to
 compile):
 
-- A component from a plain function, a view without a Schema for its props, UI state, a store, a
-  selector or route params without a Schema. Everything declared has a Schema so the devtools and
-  agents can read it as data.
+- The props of a `Component.make`, UI state, a store, a selector or route params without a Schema.
+  Everything declared has a Schema so the devtools and agents can read it as data.
 - A component whose Effect needs a service nobody provided, or can fail with an error nobody
   recovers, mounted anyway. Needs and failures are settled at mount.
 - A backend error from the shared contract that the component does not handle.
@@ -135,7 +134,6 @@ compile):
 
 Build errors (the Vite plugin stops the build and names the file, line and rule):
 
-- `views-need-a-schema`: JSX outside `Component.make`.
 - `jsx-only-in-views`: JSX inside an expression or a call, such as `.map` or a ternary in a hole.
 - `no-effect-run-in-views`: `Effect.run*` in a view file.
 - `state-only-through-spar`: `Ref.make`, `SubscriptionRef.make`, `SynchronizedRef.make`,
@@ -1042,6 +1040,33 @@ export const Card = Component.make(
 
 (`packages/spar/test/components.tsx`)
 
+#### A component that is only an Effect
+
+A component can also be a plain function that returns an Effect of its view, with no `Component.make`.
+`Effect.fn` names it and takes the pure view as its last step:
+
+```tsx
+const Counter = Effect.fn("Counter")(function* (props: { readonly label: string }) {
+  const count = yield* SubscriptionRef.make(0)
+
+  return {
+    label: props.label,
+    count: Reactive.fromRef(count),
+    onAdd: SubscriptionRef.update(count, (n) => n + 1),
+  }
+}, Effect.map(CounterView))
+```
+
+(`packages/spar/test/effectComponents.test.tsx`)
+
+It is written as a tag like any other, `<Counter label="apples" />`, and runs with the services of
+the Effect whose view it is written in, so `Effect.provide` on that Effect gives them to its
+children too. One that can still fail is refused as a tag by its type. The services it needs are
+checked by the build, as above.
+
+A layer given with `Effect.provide` closes when the component has been built, so give it only
+layers that hold nothing open. For a store of its own, use `TheStore.with(Component)`.
+
 #### A component that draws itself
 
 A folder tree: each row lists a row for each folder inside it. Write the component's type out
@@ -1186,14 +1211,16 @@ typed.
 A `Reactive<A>` is a value that changes: `get` reads it and `changes` is a stream that starts with
 the current value.
 
-| Function                                                                                      | What it does                                                          |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `Reactive.map(reactive, f)`                                                                   | A derived value.                                                      |
-| `Reactive.zip(a, b)`                                                                          | Both values as a pair (an Effect, scoped to the component).           |
-| `Reactive.mapBy(key, Component, toProps)`                                                     | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
-| `Reactive.when(Component, props)`                                                             | Mounts a component while a boolean is true.                           |
-| `Reactive.fromStream(initial, stream)`                                                        | Any stream as a reactive value, owned by the scope.                   |
-| `Reactive.fromSubscriptionRef(ref)`, `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
+| Function                                                 | What it does                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Reactive.map(reactive, f)`                              | A derived value.                                                      |
+| `Reactive.zip(a, b)`                                     | Both values as a pair (an Effect, scoped to the component).           |
+| `Reactive.mapBy(key, Component, toProps)`                | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
+| `Reactive.when(Component, props)`                        | Mounts a component while a boolean is true.                           |
+| `Reactive.fromStream(initial, stream)`                   | Any stream as a reactive value, owned by the scope.                   |
+| `Reactive.fromAtom(atom)`                                | An Effect Atom, followed for as long as the scope is open.            |
+| `Reactive.fromRef(ref)`                                  | A `SubscriptionRef`.                                                  |
+| `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
 
 ```ts
 const agentRows = (props: Schema.Struct<typeof sectionFields>["Type"]) =>
@@ -2169,7 +2196,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       Effect.gen(function* () {
         const { built, answer } = yield* opened
         const page = yield* SubscriptionRef.make(1)
-        const orders = yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(page)), built)
+        const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(page)), built)
 
         yield* Effect.yieldNow
         expect(yield* readings(orders)).toEqual(["loading", null, null, true])
@@ -2188,10 +2215,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
     Effect.gen(function* () {
       const { built, whats, answer } = yield* opened
       const selected = yield* SubscriptionRef.make(1)
-      const orders = yield* Effect.provide(
-        Orders.ask(Reactive.fromSubscriptionRef(selected)),
-        built,
-      )
+      const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
 
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
@@ -2346,7 +2370,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       const selected = yield* SubscriptionRef.make(1)
       const Shelf = Component.make({}, function Shelf() {
         return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromSubscriptionRef(selected) }),
+          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
         })
       })
 
@@ -2638,7 +2662,7 @@ describe("server data in a store", () => {
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* TestClock.adjust("1 minute")
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* TestClock.adjust("5 minutes")
       expect(Object.keys((yield* orders.state.get).entries)).toEqual(["1"])
       expect(
@@ -2705,7 +2729,7 @@ describe("server data in a store", () => {
         (all) => all.filter((seen) => seen.name === "test/Orders/served").length,
       )
 
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* SubscriptionRef.set(selected, 1)
@@ -4454,14 +4478,6 @@ Fix: Give it its own view, and use Reactive.when or Reactive.mapBy in the compon
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
-#### SPAR_VIEW_WITHOUT_SCHEMA
-
-A plain function that returns JSX has no Schema for its props.
-
-Fix: Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.
-
-Reported by: The build (the Vite or Bun plugin), with the file, line and column.
-
 #### SPAR_EFFECT_RUN_IN_VIEW
 
 A view cannot run an Effect.
@@ -6001,7 +6017,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       Effect.gen(function* () {
         const { built, answer } = yield* opened
         const page = yield* SubscriptionRef.make(1)
-        const orders = yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(page)), built)
+        const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(page)), built)
 
         yield* Effect.yieldNow
         expect(yield* readings(orders)).toEqual(["loading", null, null, true])
@@ -6020,10 +6036,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
     Effect.gen(function* () {
       const { built, whats, answer } = yield* opened
       const selected = yield* SubscriptionRef.make(1)
-      const orders = yield* Effect.provide(
-        Orders.ask(Reactive.fromSubscriptionRef(selected)),
-        built,
-      )
+      const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
 
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
@@ -6178,7 +6191,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       const selected = yield* SubscriptionRef.make(1)
       const Shelf = Component.make({}, function Shelf() {
         return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromSubscriptionRef(selected) }),
+          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
         })
       })
 
@@ -6470,7 +6483,7 @@ describe("server data in a store", () => {
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* TestClock.adjust("1 minute")
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* TestClock.adjust("5 minutes")
       expect(Object.keys((yield* orders.state.get).entries)).toEqual(["1"])
       expect(
@@ -6537,7 +6550,7 @@ describe("server data in a store", () => {
         (all) => all.filter((seen) => seen.name === "test/Orders/served").length,
       )
 
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* SubscriptionRef.set(selected, 1)

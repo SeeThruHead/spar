@@ -278,7 +278,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       Effect.gen(function* () {
         const { built, answer } = yield* opened
         const page = yield* SubscriptionRef.make(1)
-        const orders = yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(page)), built)
+        const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(page)), built)
 
         yield* Effect.yieldNow
         expect(yield* readings(orders)).toEqual(["loading", null, null, true])
@@ -297,10 +297,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
     Effect.gen(function* () {
       const { built, whats, answer } = yield* opened
       const selected = yield* SubscriptionRef.make(1)
-      const orders = yield* Effect.provide(
-        Orders.ask(Reactive.fromSubscriptionRef(selected)),
-        built,
-      )
+      const orders = yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
 
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
@@ -455,7 +452,7 @@ describe("the natural way: a value from one place feeds a query declared in anot
       const selected = yield* SubscriptionRef.make(1)
       const Shelf = Component.make({}, function Shelf() {
         return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromSubscriptionRef(selected) }),
+          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
         })
       })
 
@@ -747,7 +744,7 @@ describe("server data in a store", () => {
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* TestClock.adjust("1 minute")
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* TestClock.adjust("5 minutes")
       expect(Object.keys((yield* orders.state.get).entries)).toEqual(["1"])
       expect(
@@ -814,7 +811,7 @@ describe("server data in a store", () => {
         (all) => all.filter((seen) => seen.name === "test/Orders/served").length,
       )
 
-      yield* Effect.provide(Orders.ask(Reactive.fromSubscriptionRef(selected)), built)
+      yield* Effect.provide(Orders.ask(Reactive.fromRef(selected)), built)
       yield* Effect.yieldNow
       yield* answer("orders 1", ["tea"])
       yield* SubscriptionRef.set(selected, 1)

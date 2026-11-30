@@ -7,13 +7,6 @@
     "reportedBy": "The build (the Vite or Bun plugin), with the file, line and column."
   },
   {
-    "code": "SPAR_VIEW_WITHOUT_SCHEMA",
-    "kind": "build",
-    "what": "A plain function that returns JSX has no Schema for its props.",
-    "fix": "Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.",
-    "reportedBy": "The build (the Vite or Bun plugin), with the file, line and column."
-  },
-  {
     "code": "SPAR_EFFECT_RUN_IN_VIEW",
     "kind": "build",
     "what": "A view cannot run an Effect.",

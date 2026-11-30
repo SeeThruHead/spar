@@ -1,15 +1,21 @@
-import { Context, Effect } from "effect"
-import type { Scope } from "effect"
+import { Context, Effect, Option, Scope, Tracer } from "effect"
 import type { Element } from "./element.ts"
 
-export const provideTo = <A, E, R, Rest = never>(
-  effect: Effect.Effect<A, E, R | Rest>,
-  context: Context.Context<R>,
-): Effect.Effect<A, E, Rest> =>
-  Effect.updateContext(effect, (rest: Context.Context<Rest>) => Context.merge(context, rest))
+const spanOf = (rest: Context.Context<never>): Context.Context<never> =>
+  Option.match(Context.getOption(rest, Tracer.ParentSpan), {
+    onNone: () => Context.empty(),
+    onSome: (span) => Context.make(Tracer.ParentSpan, span),
+  })
 
 export const inContext = <R>(
   mount: Effect.Effect<Element, never, R | Scope.Scope>,
   context: Context.Context<R>,
 ): Effect.Effect<Element, never, Scope.Scope> =>
-  provideTo<Element, never, R, Scope.Scope>(mount, context)
+  Effect.updateContext(mount, (rest: Context.Context<Scope.Scope>) =>
+    Context.mergeAll(
+      rest,
+      context,
+      spanOf(rest),
+      Context.make(Scope.Scope, Context.get(rest, Scope.Scope)),
+    ),
+  )

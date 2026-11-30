@@ -19,7 +19,7 @@ const Draft = Component.make(
     return {
       draft,
       urgent,
-      saved: Reactive.fromSubscriptionRef(saved),
+      saved: Reactive.fromRef(saved),
       onSave: Effect.flatMap(draft.get, (text) => SubscriptionRef.set(saved, text)),
     }
   },
