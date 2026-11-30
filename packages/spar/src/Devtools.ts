@@ -14,6 +14,7 @@ import {
 } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
 import { run } from "./render/build/action.ts"
+import type { Action } from "./render/build/action.ts"
 import * as Cell from "./render/build/cell.ts"
 import { fromCell, observed } from "./render/build/reactive.ts"
 import {
@@ -53,11 +54,9 @@ import * as Reactive from "./render/Reactive.ts"
 import * as Store from "./Store.ts"
 import * as Timeline from "./render/Timeline.ts"
 import * as Shown from "./render/build/props.ts"
-import * as Props from "./Props.ts"
 import * as UiState from "./UiState.ts"
 import * as Trees from "./internal/uiTrees.ts"
 import * as View from "./render/View.ts"
-import { make } from "./render/Component.ts"
 import { child } from "./render/build/component.ts"
 
 type OutboxService = Context.Service.Shape<typeof Outbox.Outbox>
@@ -443,121 +442,115 @@ const changedBy = (
       ),
   })
 
-const StorePanel = make(
-  { inspected: Props.Reactive(InspectedStore) },
-  function* StorePanel(props) {
-    const store = yield* props.inspected.get
-    const entries = yield* pipe(
-      store.log,
-      Reactive.mapBy(
-        (entry: Store.Entry) => String(entry.seq),
-        EntryView,
-        (entry, seq) => ({
-          seq,
-          summary: Reactive.map(entry, summaryOf),
-          current: Reactive.map(store.viewing, (viewing) => String(viewing) === seq),
-          onGoTo: store.travelTo(Number(seq)),
-        }),
-      ),
-    )
+const StorePanel = Effect.fn("StorePanel")(function* (props: {
+  readonly inspected: Reactive.Reactive<typeof InspectedStore.Type>
+}) {
+  const store = yield* props.inspected.get
+  const entries = yield* pipe(
+    store.log,
+    Reactive.mapBy(
+      (entry: Store.Entry) => String(entry.seq),
+      EntryView,
+      (entry, seq) => ({
+        seq,
+        summary: Reactive.map(entry, summaryOf),
+        current: Reactive.map(store.viewing, (viewing) => String(viewing) === seq),
+        onGoTo: store.travelTo(Number(seq)),
+      }),
+    ),
+  )
 
-    const watched = yield* Reactive.zip(store.viewing, store.log)
-    const changed = yield* Reactive.fromStream(
-      "",
-      Stream.mapEffect(watched.changes, ([viewing, log]) => changedBy(store, viewing, log)),
-    )
-    const exported = yield* UiState.make("exported", Schema.String, "")
-    const pasted = yield* UiState.make("pasted", Schema.String, "")
-    const problem = yield* UiState.make("problem", Schema.String, "")
-    const recorded = yield* UiState.make("recorded", Schema.String, "")
-    const say = (text: string) => run(UiState.set(problem, text))
+  const watched = yield* Reactive.zip(store.viewing, store.log)
+  const changed = yield* Reactive.fromStream(
+    "",
+    Stream.mapEffect(watched.changes, ([viewing, log]) => changedBy(store, viewing, log)),
+  )
+  const exported = yield* UiState.make("exported", Schema.String, "")
+  const pasted = yield* UiState.make("pasted", Schema.String, "")
+  const problem = yield* UiState.make("problem", Schema.String, "")
+  const recorded = yield* UiState.make("recorded", Schema.String, "")
+  const say = (text: string) => run(UiState.set(problem, text))
 
-    return {
-      recorded,
-      onRecord: store.recording.pipe(
-        Effect.flatMap(Schema.encodeEffect(Store.RecordingText)),
-        Effect.orDie,
-        Effect.flatMap((text) => run(UiState.set(recorded, text))),
-      ),
-      exported,
-      pasted,
-      problem,
-      onExport: store.log.get.pipe(
-        Effect.flatMap(Schema.encodeEffect(Store.LogText)),
-        Effect.orDie,
-        Effect.flatMap((text) => run(UiState.set(exported, text))),
-      ),
-      onPaste: (event: { readonly currentTarget: { readonly value: string } }) =>
-        UiState.set(pasted, event.currentTarget.value),
-      onLoad: pasted.get.pipe(
-        Effect.flatMap(Schema.decodeEffect(Store.LogText)),
-        Effect.flatMap(store.load),
-        Effect.andThen(say("")),
-        Effect.catch((unreadable) => say(unreadable.message)),
-      ),
-      name: store.key,
-      position: Reactive.map(store.viewing, (viewing) =>
-        viewing === null ? "live" : `action ${viewing}`,
-      ),
-      state: Reactive.map(store.state, (state) => Formatter.formatJson(state, { space: 2 })),
-      changed,
-      entries,
-      onBack: step(store, before),
-      onForward: step(store, after),
-      onLive: store.travelTo(null),
-    }
-  },
-  StoreView,
-)
+  return {
+    recorded,
+    onRecord: store.recording.pipe(
+      Effect.flatMap(Schema.encodeEffect(Store.RecordingText)),
+      Effect.orDie,
+      Effect.flatMap((text) => run(UiState.set(recorded, text))),
+    ),
+    exported,
+    pasted,
+    problem,
+    onExport: store.log.get.pipe(
+      Effect.flatMap(Schema.encodeEffect(Store.LogText)),
+      Effect.orDie,
+      Effect.flatMap((text) => run(UiState.set(exported, text))),
+    ),
+    onPaste: (event: { readonly currentTarget: { readonly value: string } }) =>
+      UiState.set(pasted, event.currentTarget.value),
+    onLoad: pasted.get.pipe(
+      Effect.flatMap(Schema.decodeEffect(Store.LogText)),
+      Effect.flatMap(store.load),
+      Effect.andThen(say("")),
+      Effect.catch((unreadable) => say(unreadable.message)),
+    ),
+    name: store.key,
+    position: Reactive.map(store.viewing, (viewing) =>
+      viewing === null ? "live" : `action ${viewing}`,
+    ),
+    state: Reactive.map(store.state, (state) => Formatter.formatJson(state, { space: 2 })),
+    changed,
+    entries,
+    onBack: step(store, before),
+    onForward: step(store, after),
+    onLive: store.travelTo(null),
+  }
+}, Effect.map(StoreView))
 
 const summaryOfDead = (dead: Outbox.Dead): string =>
   `${dead.channel} ${Formatter.formatJson(dead.payload)}: ${dead.reason}`
 
-const OutboxPanel = make(
-  { outbox: OutboxShown },
-  function* OutboxPanel({ outbox }) {
-    return {
-      pending: outbox.pending,
-      dead: yield* pipe(
-        outbox.dead,
-        Reactive.mapBy(
-          (dead: Outbox.Dead) => dead.key,
-          DeadView,
-          (dead, key) => ({
-            summary: Reactive.map(dead, summaryOfDead),
-            onRetry: outbox.retry(key),
-            onDiscard: outbox.discard(key),
-          }),
-        ),
-      ),
-    }
-  },
-  OutboxView,
-)
-
-export const Panel = make(
-  {},
-  function* Panel() {
-    const registry = yield* Registry
-    const outbox = yield* Effect.serviceOption(Outbox.Outbox)
-    const stores = yield* pipe(
-      registry.stores,
+const OutboxPanel = Effect.fn("OutboxPanel")(function* ({
+  outbox,
+}: {
+  readonly outbox: typeof OutboxShown.Type
+}) {
+  return {
+    pending: outbox.pending,
+    dead: yield* pipe(
+      outbox.dead,
       Reactive.mapBy(
-        (store: Store.Inspected) => store.key,
-        StorePanel,
-        (inspected) => ({ inspected }),
+        (dead: Outbox.Dead) => dead.key,
+        DeadView,
+        (dead, key) => ({
+          summary: Reactive.map(dead, summaryOfDead),
+          onRetry: outbox.retry(key),
+          onDiscard: outbox.discard(key),
+        }),
       ),
-    )
+    ),
+  }
+}, Effect.map(OutboxView))
 
-    return {
-      stores,
-      outbox: yield* Effect.forEach(Option.toArray(outbox), (service) =>
-        child(OutboxPanel, { outbox: service }),
-      ),
-    }
-  },
-  PanelView,
-)
+export const Panel = Effect.fn("Panel")(function* () {
+  const registry = yield* Registry
+  const outbox = yield* Effect.serviceOption(Outbox.Outbox)
+  const stores = yield* pipe(
+    registry.stores,
+    Reactive.mapBy(
+      (store: Store.Inspected) => store.key,
+      StorePanel,
+      (inspected) => ({ inspected }),
+    ),
+  )
+
+  return {
+    stores,
+    outbox: yield* Effect.forEach(Option.toArray(outbox), (service) =>
+      child(OutboxPanel, { outbox: service }),
+    ),
+  }
+}, Effect.map(PanelView))
 
 const shortened = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text)
 
@@ -667,64 +660,64 @@ export const ticksDrawn = (ticks: ReadonlyArray<Tick>): string =>
     })
     .join(", ")
 
-export const LanesPanel = make(
-  {
-    shown: Props.Reactive(Schema.Boolean),
-    scrubbed: Props.State(Schema.NullOr(Schema.Int)),
-    onTrace: Props.Callback(Schema.String),
-  },
-  function* LanesPanel({ shown, scrubbed, onTrace }) {
-    const registry = yield* Registry
-    const scrubbing = yield* UiState.make("scrubbing", Schema.Boolean, false)
-    const viewed = yield* Reactive.zip(registry.moments, registry.viewing)
-    const scrubbedAt = yield* Reactive.zip(registry.moments, scrubbed)
-    const pointed = (event: Surface) =>
-      Effect.map(registry.moments.get, (moments) => seqAt(moments, event))
+export const LanesPanel = Effect.fn("LanesPanel")(function* ({
+  shown,
+  scrubbed,
+  onTrace,
+}: {
+  readonly shown: Reactive.Reactive<boolean>
+  readonly scrubbed: UiState.UiState<number | null>
+  readonly onTrace: (given: string) => Action
+}) {
+  const registry = yield* Registry
+  const scrubbing = yield* UiState.make("scrubbing", Schema.Boolean, false)
+  const viewed = yield* Reactive.zip(registry.moments, registry.viewing)
+  const scrubbedAt = yield* Reactive.zip(registry.moments, scrubbed)
+  const pointed = (event: Surface) =>
+    Effect.map(registry.moments.get, (moments) => seqAt(moments, event))
 
-    return {
-      shown,
-      scrubbing,
-      marker: Reactive.map(viewed, ([moments, viewing]) => acrossLanes(moments, viewing)),
-      scrubAt: Reactive.map(scrubbedAt, ([moments, seq]) => acrossLanes(moments, seq)),
-      lanes: yield* pipe(
-        Reactive.map(registry.moments, lanesOf),
-        Reactive.mapBy(
-          (lane: Lane) => lane.slot,
-          LaneView,
-          (lane, slot) => ({ slot, ticks: Reactive.map(lane, (now) => ticksDrawn(now.ticks)) }),
-        ),
+  return {
+    shown,
+    scrubbing,
+    marker: Reactive.map(viewed, ([moments, viewing]) => acrossLanes(moments, viewing)),
+    scrubAt: Reactive.map(scrubbedAt, ([moments, seq]) => acrossLanes(moments, seq)),
+    lanes: yield* pipe(
+      Reactive.map(registry.moments, lanesOf),
+      Reactive.mapBy(
+        (lane: Lane) => lane.slot,
+        LaneView,
+        (lane, slot) => ({ slot, ticks: Reactive.map(lane, (now) => ticksDrawn(now.ticks)) }),
       ),
-      onStart: (event: Surface) =>
-        Effect.map(pointed(event), (seq) => [
-          UiState.set(scrubbing, true),
-          UiState.set(scrubbed, seq),
-        ]),
-      onScrub: Effect.fnUntraced(function* (event: Surface) {
-        const dragging = yield* scrubbing.get
-        if (!dragging) return
+    ),
+    onStart: (event: Surface) =>
+      Effect.map(pointed(event), (seq) => [
+        UiState.set(scrubbing, true),
+        UiState.set(scrubbed, seq),
+      ]),
+    onScrub: Effect.fnUntraced(function* (event: Surface) {
+      const dragging = yield* scrubbing.get
+      if (!dragging) return
 
-        const seq = yield* pointed(event)
+      const seq = yield* pointed(event)
 
-        return UiState.set(scrubbed, seq)
-      }),
-      onLetGo: Effect.fnUntraced(function* (event: Surface) {
-        const moments = yield* registry.moments.get
-        const seq = seqAt(moments, event)
-        const chosen = moments.filter((moment) => moment.seq === seq)
+      return UiState.set(scrubbed, seq)
+    }),
+    onLetGo: Effect.fnUntraced(function* (event: Surface) {
+      const moments = yield* registry.moments.get
+      const seq = seqAt(moments, event)
+      const chosen = moments.filter((moment) => moment.seq === seq)
 
-        return [
-          UiState.set(scrubbing, false),
-          UiState.set(scrubbed, null),
-          ...chosen.map((moment) => registry.travelTo(moment.seq)),
-          ...chosen
-            .filter((moment) => moment.traceId !== "")
-            .map((moment) => onTrace(moment.traceId)),
-        ]
-      }),
-    }
-  },
-  LanesView,
-)
+      return [
+        UiState.set(scrubbing, false),
+        UiState.set(scrubbed, null),
+        ...chosen.map((moment) => registry.travelTo(moment.seq)),
+        ...chosen
+          .filter((moment) => moment.traceId !== "")
+          .map((moment) => onTrace(moment.traceId)),
+      ]
+    }),
+  }
+}, Effect.map(LanesView))
 
 const chosenMoment = (
   moments: ReadonlyArray<Timeline.Moment>,
@@ -767,129 +760,124 @@ export const chainSaid = (chain: ReadonlyArray<Timeline.Moment>): string => {
   return `${chain.length} events share its trace: what started it, then what it led to, in order.`
 }
 
-export const EventPanel = make(
-  {},
-  function* EventPanel() {
-    const registry = yield* Registry
-    const chosen = yield* Reactive.zip(registry.moments, registry.viewing)
-    const shown = Reactive.map(chosen, ([moments, viewing]) => eventShown(moments, viewing))
-    const chain = Reactive.map(chosen, ([moments, viewing]) => chainOf(moments, viewing))
-    const here = Reactive.map(chosen, ([moments, viewing]) =>
-      Option.getOrNull(Option.map(chosenMoment(moments, viewing), (moment) => moment.seq)),
-    )
+export const EventPanel = Effect.fn("EventPanel")(function* () {
+  const registry = yield* Registry
+  const chosen = yield* Reactive.zip(registry.moments, registry.viewing)
+  const shown = Reactive.map(chosen, ([moments, viewing]) => eventShown(moments, viewing))
+  const chain = Reactive.map(chosen, ([moments, viewing]) => chainOf(moments, viewing))
+  const here = Reactive.map(chosen, ([moments, viewing]) =>
+    Option.getOrNull(Option.map(chosenMoment(moments, viewing), (moment) => moment.seq)),
+  )
 
-    return {
-      chain: yield* pipe(
-        chain,
-        Reactive.mapBy(
-          (moment: Timeline.Moment) => String(moment.seq),
-          ChainLinkView,
-          (moment, seq) => ({
-            seq,
-            kind: Reactive.map(moment, (now) => now.kind),
-            summary: Reactive.map(moment, summaryOfMoment),
-            here: Reactive.map(here, (now) => String(now) === seq),
-            onJump: registry.travelTo(Number(seq)),
-          }),
-        ),
+  return {
+    chain: yield* pipe(
+      chain,
+      Reactive.mapBy(
+        (moment: Timeline.Moment) => String(moment.seq),
+        ChainLinkView,
+        (moment, seq) => ({
+          seq,
+          kind: Reactive.map(moment, (now) => now.kind),
+          summary: Reactive.map(moment, summaryOfMoment),
+          here: Reactive.map(here, (now) => String(now) === seq),
+          onJump: registry.travelTo(Number(seq)),
+        }),
       ),
-      chainSaid: Reactive.map(chain, chainSaid),
-      heading: Reactive.map(shown, (now) => now.heading),
-      kind: Reactive.map(shown, (now) => now.kind),
-      detail: Reactive.map(shown, (now) => now.detail),
-      traceId: Reactive.map(shown, (now) => now.traceId),
-      spanId: Reactive.map(shown, (now) => now.spanId),
-      changes: Reactive.map(chosen, ([, viewing]) => changesText(registry.changesAt(viewing))),
-    }
-  },
-  EventView,
-)
+    ),
+    chainSaid: Reactive.map(chain, chainSaid),
+    heading: Reactive.map(shown, (now) => now.heading),
+    kind: Reactive.map(shown, (now) => now.kind),
+    detail: Reactive.map(shown, (now) => now.detail),
+    traceId: Reactive.map(shown, (now) => now.traceId),
+    spanId: Reactive.map(shown, (now) => now.spanId),
+    changes: Reactive.map(chosen, ([, viewing]) => changesText(registry.changesAt(viewing))),
+  }
+}, Effect.map(EventView))
 
 export const changesText = (lines: ReadonlyArray<string>): string =>
   lines.length === 0 ? "Nothing in the state changed." : lines.join("\n")
 
-export const TimelinePanel = make(
-  {
-    onTrace: Props.Callback(Schema.String),
-    scrubbed: Props.Reactive(Schema.NullOr(Schema.Int)),
-  },
-  function* TimelinePanel({ onTrace, scrubbed }) {
-    const registry = yield* Registry
+export const TimelinePanel = Effect.fn("TimelinePanel")(function* ({
+  onTrace,
+  scrubbed,
+}: {
+  readonly onTrace: (given: string) => Action
+  readonly scrubbed: Reactive.Reactive<number | null>
+}) {
+  const registry = yield* Registry
 
-    return {
-      moments: yield* pipe(
-        registry.moments,
-        Reactive.mapBy(
-          (moment: Timeline.Moment) => String(moment.seq),
-          MomentView,
-          (moment, seq) => ({
-            seq,
-            kind: Reactive.map(moment, (now) => now.kind),
-            summary: Reactive.map(moment, summaryOfMoment),
-            trace: Reactive.map(moment, (now) => now.traceId),
-            current: Reactive.map(registry.viewing, (viewing) => String(viewing) === seq),
-            scrubbed: Reactive.map(scrubbed, (at) => String(at) === seq),
-            onJump: registry.travelTo(Number(seq)),
-            onTrace: Effect.flatMap(moment.get, (now) => run(onTrace(now.traceId))),
-          }),
-        ),
+  return {
+    moments: yield* pipe(
+      registry.moments,
+      Reactive.mapBy(
+        (moment: Timeline.Moment) => String(moment.seq),
+        MomentView,
+        (moment, seq) => ({
+          seq,
+          kind: Reactive.map(moment, (now) => now.kind),
+          summary: Reactive.map(moment, summaryOfMoment),
+          trace: Reactive.map(moment, (now) => now.traceId),
+          current: Reactive.map(registry.viewing, (viewing) => String(viewing) === seq),
+          scrubbed: Reactive.map(scrubbed, (at) => String(at) === seq),
+          onJump: registry.travelTo(Number(seq)),
+          onTrace: Effect.flatMap(moment.get, (now) => run(onTrace(now.traceId))),
+        }),
       ),
-    }
-  },
-  TimelineView,
-)
+    ),
+  }
+}, Effect.map(TimelineView))
 
-export const TravelPanel = make(
-  { onTrace: Props.Callback(Schema.String) },
-  function* TravelPanel({ onTrace }) {
-    const registry = yield* Registry
-    const stepped = Effect.fnUntraced(function* (by: -1 | 1) {
-      yield* registry.step(by)
+export const TravelPanel = Effect.fn("TravelPanel")(function* ({
+  onTrace,
+}: {
+  readonly onTrace: (given: string) => Action
+}) {
+  const registry = yield* Registry
+  const stepped = Effect.fnUntraced(function* (by: -1 | 1) {
+    yield* registry.step(by)
 
-      const moments = yield* registry.moments.get
-      const viewing = yield* registry.viewing.get
-      const traces = moments
-        .filter((moment) => moment.seq === viewing && moment.traceId !== "")
-        .map((moment) => moment.traceId)
+    const moments = yield* registry.moments.get
+    const viewing = yield* registry.viewing.get
+    const traces = moments
+      .filter((moment) => moment.seq === viewing && moment.traceId !== "")
+      .map((moment) => moment.traceId)
 
-      yield* Effect.forEach(traces, (traceId) => run(onTrace(traceId)), { discard: true })
-    })
+    yield* Effect.forEach(traces, (traceId) => run(onTrace(traceId)), { discard: true })
+  })
 
-    yield* Events.onDocument("keydown", (event) => {
-      if (!isShortcut(event)) return []
-      if (event.code === "ArrowLeft") return [stepped(-1)]
-      if (event.code === "ArrowRight") return [stepped(1)]
-      if (event.code === "End") return [registry.travelTo(null)]
+  yield* Events.onDocument("keydown", (event) => {
+    if (!isShortcut(event)) return []
+    if (event.code === "ArrowLeft") return [stepped(-1)]
+    if (event.code === "ArrowRight") return [stepped(1)]
+    if (event.code === "End") return [registry.travelTo(null)]
 
-      return []
-    })
+    return []
+  })
 
-    return {
-      position: Reactive.map(registry.viewing, (viewing) =>
-        viewing === null ? "Now" : `At ${viewing}`,
+  return {
+    position: Reactive.map(registry.viewing, (viewing) =>
+      viewing === null ? "Now" : `At ${viewing}`,
+    ),
+    live: Reactive.map(registry.viewing, (viewing) => viewing === null),
+    branches: yield* pipe(
+      registry.branches,
+      Reactive.mapBy(
+        (branch: Branch) => String(branch.id),
+        BranchView,
+        (branch, id) => ({
+          name: Reactive.map(branch, (now) => now.name),
+          detail: Reactive.map(branch, detailOfBranch),
+          current: Reactive.map(branch, (now) => now.current),
+          onSwitch: registry.switchTo(Number(id)),
+        }),
       ),
-      live: Reactive.map(registry.viewing, (viewing) => viewing === null),
-      branches: yield* pipe(
-        registry.branches,
-        Reactive.mapBy(
-          (branch: Branch) => String(branch.id),
-          BranchView,
-          (branch, id) => ({
-            name: Reactive.map(branch, (now) => now.name),
-            detail: Reactive.map(branch, detailOfBranch),
-            current: Reactive.map(branch, (now) => now.current),
-            onSwitch: registry.switchTo(Number(id)),
-          }),
-        ),
-      ),
-      onBack: stepped(-1),
-      onForward: stepped(1),
-      onLive: registry.travelTo(null),
-      onFork: registry.fork,
-    }
-  },
-  TravelView,
-)
+    ),
+    onBack: stepped(-1),
+    onForward: stepped(1),
+    onLive: registry.travelTo(null),
+    onFork: registry.fork,
+  }
+}, Effect.map(TravelView))
 
 export const Component = Schema.Struct({
   name: Schema.String,
@@ -1051,99 +1039,91 @@ const facts = (rows: Reactive.Reactive<ReadonlyArray<Fact>>) =>
     ),
   )
 
-export const Inspector = make(
-  {},
-  function* Inspector() {
-    const registry = yield* Registry
-    const picking = yield* UiState.make("picking", Schema.Boolean, false)
-    const hovered = yield* UiState.make("hovered", Schema.NullOr(Schema.Int), null)
-    const picked = yield* UiState.make("picked", Schema.NullOr(Schema.Int), null)
-    const chosen = yield* Reactive.zip(picked, hovered)
-    const watched = yield* Reactive.zip(chosen, registry.moments)
-    const history = Cell.make<ReadonlyArray<Changed>>([])
-    const current = Cell.make(Option.none<Details>())
-    const details = fromCell(current)
+export const Inspector = Effect.fn("Inspector")(function* () {
+  const registry = yield* Registry
+  const picking = yield* UiState.make("picking", Schema.Boolean, false)
+  const hovered = yield* UiState.make("hovered", Schema.NullOr(Schema.Int), null)
+  const picked = yield* UiState.make("picked", Schema.NullOr(Schema.Int), null)
+  const chosen = yield* Reactive.zip(picked, hovered)
+  const watched = yield* Reactive.zip(chosen, registry.moments)
+  const history = Cell.make<ReadonlyArray<Changed>>([])
+  const current = Cell.make(Option.none<Details>())
+  const details = fromCell(current)
 
-    yield* observed(watched, ([[pickedId], moments]) => {
-      const now = Option.map(seenAs(pickedId), (seen) =>
-        detailsOf(seen, registry.uiState(), moments),
-      )
+  yield* observed(watched, ([[pickedId], moments]) => {
+    const now = Option.map(seenAs(pickedId), (seen) => detailsOf(seen, registry.uiState(), moments))
 
-      history.write(followed(history.read(), current.read(), now))
-      current.write(now)
-    })
-    const shown = Reactive.map(watched, ([[pickedId, hoveredId]]) => hoveredId ?? pickedId)
-    const outlined = Reactive.map(shown, (id): ReadonlyArray<Outlined> =>
-      Option.toArray(
-        Option.flatMap(seenAs(id), (seen) =>
-          Option.map(Option.fromNullOr(Dom.boxAround(mark, seen.id)), (box) => ({
-            name: seen.name,
-            box,
-          })),
-        ),
+    history.write(followed(history.read(), current.read(), now))
+    current.write(now)
+  })
+  const shown = Reactive.map(watched, ([[pickedId, hoveredId]]) => hoveredId ?? pickedId)
+  const outlined = Reactive.map(shown, (id): ReadonlyArray<Outlined> =>
+    Option.toArray(
+      Option.flatMap(seenAs(id), (seen) =>
+        Option.map(Option.fromNullOr(Dom.boxAround(mark, seen.id)), (box) => ({
+          name: seen.name,
+          box,
+        })),
       ),
-    )
-    const about = <A>(pick: (found: Details) => A, otherwise: A) =>
-      Reactive.map(details, (found) =>
-        Option.match(found, { onNone: () => otherwise, onSome: pick }),
-      )
+    ),
+  )
+  const about = <A>(pick: (found: Details) => A, otherwise: A) =>
+    Reactive.map(details, (found) => Option.match(found, { onNone: () => otherwise, onSome: pick }))
 
-    yield* Events.onDocument("keydown", (event) =>
-      event.key === "Escape" ? [UiState.set(picking, false), UiState.set(hovered, null)] : [],
-    )
+  yield* Events.onDocument("keydown", (event) =>
+    event.key === "Escape" ? [UiState.set(picking, false), UiState.set(hovered, null)] : [],
+  )
 
-    return {
-      picking,
-      name: about((found) => found.name, "Nothing picked yet"),
-      place: about((found) => found.place, ""),
-      services: about((found) => found.services, ""),
-      recovers: about((found) => found.recovers, ""),
-      props: yield* facts(about((found) => found.props, [])),
-      state: yield* facts(about((found) => found.state, [])),
-      changes: yield* pipe(
-        fromCell(history),
-        Reactive.mapBy(
-          (change: Changed) => change.key,
-          ChangeView,
-          (change) => ({
-            what: Reactive.map(change, (now) => now.name),
-            from: Reactive.map(change, (now) => now.from),
-            to: Reactive.map(change, (now) => now.value),
-            when: Reactive.map(change, (now) => now.when),
-          }),
-        ),
-      ),
-      veil: yield* pipe(
-        picking,
-        Reactive.when(VeilView, {
-          onMove: (event) =>
-            UiState.set(hovered, Dom.markedAt(event.clientX, event.clientY, mark, outside)),
-          onPick: (event) => [
-            UiState.set(picked, Dom.markedAt(event.clientX, event.clientY, mark, outside)),
-            UiState.set(hovered, null),
-            UiState.set(picking, false),
-          ],
+  return {
+    picking,
+    name: about((found) => found.name, "Nothing picked yet"),
+    place: about((found) => found.place, ""),
+    services: about((found) => found.services, ""),
+    recovers: about((found) => found.recovers, ""),
+    props: yield* facts(about((found) => found.props, [])),
+    state: yield* facts(about((found) => found.state, [])),
+    changes: yield* pipe(
+      fromCell(history),
+      Reactive.mapBy(
+        (change: Changed) => change.key,
+        ChangeView,
+        (change) => ({
+          what: Reactive.map(change, (now) => now.name),
+          from: Reactive.map(change, (now) => now.from),
+          to: Reactive.map(change, (now) => now.value),
+          when: Reactive.map(change, (now) => now.when),
         }),
       ),
-      outline: yield* pipe(
-        outlined,
-        Reactive.mapBy(
-          () => "outline",
-          Outline,
-          (found) => ({
-            name: Reactive.map(found, (now) => now.name),
-            left: Reactive.map(found, (now) => px(now.box.x)),
-            top: Reactive.map(found, (now) => px(now.box.y)),
-            width: Reactive.map(found, (now) => px(now.box.width)),
-            height: Reactive.map(found, (now) => px(now.box.height)),
-          }),
-        ),
+    ),
+    veil: yield* pipe(
+      picking,
+      Reactive.when(VeilView, {
+        onMove: (event) =>
+          UiState.set(hovered, Dom.markedAt(event.clientX, event.clientY, mark, outside)),
+        onPick: (event) => [
+          UiState.set(picked, Dom.markedAt(event.clientX, event.clientY, mark, outside)),
+          UiState.set(hovered, null),
+          UiState.set(picking, false),
+        ],
+      }),
+    ),
+    outline: yield* pipe(
+      outlined,
+      Reactive.mapBy(
+        () => "outline",
+        Outline,
+        (found) => ({
+          name: Reactive.map(found, (now) => now.name),
+          left: Reactive.map(found, (now) => px(now.box.x)),
+          top: Reactive.map(found, (now) => px(now.box.y)),
+          width: Reactive.map(found, (now) => px(now.box.width)),
+          height: Reactive.map(found, (now) => px(now.box.height)),
+        }),
       ),
-      onPick: UiState.update(picking, (on) => !on),
-    }
-  },
-  InspectorView,
-)
+    ),
+    onPick: UiState.update(picking, (on) => !on),
+  }
+}, Effect.map(InspectorView))
 
 type Sided = { readonly span: Spans.Recorded; readonly where: "page" | "backend" }
 
@@ -1280,121 +1260,116 @@ const fromBackends = (traceId: string, ask: number) =>
 
 const decodeSpans = Schema.decodeUnknownOption(Schema.Array(Spans.Recorded))
 
-export const TracePanel = make(
-  { traceId: Props.Reactive(Schema.String), onSpan: Props.Callback(Schema.String) },
-  function* TracePanel({ traceId, onSpan }) {
-    const registry = yield* Registry
-    const page = yield* Effect.serviceOption(Spans.SpanBuffer)
-    const backend = Cell.make<ReadonlyArray<Spans.Recorded>>([])
-    const asks = Cell.make(0)
-    const asked = (id: string) =>
-      Effect.suspend(() => {
-        asks.write(asks.read() + 1)
+export const TracePanel = Effect.fn("TracePanel")(function* ({
+  traceId,
+  onSpan,
+}: {
+  readonly traceId: Reactive.Reactive<string>
+  readonly onSpan: (given: string) => Action
+}) {
+  const registry = yield* Registry
+  const page = yield* Effect.serviceOption(Spans.SpanBuffer)
+  const backend = Cell.make<ReadonlyArray<Spans.Recorded>>([])
+  const asks = Cell.make(0)
+  const asked = (id: string) =>
+    Effect.suspend(() => {
+      asks.write(asks.read() + 1)
 
-        return Effect.map(fromBackends(id, asks.read()), (found) => backend.write(found))
-      })
-    const start = yield* starter()
-    const lens = yield* UiState.make("lens", Schema.String, "all")
-    const watched = yield* Reactive.zip(traceId, registry.moments)
-    const fetched = yield* Reactive.zip(watched, fromCell(backend))
-    const shown = yield* Reactive.zip(fetched, lens)
-    const bars = Reactive.map(shown, ([[[id], found], through]) =>
-      barsOf(
-        [
-          ...Option.toArray(page).flatMap((buffer) =>
-            buffer.ofTrace(id).map((span): Sided => ({ span, where: "page" })),
-          ),
-          ...found
-            .filter((span) => span.traceId === id)
-            .map((span): Sided => ({ span, where: "backend" })),
-        ].filter((each) => Spans.inLens(through, each.span, each.where)),
-      ),
-    )
-
-    yield* observed(traceId, (id) => start(asked(id)))
-
-    const chains = Reactive.map(shown, ([[[id]]]) =>
-      Spans.chainsOf(Option.toArray(page).flatMap((buffer) => buffer.ofTrace(id)))
-        .map(Spans.chainText)
-        .join("\n\n"),
-    )
-
-    return {
-      traceId,
-      chains,
-      summary: Reactive.map(bars, (all) =>
-        all.length === 0 ? "No trace picked yet" : `${all.length} spans`,
-      ),
-      bars: yield* pipe(
-        bars,
-        Reactive.mapBy(
-          (bar: Bar) => bar.key,
-          BarView,
-          (bar) => ({
-            name: Reactive.map(bar, (now) => now.name),
-            where: Reactive.map(bar, (now) => now.where),
-            took: Reactive.map(bar, (now) => now.took),
-            failed: Reactive.map(bar, (now) => now.failed),
-            indent: Reactive.map(bar, (now) => now.indent),
-            left: Reactive.map(bar, (now) => now.left),
-            width: Reactive.map(bar, (now) => now.width),
-            waitedFrom: Reactive.map(bar, (now) => now.waitedFrom),
-            waited: Reactive.map(bar, (now) => now.waited),
-            note: Reactive.map(bar, (now) => now.note),
-            onSelect: Effect.map(bar.get, (now) => onSpan(now.about)),
-          }),
+      return Effect.map(fromBackends(id, asks.read()), (found) => backend.write(found))
+    })
+  const start = yield* starter()
+  const lens = yield* UiState.make("lens", Schema.String, "all")
+  const watched = yield* Reactive.zip(traceId, registry.moments)
+  const fetched = yield* Reactive.zip(watched, fromCell(backend))
+  const shown = yield* Reactive.zip(fetched, lens)
+  const bars = Reactive.map(shown, ([[[id], found], through]) =>
+    barsOf(
+      [
+        ...Option.toArray(page).flatMap((buffer) =>
+          buffer.ofTrace(id).map((span): Sided => ({ span, where: "page" })),
         ),
+        ...found
+          .filter((span) => span.traceId === id)
+          .map((span): Sided => ({ span, where: "backend" })),
+      ].filter((each) => Spans.inLens(through, each.span, each.where)),
+    ),
+  )
+
+  yield* observed(traceId, (id) => start(asked(id)))
+
+  const chains = Reactive.map(shown, ([[[id]]]) =>
+    Spans.chainsOf(Option.toArray(page).flatMap((buffer) => buffer.ofTrace(id)))
+      .map(Spans.chainText)
+      .join("\n\n"),
+  )
+
+  return {
+    traceId,
+    chains,
+    summary: Reactive.map(bars, (all) =>
+      all.length === 0 ? "No trace picked yet" : `${all.length} spans`,
+    ),
+    bars: yield* pipe(
+      bars,
+      Reactive.mapBy(
+        (bar: Bar) => bar.key,
+        BarView,
+        (bar) => ({
+          name: Reactive.map(bar, (now) => now.name),
+          where: Reactive.map(bar, (now) => now.where),
+          took: Reactive.map(bar, (now) => now.took),
+          failed: Reactive.map(bar, (now) => now.failed),
+          indent: Reactive.map(bar, (now) => now.indent),
+          left: Reactive.map(bar, (now) => now.left),
+          width: Reactive.map(bar, (now) => now.width),
+          waitedFrom: Reactive.map(bar, (now) => now.waitedFrom),
+          waited: Reactive.map(bar, (now) => now.waited),
+          note: Reactive.map(bar, (now) => now.note),
+          onSelect: Effect.map(bar.get, (now) => onSpan(now.about)),
+        }),
       ),
-      onRefresh: Effect.flatMap(traceId.get, asked),
-      lens,
-      onLens: (name: string) => UiState.set(lens, name),
-    }
-  },
-  TraceView,
-)
+    ),
+    onRefresh: Effect.flatMap(traceId.get, asked),
+    lens,
+    onLens: (name: string) => UiState.set(lens, name),
+  }
+}, Effect.map(TraceView))
 
 export const isShortcut = (event: {
   readonly altKey: boolean
   readonly shiftKey: boolean
 }): boolean => event.altKey && event.shiftKey
 
-export const Tools = make(
-  {},
-  function* Tools() {
-    const tracing = yield* UiState.make("tracing", Schema.String, "")
-    const scrubbed = yield* UiState.make("scrubbed", Schema.NullOr(Schema.Int), null)
-    const lanesShown = yield* UiState.make("lanes", Schema.Boolean, true)
-    const onTrace = (traceId: string) => UiState.set(tracing, traceId)
-    const detailTab = yield* UiState.make("detail", Schema.String, "event")
-    const spanAbout = yield* UiState.make("span", Schema.String, "")
-    const onSpan = (about: string) => [
-      UiState.set(spanAbout, about),
-      UiState.set(detailTab, "span"),
-    ]
+export const Tools = Effect.fn("Tools")(function* () {
+  const tracing = yield* UiState.make("tracing", Schema.String, "")
+  const scrubbed = yield* UiState.make("scrubbed", Schema.NullOr(Schema.Int), null)
+  const lanesShown = yield* UiState.make("lanes", Schema.Boolean, true)
+  const onTrace = (traceId: string) => UiState.set(tracing, traceId)
+  const detailTab = yield* UiState.make("detail", Schema.String, "event")
+  const spanAbout = yield* UiState.make("span", Schema.String, "")
+  const onSpan = (about: string) => [UiState.set(spanAbout, about), UiState.set(detailTab, "span")]
 
-    const open = yield* UiState.make("open", Schema.Boolean, false)
+  const open = yield* UiState.make("open", Schema.Boolean, false)
 
-    yield* Events.onDocument("keydown", (event) => {
-      if (!isShortcut(event)) return []
-      if (event.code === "KeyD") return [UiState.update(open, (shown) => !shown)]
-      if (event.code === "KeyL") return [UiState.update(lanesShown, (shown) => !shown)]
+  yield* Events.onDocument("keydown", (event) => {
+    if (!isShortcut(event)) return []
+    if (event.code === "KeyD") return [UiState.update(open, (shown) => !shown)]
+    if (event.code === "KeyL") return [UiState.update(lanesShown, (shown) => !shown)]
 
-      return []
-    })
+    return []
+  })
 
-    return {
-      open,
-      lanesShown,
-      detailTab,
-      spanAbout,
-      event: yield* child(EventPanel, {}),
-      inspector: yield* child(Inspector, {}),
-      lanes: yield* child(LanesPanel, { shown: lanesShown, scrubbed, onTrace }),
-      travel: yield* child(TravelPanel, { onTrace }),
-      timeline: yield* child(TimelinePanel, { onTrace, scrubbed }),
-      trace: yield* child(TracePanel, { traceId: tracing, onSpan }),
-      stores: yield* child(Panel, {}),
-    }
-  },
-  ToolsView,
-)
+  return {
+    open,
+    lanesShown,
+    detailTab,
+    spanAbout,
+    event: yield* child(EventPanel, {}),
+    inspector: yield* child(Inspector, {}),
+    lanes: yield* child(LanesPanel, { shown: lanesShown, scrubbed, onTrace }),
+    travel: yield* child(TravelPanel, { onTrace }),
+    timeline: yield* child(TimelinePanel, { onTrace, scrubbed }),
+    trace: yield* child(TracePanel, { traceId: tracing, onSpan }),
+    stores: yield* child(Panel, {}),
+  }
+}, Effect.map(ToolsView))

@@ -1,166 +1,168 @@
 import { Schema } from "effect"
 import * as Events from "../render/Events.ts"
-import * as Props from "../Props.ts"
 import * as Reactive from "../render/Reactive.ts"
 import * as UiState from "../UiState.ts"
-import * as Component from "../render/Component.ts"
+import type { Action, Handler } from "../render/build/action.ts"
+import type { Element } from "../render/build/element.ts"
 
-export const MomentView = Component.make(
-  {
-    seq: Schema.String,
-    kind: Props.Reactive(Schema.String),
-    summary: Props.Reactive(Schema.String),
-    trace: Props.Reactive(Schema.String),
-    current: Props.Reactive(Schema.Boolean),
-    scrubbed: Props.Reactive(Schema.Boolean),
-    onJump: Props.Action,
-    onTrace: Props.Action,
-  },
-  function MomentView({ seq, kind, summary, trace, current, scrubbed, onJump, onTrace }) {
-    return (
-      <li
-        aria-current={current}
-        data-scrubbed={Reactive.map(scrubbed, (now) => (now ? "yes" : "no"))}
-        data-kind={kind}
-        data-moment=""
-        onClick={[onJump, onTrace]}
+export const MomentView = ({
+  seq,
+  kind,
+  summary,
+  trace,
+  current,
+  scrubbed,
+  onJump,
+  onTrace,
+}: {
+  readonly seq: string
+  readonly kind: Reactive.Reactive<string>
+  readonly summary: Reactive.Reactive<string>
+  readonly trace: Reactive.Reactive<string>
+  readonly current: Reactive.Reactive<boolean>
+  readonly scrubbed: Reactive.Reactive<boolean>
+  readonly onJump: Action
+  readonly onTrace: Action
+}) => (
+  <li
+    aria-current={current}
+    data-scrubbed={Reactive.map(scrubbed, (now) => (now ? "yes" : "no"))}
+    data-kind={kind}
+    data-moment=""
+    onClick={[onJump, onTrace]}
+  >
+    <span data-seq="">{seq}</span>
+    <span data-what="">
+      <i data-dot="" /> <span data-kind-name="">{kind}</span> <code>{summary}</code>
+    </span>
+    <span data-actions="">
+      <button
+        aria-label={`Jump to ${seq}`}
+        title="Show the app as it was here"
+        onClick={Events.stop(onJump)}
       >
-        <span data-seq="">{seq}</span>
-        <span data-what="">
-          <i data-dot="" /> <span data-kind-name="">{kind}</span> <code>{summary}</code>
-        </span>
-        <span data-actions="">
-          <button
-            aria-label={`Jump to ${seq}`}
-            title="Show the app as it was here"
-            onClick={Events.stop(onJump)}
-          >
-            ⟲
-          </button>
-          <button
-            aria-label={`Trace ${seq}`}
-            title="Show this event's trace"
-            onClick={Events.stop(onTrace)}
-            hidden={Reactive.map(trace, (id) => id === "")}
-          >
-            ≋
-          </button>
-        </span>
-        <small aria-label={`Trace of ${seq}`} data-trace-id="">
-          {trace}
-        </small>
-      </li>
-    )
-  },
-)
-
-export const BarView = Component.make(
-  {
-    name: Props.Reactive(Schema.String),
-    where: Props.Reactive(Schema.String),
-    took: Props.Reactive(Schema.String),
-    failed: Props.Reactive(Schema.Boolean),
-    indent: Props.Reactive(Schema.String),
-    left: Props.Reactive(Schema.String),
-    width: Props.Reactive(Schema.String),
-    note: Props.Reactive(Schema.String),
-    waitedFrom: Props.Reactive(Schema.String),
-    waited: Props.Reactive(Schema.String),
-    onSelect: Props.Action,
-  },
-  function BarView({
-    name,
-    where,
-    took,
-    failed,
-    indent,
-    left,
-    width,
-    note,
-    waitedFrom,
-    waited,
-    onSelect,
-  }) {
-    return (
-      <li
-        data-where={where}
-        data-failed={Reactive.map(failed, (bad) => (bad ? "yes" : "no"))}
-        data-bar=""
-        onClick={onSelect}
-      >
-        <span data-span-name="" style={{ paddingLeft: indent }}>
-          <i data-dot="" /> <strong>{name}</strong> <small data-note="">{note}</small>
-        </span>
-        <span data-track="">
-          <span data-waited={waited} data-wait="" style={{ left: waitedFrom, width: waited }} />
-          <span data-fill="" style={{ left, width }} />
-        </span>
-        <span data-took="">{took}</span>
-        <span data-status="">
-          <small data-side="">{where}</small>{" "}
-          <small data-bad="" hidden={Reactive.map(failed, (bad) => !bad)}>
-            failed
-          </small>
-        </span>
-      </li>
-    )
-  },
-)
-
-const LensView = Component.make(
-  {
-    name: Schema.String,
-    label: Schema.String,
-    lens: Props.Reactive(Schema.String),
-    onLens: Props.Callback(Schema.String),
-  },
-  function LensView({ name, label, lens, onLens }) {
-    return (
-      <button onClick={() => onLens(name)} aria-pressed={Reactive.map(lens, (now) => now === name)}>
-        {label}
+        ⟲
       </button>
-    )
-  },
+      <button
+        aria-label={`Trace ${seq}`}
+        title="Show this event's trace"
+        onClick={Events.stop(onTrace)}
+        hidden={Reactive.map(trace, (id) => id === "")}
+      >
+        ≋
+      </button>
+    </span>
+    <small aria-label={`Trace of ${seq}`} data-trace-id="">
+      {trace}
+    </small>
+  </li>
 )
 
-export const TraceView = Component.make(
-  {
-    traceId: Props.Reactive(Schema.String),
-    summary: Props.Reactive(Schema.String),
-    chains: Props.Reactive(Schema.String),
-    bars: Props.Element,
-    lens: Props.Reactive(Schema.String),
-    onRefresh: Props.Action,
-    onLens: Props.Callback(Schema.String),
-  },
-  function TraceView({ traceId, summary, chains, bars, lens, onRefresh, onLens }) {
-    return (
-      <section aria-label="Trace">
-        <h2>Trace</h2>
-        <p>
-          <output aria-label="Trace shown">{summary}</output> <small>{traceId}</small>{" "}
-          <button onClick={onRefresh}>Refresh trace</button>
-        </p>
-        <p aria-label="Lens">
-          <LensView name="all" label="Everything" lens={lens} onLens={onLens} />{" "}
-          <LensView name="rendering" label="Rendering" lens={lens} onLens={onLens} />{" "}
-          <LensView name="data" label="Data" lens={lens} onLens={onLens} />{" "}
-          <LensView name="stores" label="Stores" lens={lens} onLens={onLens} />{" "}
-          <LensView name="backend" label="Backend" lens={lens} onLens={onLens} />
-        </p>
-        <pre
-          aria-label="Chains of requests"
-          hidden={Reactive.map(chains, (text) => text === "")}
-          data-chains=""
-        >
-          {chains}
-        </pre>
-        <ol aria-label="Spans" data-spans="">
-          {bars}
-        </ol>
-      </section>
-    )
-  },
+export const BarView = ({
+  name,
+  where,
+  took,
+  failed,
+  indent,
+  left,
+  width,
+  note,
+  waitedFrom,
+  waited,
+  onSelect,
+}: {
+  readonly name: Reactive.Reactive<string>
+  readonly where: Reactive.Reactive<string>
+  readonly took: Reactive.Reactive<string>
+  readonly failed: Reactive.Reactive<boolean>
+  readonly indent: Reactive.Reactive<string>
+  readonly left: Reactive.Reactive<string>
+  readonly width: Reactive.Reactive<string>
+  readonly note: Reactive.Reactive<string>
+  readonly waitedFrom: Reactive.Reactive<string>
+  readonly waited: Reactive.Reactive<string>
+  readonly onSelect: Action
+}) => (
+  <li
+    data-where={where}
+    data-failed={Reactive.map(failed, (bad) => (bad ? "yes" : "no"))}
+    data-bar=""
+    onClick={onSelect}
+  >
+    <span data-span-name="" style={{ paddingLeft: indent }}>
+      <i data-dot="" /> <strong>{name}</strong> <small data-note="">{note}</small>
+    </span>
+    <span data-track="">
+      <span data-waited={waited} data-wait="" style={{ left: waitedFrom, width: waited }} />
+      <span data-fill="" style={{ left, width }} />
+    </span>
+    <span data-took="">{took}</span>
+    <span data-status="">
+      <small data-side="">{where}</small>{" "}
+      <small data-bad="" hidden={Reactive.map(failed, (bad) => !bad)}>
+        failed
+      </small>
+    </span>
+  </li>
+)
+
+const LensView = ({
+  name,
+  label,
+  lens,
+  onLens,
+}: {
+  readonly name: string
+  readonly label: string
+  readonly lens: Reactive.Reactive<string>
+  readonly onLens: (given: string) => Action
+}) => (
+  <button onClick={() => onLens(name)} aria-pressed={Reactive.map(lens, (now) => now === name)}>
+    {label}
+  </button>
+)
+
+export const TraceView = ({
+  traceId,
+  summary,
+  chains,
+  bars,
+  lens,
+  onRefresh,
+  onLens,
+}: {
+  readonly traceId: Reactive.Reactive<string>
+  readonly summary: Reactive.Reactive<string>
+  readonly chains: Reactive.Reactive<string>
+  readonly bars: Element
+  readonly lens: Reactive.Reactive<string>
+  readonly onRefresh: Action
+  readonly onLens: (given: string) => Action
+}) => (
+  <section aria-label="Trace">
+    <h2>Trace</h2>
+    <p>
+      <output aria-label="Trace shown">{summary}</output> <small>{traceId}</small>{" "}
+      <button onClick={onRefresh}>Refresh trace</button>
+    </p>
+    <p aria-label="Lens">
+      <LensView name="all" label="Everything" lens={lens} onLens={onLens} />{" "}
+      <LensView name="rendering" label="Rendering" lens={lens} onLens={onLens} />{" "}
+      <LensView name="data" label="Data" lens={lens} onLens={onLens} />{" "}
+      <LensView name="stores" label="Stores" lens={lens} onLens={onLens} />{" "}
+      <LensView name="backend" label="Backend" lens={lens} onLens={onLens} />
+    </p>
+    <pre
+      aria-label="Chains of requests"
+      hidden={Reactive.map(chains, (text) => text === "")}
+      data-chains=""
+    >
+      {chains}
+    </pre>
+    <ol aria-label="Spans" data-spans="">
+      {bars}
+    </ol>
+  </section>
 )
 
 export const Tick = Schema.Struct({
@@ -169,187 +171,200 @@ export const Tick = Schema.Struct({
   at: Schema.String,
 })
 
-export const LaneView = Component.make(
-  { slot: Schema.String, ticks: Props.Reactive(Schema.String) },
-  function LaneView({ slot, ticks }) {
-    return (
-      <li data-lane="">
-        <span data-lane-name="">{slot}</span>
-        <span data-lane-track="" style={{ background: ticks }} />
-      </li>
-    )
-  },
+export const LaneView = ({
+  slot,
+  ticks,
+}: {
+  readonly slot: string
+  readonly ticks: Reactive.Reactive<string>
+}) => (
+  <li data-lane="">
+    <span data-lane-name="">{slot}</span>
+    <span data-lane-track="" style={{ background: ticks }} />
+  </li>
 )
 
-export const LanesView = Component.make(
-  {
-    shown: Props.Reactive(Schema.Boolean),
-    lanes: Props.Element,
-    marker: Props.Reactive(Schema.String),
-    scrubAt: Props.Reactive(Schema.String),
-    scrubbing: Props.Reactive(Schema.Boolean),
-    onScrub: Props.Handler("pointermove", "div"),
-    onStart: Props.Handler("pointerdown", "div"),
-    onLetGo: Props.Handler("pointerup", "div"),
-  },
-  function LanesView({ shown, lanes, marker, scrubAt, scrubbing, onScrub, onStart, onLetGo }) {
-    return (
-      <section aria-label="Lanes" data-area="lanes" hidden={Reactive.map(shown, (now) => !now)}>
-        <div
-          data-lanes-surface=""
-          onPointermove={onScrub}
-          onPointerdown={onStart}
-          onPointerup={onLetGo}
-        >
-          <ul>{lanes}</ul>
-          <i data-marker="" style={{ left: marker }} />
-          <i
-            data-scrubber=""
-            hidden={Reactive.map(scrubbing, (now) => !now)}
-            style={{ left: scrubAt }}
-          />
-        </div>
-      </section>
-    )
-  },
+export const LanesView = ({
+  shown,
+  lanes,
+  marker,
+  scrubAt,
+  scrubbing,
+  onScrub,
+  onStart,
+  onLetGo,
+}: {
+  readonly shown: Reactive.Reactive<boolean>
+  readonly lanes: Element
+  readonly marker: Reactive.Reactive<string>
+  readonly scrubAt: Reactive.Reactive<string>
+  readonly scrubbing: Reactive.Reactive<boolean>
+  readonly onScrub: Handler<
+    HTMLElementEventMap["pointermove"] & { readonly currentTarget: HTMLElementTagNameMap["div"] }
+  >
+  readonly onStart: Handler<
+    HTMLElementEventMap["pointerdown"] & { readonly currentTarget: HTMLElementTagNameMap["div"] }
+  >
+  readonly onLetGo: Handler<
+    HTMLElementEventMap["pointerup"] & { readonly currentTarget: HTMLElementTagNameMap["div"] }
+  >
+}) => (
+  <section aria-label="Lanes" data-area="lanes" hidden={Reactive.map(shown, (now) => !now)}>
+    <div
+      data-lanes-surface=""
+      onPointermove={onScrub}
+      onPointerdown={onStart}
+      onPointerup={onLetGo}
+    >
+      <ul>{lanes}</ul>
+      <i data-marker="" style={{ left: marker }} />
+      <i
+        data-scrubber=""
+        hidden={Reactive.map(scrubbing, (now) => !now)}
+        style={{ left: scrubAt }}
+      />
+    </div>
+  </section>
 )
 
-export const ChainLinkView = Component.make(
-  {
-    seq: Schema.String,
-    kind: Props.Reactive(Schema.String),
-    summary: Props.Reactive(Schema.String),
-    here: Props.Reactive(Schema.Boolean),
-    onJump: Props.Action,
-  },
-  function ChainLinkView({ seq, kind, summary, here, onJump }) {
-    return (
-      <li aria-current={here} data-kind={kind}>
-        <button type="button" title="Show the app as it was here" onClick={onJump}>
-          <span data-seq="">{seq}</span> <span data-kind-name="">{kind}</span>{" "}
-          <code>{summary}</code>
-        </button>
-      </li>
-    )
-  },
+export const ChainLinkView = ({
+  seq,
+  kind,
+  summary,
+  here,
+  onJump,
+}: {
+  readonly seq: string
+  readonly kind: Reactive.Reactive<string>
+  readonly summary: Reactive.Reactive<string>
+  readonly here: Reactive.Reactive<boolean>
+  readonly onJump: Action
+}) => (
+  <li aria-current={here} data-kind={kind}>
+    <button type="button" title="Show the app as it was here" onClick={onJump}>
+      <span data-seq="">{seq}</span> <span data-kind-name="">{kind}</span> <code>{summary}</code>
+    </button>
+  </li>
 )
 
-export const EventView = Component.make(
-  {
-    heading: Props.Reactive(Schema.String),
-    kind: Props.Reactive(Schema.String),
-    detail: Props.Reactive(Schema.String),
-    traceId: Props.Reactive(Schema.String),
-    spanId: Props.Reactive(Schema.String),
-    changes: Props.Reactive(Schema.String),
-    chain: Props.Element,
-    chainSaid: Props.Reactive(Schema.String),
-  },
-  function EventView({ heading, kind, detail, traceId, spanId, changes, chain, chainSaid }) {
-    return (
-      <section aria-label="Event">
-        <h2>{heading}</h2>
-        <h3>Cause and effect</h3>
-        <p>{chainSaid}</p>
-        <ol aria-label="Cause and effect" data-chain="">
-          {chain}
-        </ol>
-        <table aria-label="About the event">
-          <tbody>
-            <tr>
-              <th scope="row">kind</th>
-              <td>{kind}</td>
-            </tr>
-            <tr>
-              <th scope="row">trace</th>
-              <td>{traceId}</td>
-            </tr>
-            <tr>
-              <th scope="row">span</th>
-              <td>{spanId}</td>
-            </tr>
-          </tbody>
-        </table>
-        <h3>What it changed</h3>
-        <pre aria-label="What the event changed">{changes}</pre>
-        <h3>What it carried</h3>
-        <pre aria-label="What the event carried">{detail}</pre>
-      </section>
-    )
-  },
+export const EventView = ({
+  heading,
+  kind,
+  detail,
+  traceId,
+  spanId,
+  changes,
+  chain,
+  chainSaid,
+}: {
+  readonly heading: Reactive.Reactive<string>
+  readonly kind: Reactive.Reactive<string>
+  readonly detail: Reactive.Reactive<string>
+  readonly traceId: Reactive.Reactive<string>
+  readonly spanId: Reactive.Reactive<string>
+  readonly changes: Reactive.Reactive<string>
+  readonly chain: Element
+  readonly chainSaid: Reactive.Reactive<string>
+}) => (
+  <section aria-label="Event">
+    <h2>{heading}</h2>
+    <h3>Cause and effect</h3>
+    <p>{chainSaid}</p>
+    <ol aria-label="Cause and effect" data-chain="">
+      {chain}
+    </ol>
+    <table aria-label="About the event">
+      <tbody>
+        <tr>
+          <th scope="row">kind</th>
+          <td>{kind}</td>
+        </tr>
+        <tr>
+          <th scope="row">trace</th>
+          <td>{traceId}</td>
+        </tr>
+        <tr>
+          <th scope="row">span</th>
+          <td>{spanId}</td>
+        </tr>
+      </tbody>
+    </table>
+    <h3>What it changed</h3>
+    <pre aria-label="What the event changed">{changes}</pre>
+    <h3>What it carried</h3>
+    <pre aria-label="What the event carried">{detail}</pre>
+  </section>
 )
 
-export const BranchView = Component.make(
-  {
-    name: Props.Reactive(Schema.String),
-    detail: Props.Reactive(Schema.String),
-    current: Props.Reactive(Schema.Boolean),
-    onSwitch: Props.Action,
-  },
-  function BranchView({ name, detail, current, onSwitch }) {
-    return (
-      <li data-current={current}>
-        <button onClick={onSwitch} aria-pressed={current} title={detail}>
-          {name}
-        </button>
-      </li>
-    )
-  },
+export const BranchView = ({
+  name,
+  detail,
+  current,
+  onSwitch,
+}: {
+  readonly name: Reactive.Reactive<string>
+  readonly detail: Reactive.Reactive<string>
+  readonly current: Reactive.Reactive<boolean>
+  readonly onSwitch: Action
+}) => (
+  <li data-current={current}>
+    <button onClick={onSwitch} aria-pressed={current} title={detail}>
+      {name}
+    </button>
+  </li>
 )
 
-export const TravelView = Component.make(
-  {
-    position: Props.Reactive(Schema.String),
-    live: Props.Reactive(Schema.Boolean),
-    branches: Props.Element,
-    onBack: Props.Action,
-    onForward: Props.Action,
-    onLive: Props.Action,
-    onFork: Props.Action,
-  },
-  function TravelView({ position, live, branches, onBack, onForward, onLive, onFork }) {
-    return (
-      <div role="group" aria-label="Time travel" data-travel="">
-        <button onClick={onBack} title="Step to the event before (Alt+Shift+←)">
-          Earlier
-        </button>
-        <output
-          aria-label="Timeline position"
-          data-live={Reactive.map(live, (now) => (now ? "yes" : "no"))}
-        >
-          {position}
-        </output>
-        <button onClick={onForward} title="Step to the event after (Alt+Shift+→)">
-          Later
-        </button>
-        <button
-          onClick={onLive}
-          disabled={live}
-          title="Leave the past and follow what happens now (Alt+Shift+End)"
-        >
-          Back to now
-        </button>
-        <button onClick={onFork} title="Start a branch from the event you are looking at">
-          Fork from here
-        </button>
-        <ul aria-label="Branches" data-branches="">
-          {branches}
-        </ul>
-      </div>
-    )
-  },
+export const TravelView = ({
+  position,
+  live,
+  branches,
+  onBack,
+  onForward,
+  onLive,
+  onFork,
+}: {
+  readonly position: Reactive.Reactive<string>
+  readonly live: Reactive.Reactive<boolean>
+  readonly branches: Element
+  readonly onBack: Action
+  readonly onForward: Action
+  readonly onLive: Action
+  readonly onFork: Action
+}) => (
+  <div role="group" aria-label="Time travel" data-travel="">
+    <button onClick={onBack} title="Step to the event before (Alt+Shift+←)">
+      Earlier
+    </button>
+    <output
+      aria-label="Timeline position"
+      data-live={Reactive.map(live, (now) => (now ? "yes" : "no"))}
+    >
+      {position}
+    </output>
+    <button onClick={onForward} title="Step to the event after (Alt+Shift+→)">
+      Later
+    </button>
+    <button
+      onClick={onLive}
+      disabled={live}
+      title="Leave the past and follow what happens now (Alt+Shift+End)"
+    >
+      Back to now
+    </button>
+    <button onClick={onFork} title="Start a branch from the event you are looking at">
+      Fork from here
+    </button>
+    <ul aria-label="Branches" data-branches="">
+      {branches}
+    </ul>
+  </div>
 )
 
-export const TimelineView = Component.make(
-  { moments: Props.Element },
-  function TimelineView({ moments }) {
-    return (
-      <section aria-label="Everything that happened">
-        <h2>Everything that happened</h2>
-        <ol>{moments}</ol>
-      </section>
-    )
-  },
+export const TimelineView = ({ moments }: { readonly moments: Element }) => (
+  <section aria-label="Everything that happened">
+    <h2>Everything that happened</h2>
+    <ol>{moments}</ol>
+  </section>
 )
 
 const veil = {
@@ -360,164 +375,160 @@ const veil = {
   background: "rgba(29, 78, 216, 0.04)",
 }
 
-export const VeilView = Component.make(
-  { onMove: Props.Handler("pointermove"), onPick: Props.Handler("click") },
-  function VeilView({ onMove, onPick }) {
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="Pick a component on the page"
-        style={veil}
-        onPointermove={onMove}
-        onClick={onPick}
-      />
-    )
-  },
+export const VeilView = ({
+  onMove,
+  onPick,
+}: {
+  readonly onMove: Handler<HTMLElementEventMap["pointermove"]>
+  readonly onPick: Handler<HTMLElementEventMap["click"]>
+}) => (
+  <div
+    role="button"
+    tabIndex={0}
+    aria-label="Pick a component on the page"
+    style={veil}
+    onPointermove={onMove}
+    onClick={onPick}
+  />
 )
 
-export const OutlineView = Component.make(
-  {
-    name: Props.Reactive(Schema.String),
-    left: Props.Reactive(Schema.String),
-    top: Props.Reactive(Schema.String),
-    width: Props.Reactive(Schema.String),
-    height: Props.Reactive(Schema.String),
-  },
-  function OutlineView({ name, left, top, width, height }) {
-    return (
-      <div
-        aria-label="Highlighted component"
-        style={{
-          position: "absolute",
-          left,
-          top,
-          width,
-          height,
-          zIndex: "2147482500",
-          boxSizing: "border-box",
-          pointerEvents: "none",
-          border: "2px solid #1d4ed8",
-          borderRadius: "4px",
-          background: "rgba(29, 78, 216, 0.10)",
-        }}
-      >
-        <span
-          style={{
-            position: "absolute",
-            left: "0",
-            top: "0",
-            padding: "1px 6px",
-            borderRadius: "2px 0 4px 0",
-            background: "#1d4ed8",
-            color: "#ffffff",
-            font: "600 11px/1.5 system-ui, sans-serif",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {name}
-        </span>
-      </div>
-    )
-  },
+export const OutlineView = ({
+  name,
+  left,
+  top,
+  width,
+  height,
+}: {
+  readonly name: Reactive.Reactive<string>
+  readonly left: Reactive.Reactive<string>
+  readonly top: Reactive.Reactive<string>
+  readonly width: Reactive.Reactive<string>
+  readonly height: Reactive.Reactive<string>
+}) => (
+  <div
+    aria-label="Highlighted component"
+    style={{
+      position: "absolute",
+      left,
+      top,
+      width,
+      height,
+      zIndex: "2147482500",
+      boxSizing: "border-box",
+      pointerEvents: "none",
+      border: "2px solid #1d4ed8",
+      borderRadius: "4px",
+      background: "rgba(29, 78, 216, 0.10)",
+    }}
+  >
+    <span
+      style={{
+        position: "absolute",
+        left: "0",
+        top: "0",
+        padding: "1px 6px",
+        borderRadius: "2px 0 4px 0",
+        background: "#1d4ed8",
+        color: "#ffffff",
+        font: "600 11px/1.5 system-ui, sans-serif",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {name}
+    </span>
+  </div>
 )
 
 const cell = { padding: "2px 10px 2px 0", verticalAlign: "top", textAlign: "left" }
 
-export const FactView = Component.make(
-  {
-    name: Props.Reactive(Schema.String),
-    value: Props.Reactive(Schema.String),
-    from: Props.Reactive(Schema.String),
-  },
-  function FactView({ name, value, from }) {
-    return (
-      <tr>
-        <th scope="row" style={{ ...cell, fontWeight: "600", whiteSpace: "nowrap" }}>
-          {name}
-        </th>
-        <td style={cell}>
-          <code>{value}</code> <small>{from}</small>
-        </td>
-      </tr>
-    )
-  },
+export const FactView = ({
+  name,
+  value,
+  from,
+}: {
+  readonly name: Reactive.Reactive<string>
+  readonly value: Reactive.Reactive<string>
+  readonly from: Reactive.Reactive<string>
+}) => (
+  <tr>
+    <th scope="row" style={{ ...cell, fontWeight: "600", whiteSpace: "nowrap" }}>
+      {name}
+    </th>
+    <td style={cell}>
+      <code>{value}</code> <small>{from}</small>
+    </td>
+  </tr>
 )
 
-export const ChangeView = Component.make(
-  {
-    what: Props.Reactive(Schema.String),
-    from: Props.Reactive(Schema.String),
-    to: Props.Reactive(Schema.String),
-    when: Props.Reactive(Schema.String),
-  },
-  function ChangeView({ what, from, to, when }) {
-    return (
-      <li>
-        <strong>{what}</strong> <code>{from}</code> became <code>{to}</code> <small>{when}</small>
-      </li>
-    )
-  },
+export const ChangeView = ({
+  what,
+  from,
+  to,
+  when,
+}: {
+  readonly what: Reactive.Reactive<string>
+  readonly from: Reactive.Reactive<string>
+  readonly to: Reactive.Reactive<string>
+  readonly when: Reactive.Reactive<string>
+}) => (
+  <li>
+    <strong>{what}</strong> <code>{from}</code> became <code>{to}</code> <small>{when}</small>
+  </li>
 )
 
-export const InspectorView = Component.make(
-  {
-    picking: Props.Reactive(Schema.Boolean),
-    name: Props.Reactive(Schema.String),
-    place: Props.Reactive(Schema.String),
-    services: Props.Reactive(Schema.String),
-    recovers: Props.Reactive(Schema.String),
-    props: Props.Element,
-    state: Props.Element,
-    changes: Props.Element,
-    veil: Props.Element,
-    outline: Props.Element,
-    onPick: Props.Action,
-  },
-  function InspectorView({
-    picking,
-    name,
-    place,
-    services,
-    recovers,
-    props,
-    state,
-    changes,
-    veil: over,
-    outline,
-    onPick,
-  }) {
-    return (
-      <section aria-label="Component inspector">
-        <h2>Inspector</h2>
-        <p>
-          <button aria-pressed={picking} onClick={onPick}>
-            Pick a component
-          </button>{" "}
-          <output aria-label="Picked component">{name}</output>
-        </p>
-        <p>
-          <small aria-label="Where it is">{place}</small>
-        </p>
-        <h3>Props</h3>
-        <table aria-label="Props">
-          <tbody>{props}</tbody>
-        </table>
-        <h3>UI state</h3>
-        <table aria-label="UI state">
-          <tbody>{state}</tbody>
-        </table>
-        <h3>Services</h3>
-        <p aria-label="Services">{services}</p>
-        <h3>Failures it recovers from</h3>
-        <p aria-label="Failures it recovers from">{recovers}</p>
-        <h3>What changed</h3>
-        <ol aria-label="What changed">{changes}</ol>
-        {over}
-        {outline}
-      </section>
-    )
-  },
+export const InspectorView = ({
+  picking,
+  name,
+  place,
+  services,
+  recovers,
+  props,
+  state,
+  changes,
+  veil: over,
+  outline,
+  onPick,
+}: {
+  readonly picking: Reactive.Reactive<boolean>
+  readonly name: Reactive.Reactive<string>
+  readonly place: Reactive.Reactive<string>
+  readonly services: Reactive.Reactive<string>
+  readonly recovers: Reactive.Reactive<string>
+  readonly props: Element
+  readonly state: Element
+  readonly changes: Element
+  readonly veil: Element
+  readonly outline: Element
+  readonly onPick: Action
+}) => (
+  <section aria-label="Component inspector">
+    <h2>Inspector</h2>
+    <p>
+      <button aria-pressed={picking} onClick={onPick}>
+        Pick a component
+      </button>{" "}
+      <output aria-label="Picked component">{name}</output>
+    </p>
+    <p>
+      <small aria-label="Where it is">{place}</small>
+    </p>
+    <h3>Props</h3>
+    <table aria-label="Props">
+      <tbody>{props}</tbody>
+    </table>
+    <h3>UI state</h3>
+    <table aria-label="UI state">
+      <tbody>{state}</tbody>
+    </table>
+    <h3>Services</h3>
+    <p aria-label="Services">{services}</p>
+    <h3>Failures it recovers from</h3>
+    <p aria-label="Failures it recovers from">{recovers}</p>
+    <h3>What changed</h3>
+    <ol aria-label="What changed">{changes}</ol>
+    {over}
+    {outline}
+  </section>
 )
 
 const look = [
@@ -629,220 +640,208 @@ const toggle = {
   zIndex: "1",
 }
 
-export const ToolsView = Component.make(
-  {
-    open: Props.State(Schema.Boolean),
-    lanesShown: Props.State(Schema.Boolean),
-    detailTab: Props.State(Schema.String),
-    spanAbout: Props.Reactive(Schema.String),
-    event: Props.Element,
-    inspector: Props.Element,
-    travel: Props.Element,
-    lanes: Props.Element,
-    timeline: Props.Element,
-    trace: Props.Element,
-    stores: Props.Element,
-  },
-  function ToolsView({
-    open,
-    lanesShown,
-    detailTab,
-    spanAbout,
-    event,
-    inspector,
-    travel,
-    lanes,
-    timeline,
-    trace,
-    stores,
-  }) {
-    return (
-      <aside
-        aria-label="Spar devtools"
-        data-spar-devtools=""
-        data-spar-above-modals=""
-        style={dock}
-      >
-        <style>{look}</style>
-        <button
-          aria-expanded={open}
-          style={toggle}
-          title="Open or close the devtools (Alt+Shift+D)"
-          onClick={UiState.update(open, (shown) => !shown)}
-        >
-          Devtools
-        </button>
-        <div hidden={Reactive.map(open, (shown) => !shown)} data-spar-devtools-sheet="">
-          <div data-spar-devtools-frame="">
-            <header data-area="bar">
-              <strong>Spar</strong>
-              {travel}
-              <span data-grow="" />
-              <button
-                aria-pressed={lanesShown}
-                title="Show or hide the lanes (Alt+Shift+L): one row per slot, a tick per event; drag across them to scrub"
-                onClick={UiState.update(lanesShown, (shown) => !shown)}
-              >
-                Lanes
-              </button>
-            </header>
-            {lanes}
-            <div data-area="events">{timeline}</div>
-            <div data-area="trace">{trace}</div>
-            <div data-area="detail">
-              <nav data-tabs="" aria-label="Detail">
-                <button
-                  aria-pressed={Reactive.map(detailTab, (tab) => tab === "event")}
-                  onClick={UiState.set(detailTab, "event")}
-                >
-                  Event
-                </button>
-                <button
-                  aria-pressed={Reactive.map(detailTab, (tab) => tab === "span")}
-                  onClick={UiState.set(detailTab, "span")}
-                >
-                  Span
-                </button>
-                <button
-                  aria-pressed={Reactive.map(detailTab, (tab) => tab === "stores")}
-                  onClick={UiState.set(detailTab, "stores")}
-                >
-                  Stores
-                </button>
-              </nav>
-              <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "event")}>
-                {event}
-              </div>
-              <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "span")}>
-                <section aria-label="Span">
-                  <h2>Span</h2>
-                  <pre aria-label="The picked span">
-                    {Reactive.map(spanAbout, (about) =>
-                      about === "" ? "Pick a span in the trace to see it here." : about,
-                    )}
-                  </pre>
-                </section>
-              </div>
-              <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "stores")}>
-                {stores}
-              </div>
-              {inspector}
-            </div>
+export const ToolsView = ({
+  open,
+  lanesShown,
+  detailTab,
+  spanAbout,
+  event,
+  inspector,
+  travel,
+  lanes,
+  timeline,
+  trace,
+  stores,
+}: {
+  readonly open: UiState.UiState<boolean>
+  readonly lanesShown: UiState.UiState<boolean>
+  readonly detailTab: UiState.UiState<string>
+  readonly spanAbout: Reactive.Reactive<string>
+  readonly event: Element
+  readonly inspector: Element
+  readonly travel: Element
+  readonly lanes: Element
+  readonly timeline: Element
+  readonly trace: Element
+  readonly stores: Element
+}) => (
+  <aside aria-label="Spar devtools" data-spar-devtools="" data-spar-above-modals="" style={dock}>
+    <style>{look}</style>
+    <button
+      aria-expanded={open}
+      style={toggle}
+      title="Open or close the devtools (Alt+Shift+D)"
+      onClick={UiState.update(open, (shown) => !shown)}
+    >
+      Devtools
+    </button>
+    <div hidden={Reactive.map(open, (shown) => !shown)} data-spar-devtools-sheet="">
+      <div data-spar-devtools-frame="">
+        <header data-area="bar">
+          <strong>Spar</strong>
+          {travel}
+          <span data-grow="" />
+          <button
+            aria-pressed={lanesShown}
+            title="Show or hide the lanes (Alt+Shift+L): one row per slot, a tick per event; drag across them to scrub"
+            onClick={UiState.update(lanesShown, (shown) => !shown)}
+          >
+            Lanes
+          </button>
+        </header>
+        {lanes}
+        <div data-area="events">{timeline}</div>
+        <div data-area="trace">{trace}</div>
+        <div data-area="detail">
+          <nav data-tabs="" aria-label="Detail">
+            <button
+              aria-pressed={Reactive.map(detailTab, (tab) => tab === "event")}
+              onClick={UiState.set(detailTab, "event")}
+            >
+              Event
+            </button>
+            <button
+              aria-pressed={Reactive.map(detailTab, (tab) => tab === "span")}
+              onClick={UiState.set(detailTab, "span")}
+            >
+              Span
+            </button>
+            <button
+              aria-pressed={Reactive.map(detailTab, (tab) => tab === "stores")}
+              onClick={UiState.set(detailTab, "stores")}
+            >
+              Stores
+            </button>
+          </nav>
+          <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "event")}>
+            {event}
           </div>
+          <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "span")}>
+            <section aria-label="Span">
+              <h2>Span</h2>
+              <pre aria-label="The picked span">
+                {Reactive.map(spanAbout, (about) =>
+                  about === "" ? "Pick a span in the trace to see it here." : about,
+                )}
+              </pre>
+            </section>
+          </div>
+          <div data-tab="" hidden={Reactive.map(detailTab, (tab) => tab !== "stores")}>
+            {stores}
+          </div>
+          {inspector}
         </div>
-      </aside>
-    )
-  },
+      </div>
+    </div>
+  </aside>
 )
 
-export const EntryView = Component.make(
-  {
-    seq: Schema.String,
-    summary: Props.Reactive(Schema.String),
-    current: Props.Reactive(Schema.Boolean),
-    onGoTo: Props.Action,
-  },
-  function EntryView({ seq, summary, current, onGoTo }) {
-    return (
-      <li aria-current={current}>
-        <button onClick={onGoTo}>Go to {seq}</button>
-        <code>{summary}</code>
-      </li>
-    )
-  },
+export const EntryView = ({
+  seq,
+  summary,
+  current,
+  onGoTo,
+}: {
+  readonly seq: string
+  readonly summary: Reactive.Reactive<string>
+  readonly current: Reactive.Reactive<boolean>
+  readonly onGoTo: Action
+}) => (
+  <li aria-current={current}>
+    <button onClick={onGoTo}>Go to {seq}</button>
+    <code>{summary}</code>
+  </li>
 )
 
-export const StoreView = Component.make(
-  {
-    name: Schema.String,
-    position: Props.Reactive(Schema.String),
-    state: Props.Reactive(Schema.String),
-    changed: Props.Reactive(Schema.String),
-    entries: Props.Element,
-    exported: Props.Reactive(Schema.String),
-    pasted: Props.State(Schema.String),
-    problem: Props.Reactive(Schema.String),
-    onBack: Props.Action,
-    onForward: Props.Action,
-    onLive: Props.Action,
-    onExport: Props.Action,
-    onPaste: Props.Handler("input", "textarea"),
-    onLoad: Props.Action,
-    recorded: Props.Reactive(Schema.String),
-    onRecord: Props.Action,
-  },
-  function StoreView(props) {
-    return (
-      <section aria-label={props.name}>
-        <h3>{props.name}</h3>
-        <p>
-          Showing: <output aria-label={`${props.name} position`}>{props.position}</output>
-        </p>
-        <button onClick={props.onBack}>Back</button>
-        <button onClick={props.onForward}>Forward</button>
-        <button onClick={props.onLive}>Live</button>
-        <ol aria-label={`${props.name} actions`}>{props.entries}</ol>
-        <h4>What the action changed</h4>
-        <pre aria-label={`${props.name} changed`}>{props.changed}</pre>
-        <h4>State</h4>
-        <pre aria-label={`${props.name} state`}>{props.state}</pre>
-        <button onClick={props.onExport}>Export log</button>
-        <textarea
-          aria-label={`${props.name} exported log`}
-          readOnly={true}
-          value={props.exported}
-        />
-        <textarea
-          aria-label={`${props.name} log to load`}
-          value={props.pasted}
-          onInput={props.onPaste}
-        />
-        <button onClick={props.onLoad}>Load log</button>
-        <output aria-label={`${props.name} problem`}>{props.problem}</output>
-        <button onClick={props.onRecord}>Record as a test</button>
-        <textarea aria-label={`${props.name} recording`} readOnly={true} value={props.recorded} />
-      </section>
-    )
-  },
+export const StoreView = (props: {
+  readonly name: string
+  readonly position: Reactive.Reactive<string>
+  readonly state: Reactive.Reactive<string>
+  readonly changed: Reactive.Reactive<string>
+  readonly entries: Element
+  readonly exported: Reactive.Reactive<string>
+  readonly pasted: UiState.UiState<string>
+  readonly problem: Reactive.Reactive<string>
+  readonly onBack: Action
+  readonly onForward: Action
+  readonly onLive: Action
+  readonly onExport: Action
+  readonly onPaste: Handler<
+    HTMLElementEventMap["input"] & { readonly currentTarget: HTMLElementTagNameMap["textarea"] }
+  >
+  readonly onLoad: Action
+  readonly recorded: Reactive.Reactive<string>
+  readonly onRecord: Action
+}) => (
+  <section aria-label={props.name}>
+    <h3>{props.name}</h3>
+    <p>
+      Showing: <output aria-label={`${props.name} position`}>{props.position}</output>
+    </p>
+    <button onClick={props.onBack}>Back</button>
+    <button onClick={props.onForward}>Forward</button>
+    <button onClick={props.onLive}>Live</button>
+    <ol aria-label={`${props.name} actions`}>{props.entries}</ol>
+    <h4>What the action changed</h4>
+    <pre aria-label={`${props.name} changed`}>{props.changed}</pre>
+    <h4>State</h4>
+    <pre aria-label={`${props.name} state`}>{props.state}</pre>
+    <button onClick={props.onExport}>Export log</button>
+    <textarea aria-label={`${props.name} exported log`} readOnly={true} value={props.exported} />
+    <textarea
+      aria-label={`${props.name} log to load`}
+      value={props.pasted}
+      onInput={props.onPaste}
+    />
+    <button onClick={props.onLoad}>Load log</button>
+    <output aria-label={`${props.name} problem`}>{props.problem}</output>
+    <button onClick={props.onRecord}>Record as a test</button>
+    <textarea aria-label={`${props.name} recording`} readOnly={true} value={props.recorded} />
+  </section>
 )
 
-export const DeadView = Component.make(
-  { summary: Props.Reactive(Schema.String), onRetry: Props.Action, onDiscard: Props.Action },
-  function DeadView({ summary, onRetry, onDiscard }) {
-    return (
-      <li>
-        <code>{summary}</code>
-        <button onClick={onRetry}>Retry</button>
-        <button onClick={onDiscard}>Discard</button>
-      </li>
-    )
-  },
+export const DeadView = ({
+  summary,
+  onRetry,
+  onDiscard,
+}: {
+  readonly summary: Reactive.Reactive<string>
+  readonly onRetry: Action
+  readonly onDiscard: Action
+}) => (
+  <li>
+    <code>{summary}</code>
+    <button onClick={onRetry}>Retry</button>
+    <button onClick={onDiscard}>Discard</button>
+  </li>
 )
 
-export const OutboxView = Component.make(
-  { pending: Props.Reactive(Schema.Finite), dead: Props.Element },
-  function OutboxView({ pending, dead }) {
-    return (
-      <section aria-label="Outbox">
-        <h2>Outbox</h2>
-        <p>
-          Waiting to send: <output aria-label="Outbox waiting">{pending}</output>
-        </p>
-        <ul aria-label="Not sent">{dead}</ul>
-      </section>
-    )
-  },
+export const OutboxView = ({
+  pending,
+  dead,
+}: {
+  readonly pending: Reactive.Reactive<number>
+  readonly dead: Element
+}) => (
+  <section aria-label="Outbox">
+    <h2>Outbox</h2>
+    <p>
+      Waiting to send: <output aria-label="Outbox waiting">{pending}</output>
+    </p>
+    <ul aria-label="Not sent">{dead}</ul>
+  </section>
 )
 
-export const PanelView = Component.make(
-  { stores: Props.Element, outbox: Schema.Array(Props.Element) },
-  function PanelView({ stores, outbox }) {
-    return (
-      <aside aria-label="Developer tools">
-        <h2>Stores</h2>
-        {stores}
-        {outbox}
-      </aside>
-    )
-  },
+export const PanelView = ({
+  stores,
+  outbox,
+}: {
+  readonly stores: Element
+  readonly outbox: ReadonlyArray<Element>
+}) => (
+  <aside aria-label="Developer tools">
+    <h2>Stores</h2>
+    {stores}
+    {outbox}
+  </aside>
 )
