@@ -192,6 +192,14 @@ Fix: Make the child a View.of view, or have its props take a Reactive and give i
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_HANDLE_READ_AS_VALUE
+
+A view tested UI state or a form's value as if it were the value. It is a handle, so the test would always hold.
+
+Fix: Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_NO_VALUE_NOW
 
 A handler read a prop that has no value to read at once, such as one made from a SubscriptionRef or a Stream.

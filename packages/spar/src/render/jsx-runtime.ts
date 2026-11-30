@@ -12,7 +12,9 @@ import { mountedEffect } from "./internal/viewParts.ts"
 import type { Markup } from "./Markup.ts"
 import type { Built, View } from "./View.ts"
 
-type Child = string | number | Reactive<string | number> | SparElement
+type Nothing = false | null | undefined
+
+type Child = string | number | Reactive<string | number | Nothing> | SparElement | Nothing
 
 export type Children = Child | ReadonlyArray<Children>
 

@@ -92,8 +92,13 @@ const whereInside = (node: unknown, type: string, where: Where): Where => {
   return functions.has(type) ? "view" : where
 }
 
-const ruleFor = (node: unknown, type: string, where: Where): ReadonlyArray<Violation["rule"]> => {
-  if (jsxTypes.has(type)) return jsxRule[where]
+const ruleFor = (
+  node: unknown,
+  type: string,
+  where: Where,
+  isDrawn: boolean,
+): ReadonlyArray<Violation["rule"]> => {
+  if (jsxTypes.has(type)) return isDrawn ? [] : jsxRule[where]
   if (isEffectCall(node)) return ["no-effect-run-in-views"]
 
   return []
@@ -102,15 +107,18 @@ const ruleFor = (node: unknown, type: string, where: Where): ReadonlyArray<Viola
 const visit = (
   node: unknown,
   where: Where,
+  drawn: ReadonlySet<number>,
 ): ReadonlyArray<readonly [Violation["rule"], number]> => {
   if (!isNode(node)) return []
 
-  const found = ruleFor(node, node.type, where).map((rule) => [rule, node.start] as const)
+  const found = ruleFor(node, node.type, where, drawn.has(node.start)).map(
+    (rule) => [rule, node.start] as const,
+  )
   if (found.length > 0) return found
 
   return Object.values(node)
     .flatMap((value) => Array.ensure(value))
-    .flatMap((child) => visit(child, whereInside(node, node.type, where)))
+    .flatMap((child) => visit(child, whereInside(node, node.type, where), drawn))
 }
 
 export const locate = (
@@ -147,15 +155,14 @@ export const checkNames = (
 export const check = (file: string, source: string): ReadonlyArray<Violation> => {
   const program: unknown = parseSync(file, source).program
 
-  const found = visit(program, "view")
+  const live = Live.liveIn(source, program)
+  const found = visit(program, "view", new Set(live.drawn))
   const known = new Set(found.map(([, offset]) => offset))
 
   return [
     ...found.map(([rule, offset]) => violation(rule, file, source, offset)),
     ...checkNames(file, source, known),
-    ...Live.liveIn(source, program).problems.map(([rule, offset]) =>
-      violation(rule, file, source, offset),
-    ),
+    ...live.problems.map(([rule, offset]) => violation(rule, file, source, offset)),
     ...unprovided([{ file, source }]),
   ]
 }

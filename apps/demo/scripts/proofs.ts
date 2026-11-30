@@ -192,6 +192,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "is not assignable to type 'boolean | Derived<boolean>'",
   },
   {
+    file: "condition-in-an-old-view.tsx",
+    rule: "Choosing between JSX in a view the build does not follow",
+    by: "build",
+    expect: "jsx-only-in-views",
+  },
+  {
+    file: "jsx-after-or.tsx",
+    rule: "JSX in an expression of a plain view that is neither a condition nor &&",
+    by: "build",
+    expect: "jsx-only-in-views",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",

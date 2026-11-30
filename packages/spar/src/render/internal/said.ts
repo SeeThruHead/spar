@@ -62,6 +62,11 @@ export const atRun = {
     what: "A value that changes was given to a component that reads its props once, so it would show the first value for good.",
     fix: "Make the child a View.of view, or have its props take a Reactive and give it View.live(props.value).",
   },
+  SPAR_HANDLE_READ_AS_VALUE: {
+    kind: "run",
+    what: "A view tested UI state or a form's value as if it were the value. It is a handle, so the test would always hold.",
+    fix: "Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.",
+  },
   SPAR_NO_VALUE_NOW: {
     kind: "run",
     what: "A handler read a prop that has no value to read at once, such as one made from a SubscriptionRef or a Stream.",

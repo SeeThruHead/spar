@@ -101,7 +101,7 @@ describe("what the build writes for a view with plain props", () => {
       "<p onClick={() => __sparLive.now(props.save)(__sparLive.now(props.a))} />",
     )
     expect(props("<p onClick={props.on ? props.a : []} />")).toBe(
-      "<p onClick={__sparLive.handler(() => (__sparLive.now(props.on) ? __sparLive.now(props.a) : []))} />",
+      "<p onClick={__sparLive.handler(() => (__sparLive.plain(__sparLive.now(props.on)) ? __sparLive.now(props.a) : []))} />",
     )
     expect(props("<p onClick={props.save} onInput={save} />")).toBe(
       "<p onClick={props.save} onInput={save} />",
@@ -121,6 +121,48 @@ describe("what the build writes for a view with plain props", () => {
     expect(props("<Row {...props} />")).toBe("<Row {...__sparLive.givenAll(Row, props)} />")
     expect(props("<Row a={View.live(props.a)} b={View.live(props.a + 1)} />")).toBe(
       "<Row a={__sparLive.handed(props.a)} b={__sparLive.handed(__sparLive.hole([props.a], (__spar0) => (__spar0 + 1)))} />",
+    )
+  })
+
+  it("chooses between JSX by which arm holds", () => {
+    expect(props("<p>{props.a ? <b /> : <i />}</p>")).toBe(
+      "<p>{__sparLive.choose(__sparLive.hole([props.a], (__spar0) => ((__sparLive.plain(__spar0)) ? 0 : 1)), [() => (<b />), () => (<i />)])}</p>",
+    )
+    expect(props("<p>{props.a > 1 && <b>{props.c + 1}</b>}</p>")).toBe(
+      "<p>{__sparLive.choose(__sparLive.hole([props.a], (__spar0) => ((__spar0 > 1) ? 0 : -1)), [() => (<b>{__sparLive.hole([props.c], (__spar0) => (__spar0 + 1))}</b>)])}</p>",
+    )
+    expect(props("<p>{a ? <b /> : null}</p>")).toBe(
+      "<p>{__sparLive.choose(__sparLive.hole([], () => ((a) ? 0 : -1)), [() => (<b />)])}</p>",
+    )
+    expect(props("<p>{(a) ? (b ? (<b />) : undefined) : false}</p>")).toContain(
+      "(((a)) ? (b) ? 0 : -1 : -1)), [() => ((<b />))])",
+    )
+    expect(props("<p>{props.a > 1 ? <b /> : props.c < props.a ? <i /> : 1}</p>")).toBe(
+      "<p>{__sparLive.choose(__sparLive.hole([props.a, props.c], (__spar0, __spar1) => ((__spar0 > 1) ? 0 : (__spar1 < __spar0) ? 1 : 2)), [() => (<b />), () => (<i />), () => (1)])}</p>",
+    )
+    expect(props("<p>{a ? <b /> : label}</p>")).toContain(
+      "((a) ? 0 : 1)), [() => (<b />), () => (label)]",
+    )
+    expect(props("<p>{a && <b title={props.c + 1}>{props.d + 2}</b>}</p>")).toContain(
+      "[() => (<b title={__sparLive.hole([props.c], (__spar0) => (__spar0 + 1))}>{__sparLive.hole([props.d], (__spar0) => (__spar0 + 2))}</b>)]",
+    )
+    expect(props("<p>{a ? <b /> : props.c + 1}</p>")).toContain(
+      "[() => (<b />), () => (__sparLive.hole([props.c], (__spar0) => (__spar0 + 1)))]",
+    )
+    expect(props('<p>{a ? <b /> : "text"}</p>')).toContain('[() => (<b />), () => ("text")]')
+    expect(props("<Row icon={props.a ? <b /> : <i />} />")).toContain("icon={__sparLive.choose(")
+    expect(props("<p>{[props.a && <b />]}</p>")).toContain("{[__sparLive.choose(")
+  })
+
+  it("leaves a choice with no JSX an expression like any other", () => {
+    expect(props("<p>{props.a ? 1 : 2}</p>")).toBe(
+      "<p>{__sparLive.hole([props.a], (__spar0) => (__sparLive.plain(__spar0) ? 1 : 2))}</p>",
+    )
+    expect(props("<p title={`${props.a} ${!props.b}`} />")).toContain(
+      "${__sparLive.plain(__spar0)} ${!__sparLive.plain(__spar1)}",
+    )
+    expect(props("<p>{(props.a) || props.b}</p>")).toContain(
+      "((__sparLive.plain(__spar0)) || __spar1)",
     )
   })
 
@@ -218,6 +260,25 @@ describe("what the build refuses in a view with plain props", () => {
     expect(props("<p>{props.a + props.a.b}</p>")).toBe(
       "<p>{__sparLive.hole([props.a], (__spar0) => (__spar0 + __spar0.b))}</p>",
     )
+  })
+
+  it("JSX in an expression it does not know how to follow", () => {
+    expect(refusedIn("<p>{props.a ? <b /> : <i />}</p>")).toEqual([])
+    expect(refusedIn("<p>{props.a && <b />}</p>")).toEqual([])
+    expect(refusedIn("<p>{props.a || <b />}</p>")).toEqual(["jsx-only-in-views"])
+    expect(refusedIn("<p>{f(<b />)}</p>")).toEqual(["jsx-only-in-views"])
+    expect(refusedIn("<p>{<b /> ? 1 : 2}</p>")).toEqual(["jsx-only-in-views"])
+    expect(refusedIn("<p>{props.a ? f(<b />) : <i />}</p>")).toEqual(["jsx-only-in-views"])
+    expect(refusedIn("<p>{props.a ? <b>{c.map(() => <i />)}</b> : 1}</p>")).toEqual([
+      "jsx-only-in-views",
+    ])
+    expect(refused("const A = (props) => <p>{props.a ? <b /> : <i />}</p>")).toEqual([
+      "jsx-only-in-views",
+      "jsx-only-in-views",
+    ])
+    expect(refusedIn("<p>{props.a.sort() ? <b /> : <i />}</p>")).toEqual(["effect-in-a-hole"])
+    expect(refusedIn("<p>{f(props) ? <b /> : <i />}</p>")).toEqual(["prop-read-once"])
+    expect(refusedIn("<p>{props.a ? <b>{f(props)}</b> : <i />}</p>")).toEqual(["prop-read-once"])
   })
 
   it("anything but a function written in place", () => {
