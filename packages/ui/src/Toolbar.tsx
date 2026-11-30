@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Schema } from "effect"
 import { Events, Handle, Props, UiState, View } from "spar"
 import type { Action } from "spar"
-import { focusAt, target } from "./roving.ts"
+import { along, focusAt } from "./roving.ts"
 
 export const Tool = Schema.Struct({
   id: Schema.String,
@@ -22,6 +22,7 @@ export const Toolbar = Effect.fn("Toolbar")(
     const tools = Array.flatten(props.groups)
     const at = yield* UiState.make("at", Schema.String, tools[0].id)
     const handles = yield* Effect.forEach(tools, () => Handle.make)
+    const target = yield* along
     const go = (event: KeyboardEvent, index: number): Action =>
       Option.toArray(target(event.key, index, tools.length)).map((next) => [
         Events.cancel(event),

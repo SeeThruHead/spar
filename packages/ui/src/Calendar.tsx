@@ -16,6 +16,7 @@ export const Calendar = Effect.fn("Calendar")(
       range: Reactive.map(props.value, (day) => ({ from: day, to: day })),
       autoFocus: props.autoFocus,
       onPick: props.onChange,
+      onSeen: () => [],
     }),
   Effect.map(View.of(MonthView)),
   Props.of({

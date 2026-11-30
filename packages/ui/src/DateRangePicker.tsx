@@ -1,47 +1,11 @@
-import { Handle, Overlay, Props, Reactive, UiState, View } from "spar"
+import { Handle, Overlay, Props, UiState, View } from "spar"
 import { Effect, pipe, Schema } from "effect"
-import type { Action } from "spar"
+import type { Action, Reactive } from "spar"
 import { dayTitle } from "./days.ts"
-import { MonthView, month } from "./Month.tsx"
-
-export const DateRange = Schema.Struct({ start: Schema.String, end: Schema.String })
-
-export type DateRange = typeof DateRange.Type
-
-export const ordered = (one: string, other: string): DateRange =>
-  one <= other ? { start: one, end: other } : { start: other, end: one }
+import { DateRange, RangeCalendar } from "./RangeCalendar.tsx"
 
 export const shownRange = ({ start, end }: DateRange): string =>
   start === "" ? "Pick dates" : `${dayTitle(start)} to ${dayTitle(end)}`
-
-const RangeMonth = Effect.fn("RangeMonth")(
-  function* (props: {
-    readonly label: string
-    readonly value: Reactive.Reactive<DateRange>
-    readonly onChange: (given: DateRange) => Action
-    readonly onClose: Action
-  }) {
-    const from = yield* UiState.make("from", Schema.String, "")
-    const seen = yield* Reactive.zip(from, props.value)
-    const picked = (day: string): Action =>
-      Effect.map(from.get, (first) =>
-        first === ""
-          ? UiState.set(from, day)
-          : [props.onChange(ordered(first, day)), UiState.set(from, ""), props.onClose],
-      )
-
-    return yield* month({
-      label: props.label,
-      several: true,
-      range: Reactive.map(seen, ([first, { start, end }]) =>
-        first === "" ? { from: start, to: end } : { from: first, to: first },
-      ),
-      autoFocus: true,
-      onPick: picked,
-    })
-  },
-  Effect.map(View.of(MonthView)),
-)
 
 const Panel = pipe(
   Effect.fn("DateRangePanel")(
@@ -56,7 +20,12 @@ const Panel = pipe(
 
       yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
 
-      return { ...props, place }
+      return {
+        label: props.label,
+        value: props.value,
+        place,
+        onPick: (range: DateRange) => [props.onChange(range), props.onClose],
+      }
     },
     Effect.map(
       View.of((props) => (
@@ -66,11 +35,11 @@ const Panel = pipe(
           class="spar-popover spar-date-panel"
           style={props.place}
         >
-          <RangeMonth
+          <RangeCalendar
             label={props.label}
             value={View.live(props.value)}
-            onChange={props.onChange}
-            onClose={props.onClose}
+            autoFocus={true}
+            onChange={props.onPick}
           />
         </div>
       )),

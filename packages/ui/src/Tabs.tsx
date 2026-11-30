@@ -1,7 +1,7 @@
 import { Handle, Props, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, Schema } from "effect"
-import { focusAt, target } from "./roving.ts"
+import { along, focusAt } from "./roving.ts"
 
 export const Tab = Schema.Struct({
   id: Schema.String,
@@ -16,6 +16,7 @@ export const Tabs = Effect.fn("Tabs")(
     const selected = yield* UiState.make("selected", Schema.String, props.tabs[0].id)
     const handles = yield* Effect.forEach(props.tabs, () => Handle.make)
     const ids = props.tabs.map((tab) => tab.id)
+    const target = yield* along
     const go = (index: number): Action => [
       Option.toArray(Array.get(ids, index)).map((id) => UiState.set(selected, id)),
       focusAt(handles, index),

@@ -62,15 +62,10 @@ docs show.
 
 ## Where Effect UI is stronger
 
-- **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
-  (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
-  VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 45: Button, SubmitButton, TextField, Checkbox, Switch, Select,
-  Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup,
-  Accordion, AlertDialog, Slider, Toggle, ToggleGroup, Progress, Avatar, Breadcrumb, Pagination,
-  ContextMenu, NavigationMenu, Toolbar, ScrollArea, NumberField, VirtualList, Table, FileDrop and
-  DateRangePicker, Field, Input, Fieldset, FormRoot, CheckboxGroup, OTPField, DateField,
-  Autocomplete, Meter and Separator.
+- **A deeper component kit.** `@spar/ui` has a component for each of the 44 that `@effect/ui-kit`
+  exports at 87a704b, and 7 it does not have, but most of theirs do more: parts to style your own way,
+  disabled parts, orientation, locales, transitions, and whole features such as submenus, snap points
+  and measured rows. [The kit beside Effect UI's kit](beside-effect-ui-kit.md) goes through them.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.
