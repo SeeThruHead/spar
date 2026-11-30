@@ -65,10 +65,11 @@ docs show.
 - **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
   (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
   VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 31: Button, SubmitButton, TextField, Checkbox, Switch, Select,
+  Spar's kit, `@spar/ui`, has 35: Button, SubmitButton, TextField, Checkbox, Switch, Select,
   Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup,
   Accordion, AlertDialog, Slider, Toggle, ToggleGroup, Progress, Avatar, Breadcrumb, Pagination,
-  ContextMenu, NavigationMenu, Toolbar, ScrollArea and NumberField.
+  ContextMenu, NavigationMenu, Toolbar, ScrollArea, NumberField, VirtualList, Table, FileDrop and
+  DateRangePicker.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.

@@ -33,6 +33,12 @@ import {
   ScrollAreaStory,
   ToolbarStory,
 } from "./MenuStories.tsx"
+import {
+  DateRangePickerStory,
+  FileDropStory,
+  TableStory,
+  VirtualListStory,
+} from "./DataStories.tsx"
 import { LinkView, MissingView, ShellView, WelcomeView } from "./StoryViews.tsx"
 
 const home = Router.route("/")
@@ -62,6 +68,10 @@ const navigationMenu = Router.route("/navigation-menu")
 const toolbar = Router.route("/toolbar")
 const scrollArea = Router.route("/scroll-area")
 const numberField = Router.route("/number-field")
+const virtualList = Router.route("/virtual-list")
+const table = Router.route("/table")
+const fileDrop = Router.route("/file-drop")
+const dateRangePicker = Router.route("/date-range-picker")
 
 export const Shell = Effect.fn("Shell")(function* () {
   const router = yield* Router.Router
@@ -98,6 +108,10 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Toolbar", link: router.link(toolbar, {}) }),
       LinkView({ title: "Scroll area", link: router.link(scrollArea, {}) }),
       LinkView({ title: "Number field", link: router.link(numberField, {}) }),
+      LinkView({ title: "Virtual list", link: router.link(virtualList, {}) }),
+      LinkView({ title: "Table", link: router.link(table, {}) }),
+      LinkView({ title: "File drop", link: router.link(fileDrop, {}) }),
+      LinkView({ title: "Date range picker", link: router.link(dateRangePicker, {}) }),
     ],
     page: yield* Router.outlet({
       routes: [
@@ -128,6 +142,10 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(toolbar, ToolbarStory),
         Router.on(scrollArea, ScrollAreaStory),
         Router.on(numberField, NumberFieldStory),
+        Router.on(virtualList, VirtualListStory),
+        Router.on(table, TableStory),
+        Router.on(fileDrop, FileDropStory),
+        Router.on(dateRangePicker, DateRangePickerStory),
       ],
       otherwise: MissingView,
     }),

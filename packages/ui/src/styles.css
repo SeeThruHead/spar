@@ -127,6 +127,7 @@
 
 .spar-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -246,6 +247,7 @@
 
 .spar-problem {
   margin: 0;
+  overflow-wrap: anywhere;
   font-weight: 400;
   min-height: 1.25rem;
   color: var(--spar-problem);
@@ -732,4 +734,113 @@
   flex: 1;
   inline-size: 0;
   min-inline-size: 0;
+}
+
+.spar-table {
+  overflow-x: auto;
+}
+
+.spar-table:focus-visible,
+.spar-virtual:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 2px;
+}
+
+.spar-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.spar-table caption {
+  padding-block-end: 0.5rem;
+  text-align: start;
+  font-weight: 600;
+}
+
+.spar-table th,
+.spar-table td {
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--spar-line);
+  text-align: start;
+}
+
+.spar-table [data-kind="number"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.spar-table th button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--spar-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.spar-table th button:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 2px;
+}
+
+.spar-table [aria-sort="ascending"] button::after {
+  content: " \2191";
+}
+
+.spar-table [aria-sort="descending"] button::after {
+  content: " \2193";
+}
+
+.spar-drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  gap: 0.25rem;
+  padding: 1.25rem;
+  border: 2px dashed var(--spar-line);
+  border-radius: var(--spar-radius);
+  background: var(--spar-raised);
+  cursor: pointer;
+}
+
+.spar-drop:focus-within {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 2px;
+}
+
+.spar-drop-over {
+  border-color: var(--spar-accent);
+  background: var(--spar-accent-soft);
+}
+
+.spar-field .spar-drop input[type="file"] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.spar-virtual {
+  overflow-y: auto;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+}
+
+.spar-virtual ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spar-virtual li {
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding-inline: 0.75rem;
+  border-block-end: 1px solid var(--spar-line);
 }

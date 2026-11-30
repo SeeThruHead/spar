@@ -724,6 +724,16 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 - `NumberField` (`id`, `label`, `min`, `max`, `step`, `field`): a number for one field of a form, with
   buttons, the arrow keys, Page Up and Page Down (ten steps), Home and End. The field holds text, as a
   form's fields do, so what is being typed is never changed.
+- `VirtualList({ item, key, row })` makes a list for one kind of item, mounted with `label`, `items`,
+  `height` and `rowHeight`: only the rows near what is seen are drawn, each saying its place in the
+  whole. `row` is given its `item` as a `Reactive`, so a plain view is given as `View.of(Row)`. Every row
+  has the same height.
+- `Table` (`label`, `columns`, `rows`, `empty`): rows of text and numbers. A press on a column's heading
+  sorts by it up, then down, then as given.
+- `FileDrop` (`id`, `label`, `hint`, `accept`, `several`, `onFiles`): files dropped or chosen. What `accept`
+  does not allow is named and not given, dropped files too, which a browser lets through.
+- `DateRangePicker` (`label`, `name`, `value`, `onChange`): a first and a last day, `{ start, end }`, picked
+  in either order from one month at a time. Two hidden inputs post them.
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a
 handler that only sometimes takes a key over.

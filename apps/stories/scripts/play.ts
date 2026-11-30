@@ -89,6 +89,65 @@ const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
 
 const stories: ReadonlyArray<Story> = [
   {
+    path: "/virtual-list",
+    title: "Virtual list",
+    play: async (page) => {
+      await page.getByText("Person 1", { exact: true }).waitFor()
+      await page.getByRole("region", { name: "People" }).focus()
+      await page.keyboard.press("End")
+      await page.getByText("Person 10000", { exact: true }).waitFor()
+
+      const drawn = await page.locator(".spar-virtual li").count()
+      if (drawn > 60) throw new Error(`The list draws ${drawn} rows at once`)
+
+      await page.keyboard.press("Home")
+      await page.getByText("Person 1", { exact: true }).waitFor()
+    },
+  },
+  {
+    path: "/table",
+    title: "Table",
+    play: async (page) => {
+      const first = page.locator("tbody tr").first()
+
+      await page.getByRole("button", { name: "Count" }).click()
+      await first.filter({ hasText: "Apples" }).waitFor()
+      await page.getByRole("button", { name: "Count" }).press("Enter")
+      await first.filter({ hasText: "Figs" }).waitFor()
+      await page.locator('th[aria-sort="descending"]', { hasText: "Count" }).waitFor()
+    },
+  },
+  {
+    path: "/file-drop",
+    title: "File drop",
+    play: async (page) => {
+      await page.getByLabel("Pictures").setInputFiles([
+        { name: "a.png", mimeType: "image/png", buffer: Buffer.from("a") },
+        { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("b") },
+      ])
+      await shows(page, "Taken", "a.png")
+      await page.getByText("Not accepted: notes.txt").waitFor()
+    },
+  },
+  {
+    path: "/date-range-picker",
+    title: "Date range picker",
+    play: async (page) => {
+      await page.getByRole("button", { name: /^Stay/ }).click()
+      await dayHasFocus(page, "Tuesday, November 10, 2026")
+      await staysOnScreen(page, "dialog")
+      await page.keyboard.press("ArrowDown")
+      await dayHasFocus(page, "Tuesday, November 17, 2026")
+      await page.keyboard.press("Enter")
+      await page.keyboard.press("ArrowRight")
+      await dayHasFocus(page, "Wednesday, November 18, 2026")
+      await page.keyboard.press("Enter")
+      await shows(page, "Dates", "2026-11-17 to 2026-11-18")
+      await page.getByRole("button", { name: /^Stay/ }).click()
+      await page.getByRole("grid").waitFor()
+    },
+  },
+  {
     path: "/context-menu",
     title: "Context menu",
     play: async (page) => {
