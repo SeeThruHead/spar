@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { Deferred, Effect, Fiber, Predicate, Ref, Schedule, Stream } from "effect"
 import { Tabs } from "spar"
+import * as Testing from "spar/testing"
 
 const firstHeard = (times: Ref.Ref<number>): Effect.Effect<number> =>
   Ref.get(times).pipe(
@@ -115,18 +116,28 @@ describe("tabs in a browser", () => {
         (channel) => Effect.sync(() => channel.close()),
       )
       const times = yield* Ref.make(0)
-      const closed = vi.spyOn(BroadcastChannel.prototype, "close")
-      const told = yield* Effect.forkChild(
-        Stream.runForEach(tabs.announced("ledger"), () => Ref.update(times, (count) => count + 1)),
-        { startImmediately: true },
-      )
 
       yield* Effect.sync(() =>
         neighbour.addEventListener("message", (event) =>
           Deferred.doneUnsafe(heard, Effect.succeed(String(event.data))),
         ),
       )
-      yield* Effect.sleep("5 millis")
+
+      const closed = vi.spyOn(BroadcastChannel.prototype, "close")
+      const listeners = [
+        vi.spyOn(BroadcastChannel.prototype, "addEventListener"),
+        vi.spyOn(window, "addEventListener"),
+        vi.spyOn(document, "addEventListener"),
+      ]
+      const told = yield* Effect.forkChild(
+        Stream.runForEach(tabs.announced("ledger"), () => Ref.update(times, (count) => count + 1)),
+        { startImmediately: true },
+      )
+
+      yield* Testing.eventually(() =>
+        listeners.forEach((listening) => expect(listening).toHaveBeenCalled()),
+      )
+      yield* Effect.sync(() => listeners.forEach((listening) => listening.mockRestore()))
       yield* tabs.announce("ledger")
       yield* Effect.sync(() => neighbour.postMessage("something else"))
       yield* Effect.sync(() => neighbour.postMessage("ledger"))
