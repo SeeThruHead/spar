@@ -30,25 +30,6 @@ const isComponentName = Schema.is(
   }),
 )
 
-const isNamedFunction = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("FunctionExpression"),
-    id: Schema.Struct({ name: Schema.String }),
-  }),
-)
-
-const isComponentMake = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      type: Schema.Literal("MemberExpression"),
-      object: Schema.Struct({ name: Schema.Literal("Component") }),
-      property: Schema.Struct({ name: Schema.Literal("make") }),
-    }),
-    arguments: Schema.Array(Schema.Unknown),
-  }),
-)
-
 const isImported = Schema.is(
   Schema.Struct({
     type: Schema.Literal("ImportDeclaration"),
@@ -65,20 +46,19 @@ const isEffect = (node: unknown): boolean =>
   isCalled(node) ? isEffect(node.callee) : isEffectMember(node)
 
 const namesItself = (node: unknown): boolean => {
-  if (isComponentMake(node)) return node.arguments.some((given) => isNamedFunction(given))
   if (!isCalled(node) || !isCalled(node.callee) || !isEffectMember(node.callee.callee)) return false
   if (node.callee.callee.property.name !== "fn") return false
 
-  return node.callee.arguments.slice(0, 1).some((name) => isComponentName(name))
+  return isComponentName(node.callee.arguments[0])
 }
 
 const drawsWith = (node: unknown, views: ReadonlySet<string>): boolean => {
   if (!isCalled(node) || !isEffectMember(node.callee)) return false
   if (node.callee.property.name !== "map") return false
 
-  return node.arguments
-    .slice(-1)
-    .some((view) => isNamed(view) && (views.has(view.name) || /^[A-Z]\w*View$/.test(view.name)))
+  const view = node.arguments.at(-1)
+
+  return isNamed(view) && (views.has(view.name) || /^[A-Z]\w*View$/.test(view.name))
 }
 
 const takesViews: ReadonlySet<string> = new Set(["App", "Router", "Server", "Testing", "View"])
@@ -95,22 +75,41 @@ const isMemberCall = Schema.is(
   }),
 )
 
-const isDrawing = Schema.is(
+const isUnnamedFunction = Schema.is(
   Schema.Struct({
     type: Schema.Literals(["ArrowFunctionExpression", "FunctionExpression"]),
     start: Schema.Finite,
     id: Schema.Null,
-    body: Schema.Struct({ type: Schema.Literals(["JSXElement", "JSXFragment"]) }),
+    body: Schema.Unknown,
   }),
 )
 
+const isBlock = Schema.is(
+  Schema.Struct({ type: Schema.Literal("BlockStatement"), body: Schema.Array(Schema.Unknown) }),
+)
+
+const isReturn = Schema.is(
+  Schema.Struct({ type: Schema.Literal("ReturnStatement"), argument: Schema.Unknown }),
+)
+
+const drawsIn = (body: unknown): boolean => {
+  if (!isBlock(body)) return isJsx(body)
+
+  return body.body.some((statement) => isReturn(statement) && isJsx(statement.argument))
+}
+
 const viewsGivenTo = (node: unknown): ReadonlyArray<number> => {
   if (!isMemberCall(node) || !takesViews.has(node.callee.object.name)) return []
-  return node.arguments.flatMap((given) => (isDrawing(given) ? [given.start] : []))
+
+  return node.arguments.flatMap((given) =>
+    isUnnamedFunction(given) && drawsIn(given.body) ? [given.start] : [],
+  )
 }
 
 const childrenOf = (node: object): ReadonlyArray<unknown> =>
   Object.values(node).flatMap((value) => Array.ensure(value))
+
+const handsOnOthers: ReadonlySet<string> = new Set(["ObjectExpression", "VariableDeclarator"])
 
 const namelessIn = (
   node: unknown,
@@ -124,7 +123,7 @@ const namelessIn = (
   const unnamed = viewsGivenTo(node)
   if (unnamed.length > 0) return unnamed
 
-  const inside = node.type !== "ObjectExpression" && (inEffect || isEffect(node))
+  const inside = !handsOnOthers.has(node.type) && (inEffect || isEffect(node))
 
   return childrenOf(node).flatMap((child) => namelessIn(child, views, inside))
 }

@@ -53,7 +53,7 @@ describe("naming components in a build, so a minifier cannot take their names aw
       `const make = () => ${says("Thread", made)}`,
     )
     expect(nameComponents("a.tsx", `pipe(Effect.fn("A", { kind: "client" })(load), run)`)).toBe(
-      `${first}pipe(${call("A", `Effect.fn("A", { kind: "client" })(load)`)}, run)`,
+      `pipe(${says("A", `Effect.fn("A", { kind: "client" })(load)`)}, run)`,
     )
     unchanged(`const load = Effect.fn("Server.load")(function* () {})`)
     unchanged(`const load = Effect.fn("load")(function* () {})`)
