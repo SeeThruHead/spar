@@ -2208,11 +2208,15 @@ and gives the recorded and replayed states. An action the store no longer has fa
 
 ### @spar/ui
 
-`Button`, `SubmitButton`, `TextField`, `Select`, `Checkbox`, `Switch`, `Tabs`, `Menu`,
+`Button`, `SubmitButton`, `TextField`, `Select`, `RadioGroup`, `Checkbox`, `Switch`, `Tabs`, `Accordion`, `Menu`,
 `Dialog(frame, Content.mount(props))` (mounted with `{ onClose }`) and `Toast` (`Toast.Toasts` service, `Toast.Viewport`). Import
 `@spar/ui/styles.css` once. One page per component in `apps/stories`. A field's problem, the
 text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 
+- `RadioGroup` (`id`, `label`, `field`, `choices`): native radios for one field of a form, as one
+  named group that says the field's problem. The browser gives the arrow keys.
+- `Accordion` (`sections`, `several`): sections under headers that open and close, one at a time
+  or several. The arrow keys, Home and End move along the headers. Headers are level 3 headings.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, props to spread on the button it describes, and `bubble`,
@@ -4575,8 +4579,9 @@ docs show.
 - **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
   (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
   VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 13: Button, SubmitButton, TextField, Checkbox, Switch, Select,
-  Listbox, Menu, Tabs, Dialog, Popover, Tooltip and Toast.
+  Spar's kit, `@spar/ui`, has 18: Button, SubmitButton, TextField, Checkbox, Switch, Select,
+  Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup
+  and Accordion.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.

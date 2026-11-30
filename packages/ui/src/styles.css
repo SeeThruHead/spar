@@ -133,7 +133,7 @@
   margin-block: var(--spar-gap);
 }
 
-.spar-field input:not([type="checkbox"]),
+.spar-field input:not([type="checkbox"], [type="radio"]),
 .spar-field select {
   font: inherit;
   min-height: 2.75rem;
@@ -288,6 +288,49 @@
 .spar-switch[aria-checked="true"] .spar-switch-thumb {
   background: var(--spar-accent);
   box-shadow: inset -1.1rem 0 0 -0.2rem var(--spar-on-accent);
+}
+
+.spar-accordion-section {
+  border-block-end: 1px solid var(--spar-line);
+}
+
+.spar-accordion-section h3 {
+  margin: 0;
+}
+
+.spar-accordion-section button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spar-gap);
+  inline-size: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--spar-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.spar-accordion-section h3 button::after {
+  content: "+";
+  color: var(--spar-muted);
+}
+
+.spar-accordion-section h3 button[aria-expanded="true"]::after {
+  content: "\2212";
+}
+
+.spar-accordion-section button:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: -2px;
+}
+
+.spar-accordion-section [role="region"] {
+  padding: 0 0.25rem 1rem;
 }
 
 .spar-tabs [role="tablist"] {

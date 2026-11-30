@@ -104,6 +104,39 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/radio-group",
+    title: "Radio group",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Order" }).click()
+      await page.getByText("Pick a speed").waitFor()
+      await page.getByRole("radio", { name: "Standard" }).focus()
+      await page.keyboard.press("ArrowDown")
+      await page.getByRole("radio", { name: "Express", checked: true }).waitFor()
+      await page.keyboard.press("ArrowDown")
+      await page.getByRole("radio", { name: "Pick up", checked: true }).waitFor()
+      await page.getByRole("radio", { name: "Express" }).click()
+      await page.getByRole("button", { name: "Order" }).click()
+      await shows(page, "Last order", "express")
+    },
+  },
+  {
+    path: "/accordion",
+    title: "Accordion",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Billing" }).click()
+      await page.getByRole("region", { name: "Billing" }).waitFor()
+      await page.keyboard.press("ArrowDown")
+      await focusIsOn(page, "Access")
+      await page.keyboard.press("Enter")
+      await page.getByRole("region", { name: "Access" }).waitFor()
+      await page.getByRole("region", { name: "Billing" }).waitFor({ state: "detached" })
+      await page.keyboard.press("End")
+      await focusIsOn(page, "Your data")
+      await page.keyboard.press("Space")
+      await page.getByText("Export it at any time.").waitFor()
+    },
+  },
+  {
     path: "/menu",
     title: "Menu",
     play: async (page) => {
