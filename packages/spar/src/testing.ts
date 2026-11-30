@@ -3,6 +3,7 @@ import { Effect, Layer, Option, Schema, pipe } from "effect"
 import type { Scope } from "effect"
 import * as App from "./App.ts"
 import * as View from "./render/View.ts"
+import type { AtRoot } from "./render/build/component.ts"
 import * as Diagnostics from "./render/build/diagnostics.ts"
 
 export { NotOnPage, NotSettled, play } from "./internal/play.ts"
@@ -37,7 +38,7 @@ export const mount = Effect.fnUntraced(function* <R = never>(
     Effect.sync(() => document.body.appendChild(document.createElement("div"))),
     (node) => Effect.sync(() => node.remove()),
   )
-  const context = yield* Effect.context<Exclude<R, App.Frame>>()
+  const context = yield* Effect.context<AtRoot<R>>()
 
   yield* Effect.forkScoped(App.mount(component, { target, layer: Layer.succeedContext(context) }), {
     startImmediately: true,

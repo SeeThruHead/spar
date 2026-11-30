@@ -1,0 +1,164 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Deferred, Effect, Layer, Schema, pipe } from "effect"
+import { App, Reactive, Store, UiState, View } from "spar"
+import type { Element } from "spar"
+import * as Testing from "spar/testing"
+
+class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()(
+  "Broken",
+  {},
+) {}
+
+const State = Schema.Struct({ count: Schema.Int })
+
+class Tally extends Store.Tag<Tally>()("test/everywhere/Tally", {
+  state: State,
+  initialState: { count: 0 },
+  actions: {
+    added: Store.action(Schema.Void, (state: typeof State.Type) => ({ count: state.count + 1 })),
+  },
+  selectors: { count: Store.selector(Schema.Int, (state: typeof State.Type) => state.count) },
+}) {}
+
+const Counting = Effect.fn("Counting")(
+  function* () {
+    const tally = yield* Tally
+
+    return { count: tally.select.count, onAdd: tally.commands.added() }
+  },
+  Effect.map(({ count, onAdd }) => <button onClick={onAdd}>count {count}</button>),
+)
+
+const OnlyUi = Effect.fn("OnlyUi")(
+  function* () {
+    const text = yield* UiState.make("text", Schema.String, "panel")
+
+    return { text }
+  },
+  Effect.map(({ text }) => <p>{text}</p>),
+)
+
+const Row = Effect.fn("Row")(
+  (props: { readonly item: Reactive.Reactive<string> }) => Effect.succeed(props),
+  Effect.map(({ item }) => <li>{item}</li>),
+)
+
+const Plain = ({ text }: { readonly text: string }) => <b>{text}</b>
+
+const Listed = Effect.fn("Listed")(
+  function* () {
+    const open = yield* UiState.make("open", Schema.Boolean, true)
+    const rows: Element = yield* pipe(
+      Reactive.succeed<ReadonlyArray<string>>(["a", "b"]),
+      Reactive.mapBy(
+        (item: string) => item,
+        Row,
+        (item) => ({ item }),
+      ),
+    )
+
+    return { rows, panel: yield* pipe(open, Reactive.when(OnlyUi, {})) }
+  },
+  Effect.map(({ rows, panel }) => (
+    <ul>
+      {rows}
+      {panel}
+      <Plain text="plain" />
+    </ul>
+  )),
+)
+
+const Owned = Tally.with(Counting)
+
+const Floating = pipe(OnlyUi, View.provide(Layer.empty), View.portal)
+
+const Failing = Effect.fn("Failing")(
+  function* () {
+    yield* UiState.make("open", Schema.Boolean, false)
+
+    return yield* new Broken()
+  },
+  Effect.map((text: string) => <p>{text}</p>),
+)
+
+const Dying = Effect.fn("Dying")(
+  () => Effect.die("gone"),
+  Effect.map(() => <p>alive</p>),
+)
+
+const waitingOn = (until: Deferred.Deferred<void>) =>
+  Effect.fn("Slow")(
+    () => Deferred.await(until),
+    Effect.map(() => <p>here</p>),
+  )
+
+const Sorry = ({ error }: { readonly error: Broken }) => <p>sorry, {error._tag}</p>
+
+const Crashed = ({ defect }: { readonly defect: unknown }) => <p>crashed, {String(defect)}</p>
+
+const Waiting = () => <p>waiting</p>
+
+const reads = (text: string) =>
+  Testing.eventually(() => expect(document.body.textContent).toContain(text))
+
+describe("an Effect component", () => {
+  it.live("goes where rows, when and a tag go, beside a plain view", () =>
+    Effect.andThen(Testing.mount(Listed), reads("abpanelplain")),
+  )
+
+  it.live("goes through a store's with", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Owned)
+      yield* Testing.click("button", "count 0")
+      yield* Testing.find("button", "count 1")
+    }),
+  )
+
+  it.live("goes through portal, branch and provide", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Floating)
+      yield* reads("panel")
+      yield* Testing.mount(
+        pipe(
+          Listed,
+          View.branch<App.NoProps>(() => true, OnlyUi),
+        ),
+      )
+      yield* reads("panelpanel")
+    }),
+  )
+
+  it.live("has its failure shown by a plain view", () =>
+    Effect.andThen(
+      Testing.mount(pipe(Failing, View.recover(Broken, Sorry))),
+      reads("sorry, Broken"),
+    ),
+  )
+
+  it.live("has its crash shown by a plain view", () =>
+    Effect.andThen(Testing.mount(pipe(Dying, View.crash(Crashed))), reads("crashed, gone")),
+  )
+
+  it.live("has a plain view in its place until it is ready", () =>
+    Effect.gen(function* () {
+      const until = yield* Deferred.make<void>()
+
+      yield* Testing.mount(pipe(waitingOn(until), View.pending(Waiting)))
+      yield* reads("waiting")
+      yield* Deferred.succeed(until, undefined)
+      yield* reads("here")
+    }),
+  )
+
+  it.live("needs nothing from the layer when all it needs is its own place", () =>
+    Effect.gen(function* () {
+      const target = yield* Effect.acquireRelease(
+        Effect.sync(() => document.body.appendChild(document.createElement("div"))),
+        (node) => Effect.sync(() => node.remove()),
+      )
+
+      yield* Effect.forkScoped(App.mount(OnlyUi, { target, layer: Layer.empty }))
+      yield* reads("panel")
+    }).pipe(Effect.scoped),
+  )
+})
