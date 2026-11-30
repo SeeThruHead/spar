@@ -234,14 +234,33 @@ const isFields = Schema.is(
   }),
 )
 
-const stated = (fields: unknown): ReadonlyArray<string> =>
-  isFields(fields)
-    ? fields.properties.flatMap((property) =>
-        isProperty(property) && isNamed(property.key) && isState(property.value)
-          ? [property.key.name]
-          : [],
-      )
-    : []
+const namedIn =
+  (is: (value: unknown) => boolean) =>
+  (fields: unknown): ReadonlyArray<string> =>
+    isFields(fields)
+      ? fields.properties.flatMap((property) =>
+          isProperty(property) && isNamed(property.key) && is(property.value)
+            ? [property.key.name]
+            : [],
+        )
+      : []
+
+const stated = namedIn(isState)
+
+const isSchema = Schema.is(Schema.Struct({ name: Schema.Literal("Schema") }))
+
+const hasCallee = Schema.is(Schema.Struct({ callee: Schema.Unknown }))
+
+const hasObject = Schema.is(Schema.Struct({ object: Schema.Unknown }))
+
+const isPlainField = (value: unknown): boolean => {
+  if (hasCallee(value)) return isPlainField(value.callee)
+  if (hasObject(value)) return isPlainField(value.object)
+
+  return isSchema(value)
+}
+
+const plain = namedIn(isPlainField)
 
 const pathsOf = ({ whole, names, locals }: Known): ReadonlySet<string> =>
   new Set([
@@ -302,6 +321,13 @@ export const handlesIn = (program: unknown): ((node: object) => ReadonlySet<stri
       ]),
     )
 }
+
+export const plainIn = (node: object): ReadonlySet<string> =>
+  new Set(
+    Option.toArray(viewOf(node)).flatMap(({ params, fields }) => [
+      ...pathsOf(knownIn(params[0], new Set(fields.flatMap(plain)))),
+    ]),
+  )
 
 export const handlesTested = (program: unknown): ReadonlyArray<number> => {
   const nodes = everyNode(program)
