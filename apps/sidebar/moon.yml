@@ -34,13 +34,22 @@ tasks:
         "features/**/*",
         "index.html",
         "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
         "$SPAR_BROWSER",
       ]
   walkthrough:
     command: bun ../../packages/browsers/scripts/in.ts bun scripts/walkthrough.ts
     deps: [build]
     inputs:
-      ["src/**/*", "scripts/**/*", "spoken/**/*", "index.html", "@group(upstream)", "$SPAR_BROWSER"]
+      [
+        "src/**/*",
+        "scripts/**/*",
+        "spoken/**/*",
+        "index.html",
+        "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
+        "$SPAR_BROWSER",
+      ]
   traced:
     command: bun ../../packages/browsers/scripts/in.ts bun scripts/traced.ts
     deps: [build]
@@ -52,6 +61,7 @@ tasks:
         "scripts/backend.ts",
         "index.html",
         "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
         "$SPAR_BROWSER",
       ]
     options:
@@ -67,6 +77,7 @@ tasks:
         "index.html",
         "vite.config.ts",
         "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
         "$SPAR_BROWSER",
       ]
     options:
@@ -80,6 +91,7 @@ tasks:
         "index.html",
         "vite.config.ts",
         "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
         "$SPAR_BROWSER",
       ]
     options:

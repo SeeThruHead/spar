@@ -1,5 +1,6 @@
 import { chromium, firefox, webkit } from "playwright"
 import type { Browser } from "playwright"
+import { watched } from "./evidence.ts"
 
 const engines = { chromium, firefox, webkit }
 
@@ -15,11 +16,18 @@ export const engine = (): Engine => {
   return asked
 }
 
-export const launch = (): Promise<Browser> => {
+const started = (): Promise<Browser> => {
   const server = Bun.env["SPAR_BROWSER_SERVER"]
-  if (server === undefined) return engines[engine()].launch()
+  if (server === undefined) return engines[engine()].launch({ handleSIGTERM: false })
 
   return engines[engine()].connect(server)
+}
+
+export const launch = async (): Promise<Browser> => {
+  const browser = await started()
+  const folder = Bun.env["SPAR_BROWSER_EVIDENCE"]
+
+  return folder === undefined ? browser : watched(browser, folder)
 }
 
 export const freePort = async (): Promise<number> => {

@@ -8,7 +8,7 @@
     "build": "bun scripts/build.ts",
     "browser:install": "playwright install --with-deps chromium",
     "dev": "bun run build && bun scripts/serve.ts",
-    "look": "bun run build && bun scripts/look.ts",
+    "look": "bun run build && bun ../../packages/browsers/scripts/in.ts bun scripts/look.ts",
     "static": "bun run build && bun scripts/static.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
