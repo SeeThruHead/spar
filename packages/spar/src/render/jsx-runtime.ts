@@ -7,7 +7,7 @@ import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
 import { drawnPlainly } from "./internal/inspect.ts"
 import { withParts } from "./internal/parts.ts"
-import type { InputPart, Part } from "./internal/parts.ts"
+import type { Part, PartOn } from "./internal/parts.ts"
 import { placedIn } from "./internal/placed.ts"
 import type { Derived, Reactive, TypeId as ReactiveId, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
@@ -117,7 +117,6 @@ export type InputPartAttributes = PartOf<HTMLInputElement> & InputValue
 type Common = {
   readonly children?: Children
   readonly ref?: Handle
-  readonly use?: Used
   readonly key?: string | number
   readonly class?: Attribute<string> | Classes
   readonly style?: Attribute<string> | Styles
@@ -188,15 +187,14 @@ type SvgAttributes = { readonly [K in SvgAttributeNames]?: Attribute<string | nu
   readonly tabIndex?: Attribute<number>
 }
 
-type Html<Tag extends keyof HTMLElementTagNameMap> = Common &
-  Properties<HTMLElementTagNameMap[Tag]> &
+type Html<Tag extends keyof HTMLElementTagNameMap> = Common & {
+  readonly use?: Used<Part | PartOn<Tag>>
+} & Properties<HTMLElementTagNameMap[Tag]> &
   Events<HTMLElementTagNameMap[Tag], HTMLElementEventMap>
 
 type TypedValue = string | Typed<string>
 
-type InputElement = Omit<Html<"input">, "type" | "use" | "value"> & {
-  readonly use?: Used<Part | InputPart>
-} & InputValue
+type InputElement = Omit<Html<"input">, "type" | "value"> & InputValue
 
 type TextareaElement = Omit<Html<"textarea">, "readOnly" | "value"> &
   (
@@ -213,8 +211,9 @@ type HtmlElements = {
 }
 
 type SvgElements = {
-  readonly [Tag in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: Common &
-    SvgAttributes &
+  readonly [Tag in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: Common & {
+    readonly use?: Used
+  } & SvgAttributes &
     Events<SVGElementTagNameMap[Tag], SVGElementEventMap>
 }
 
@@ -243,14 +242,15 @@ const isBare = (tag: View<never> | Built<never>): boolean =>
   tag !== Fragment && !Predicate.hasProperty(tag, TypeId)
 
 const attributesOf = (
+  tag: string,
   props: Readonly<Record<string, unknown>>,
-): Readonly<Record<string, unknown>> => ("use" in props ? withParts(props) : props)
+): Readonly<Record<string, unknown>> => ("use" in props ? withParts(props, tag) : props)
 
 export const jsx = <Props extends Readonly<Record<string, unknown>>>(
   tag: string | View<Props> | Built<Props>,
   props: Props,
 ): SparElement => {
-  if (Predicate.isString(tag)) return intrinsic(tag, attributesOf(props), drawingView())
+  if (Predicate.isString(tag)) return intrinsic(tag, attributesOf(tag, props), drawingView())
 
   const drawn = tag(props)
   if (!Effect.isEffect(drawn))

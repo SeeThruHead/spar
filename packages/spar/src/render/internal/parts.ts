@@ -13,19 +13,22 @@ export const PartOnTypeId = "~spar/PartOn"
 
 export type Part = { readonly [PartTypeId]: Attributes; readonly [PartOnTypeId]?: never }
 
-export type InputPart = {
+export type PartOn<Tag extends string> = {
   readonly [PartTypeId]: Attributes
-  readonly [PartOnTypeId]: "input"
+  readonly [PartOnTypeId]: Tag
 }
 
-type AnyPart = Part | InputPart
+export type InputPart = PartOn<"input">
+
+type AnyPart = Part | PartOn<string>
 
 const isAnyPart = (value: unknown): value is AnyPart => Predicate.hasProperty(value, PartTypeId)
 
 export const isInputPart = (value: unknown): value is InputPart =>
-  isAnyPart(value) && PartOnTypeId in value
+  isAnyPart(value) && value[PartOnTypeId] === "input"
 
-export const isPart = (value: unknown): value is Part => isAnyPart(value) && !isInputPart(value)
+export const isPart = (value: unknown): value is Part =>
+  isAnyPart(value) && value[PartOnTypeId] === undefined
 
 const isLeftOut = (value: unknown): boolean => Predicate.isNullish(value) || value === false
 
@@ -43,10 +46,24 @@ const disagreeing = (name: string): Error =>
     }),
   )
 
-const partsIn = (used: unknown): ReadonlyArray<Attributes> => {
+const misplaced = (on: string, tag: string): Error =>
+  new Error(
+    Diagnostics.text("SPAR_ATTRIBUTE_NOT_SET", {
+      said: `use was given a part for <${on}>, on <${tag}>.`,
+    }),
+  )
+
+const attributesFor = (part: AnyPart, tag: string): Attributes => {
+  const on = part[PartOnTypeId]
+  if (on !== undefined && on !== tag) throw misplaced(on, tag)
+
+  return part[PartTypeId]
+}
+
+const partsIn = (used: unknown, tag: string): ReadonlyArray<Attributes> => {
   if (isLeftOut(used)) return []
-  if (isAnyPart(used)) return [used[PartTypeId]]
-  if (Array.isArray(used)) return used.flatMap(partsIn)
+  if (isAnyPart(used)) return [attributesFor(used, tag)]
+  if (Array.isArray(used)) return used.flatMap((each) => partsIn(each, tag))
 
   throw refused(used)
 }
@@ -109,8 +126,8 @@ const joined = (name: string, held: Held): unknown => {
 const valuesOf = (name: string, from: ReadonlyArray<Attributes>): Values =>
   from.filter((attributes) => name in attributes).map((attributes) => attributes[name])
 
-export const withParts = (props: Attributes): Attributes => {
-  const parts = partsIn(props["use"])
+export const withParts = (props: Attributes, tag: string): Attributes => {
+  const parts = partsIn(props["use"], tag)
   const own = Object.fromEntries(Object.entries(props).filter(([name]) => name !== "use"))
   const names = Array.dedupe([...parts.flatMap(Object.keys), ...Object.keys(own)])
 
