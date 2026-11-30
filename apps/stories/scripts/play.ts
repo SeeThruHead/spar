@@ -153,6 +153,15 @@ const stories: ReadonlyArray<Story> = [
       await page.getByRole("menu").waitFor()
       await page.keyboard.press("Escape")
       await page.getByRole("menu").waitFor({ state: "detached" })
+      await page.getByRole("button", { name: "More actions" }).focus()
+      await page.keyboard.press("Enter")
+      await page.getByRole("menu").waitFor()
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last choice", "Archive")
+      await page.getByRole("button", { name: "More actions" }).click()
+      await page.getByRole("menu").waitFor()
     },
   },
   {

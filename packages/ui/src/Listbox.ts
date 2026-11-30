@@ -52,9 +52,7 @@ const List = pipe(
       )
 
       yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
-      yield* Effect.forkScoped(
-        Effect.forEach(Option.toArray(Array.get(handles, start)), Handle.focus),
-      )
+      yield* Effect.forEach(Option.toArray(Array.get(handles, start)), Overlay.initialFocus)
 
       return {
         id: props.id,

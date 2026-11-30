@@ -20,7 +20,7 @@ const List = pipe(
       const place = yield* Overlay.position(anchor)
 
       yield* Overlay.dismissable({ onDismiss: onClose, anchor })
-      yield* Effect.forkScoped(Effect.forEach(Array.take(handles, 1), Handle.focus))
+      yield* Effect.forEach(Array.take(handles, 1), Overlay.initialFocus)
 
       return {
         label,

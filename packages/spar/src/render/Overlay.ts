@@ -30,12 +30,34 @@ const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
   Dom.focus(node)
 }
 
+const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<void> =>
+  Effect.callback((resume) => {
+    const watching = new MutationObserver(() =>
+      Option.toArray(SubscriptionRef.getUnsafe(handle[HandleTypeId]))
+        .filter((node) => Dom.holds(layer, node))
+        .forEach((node) => {
+          takeFocus(layer, node)
+          resume(Effect.void)
+        }),
+    )
+
+    watching.observe(layer, { childList: true, subtree: true })
+
+    return Effect.sync(() => watching.disconnect())
+  })
+
 export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) {
   yield* ViewScope
 
   const layer = yield* OverlayLayer
 
-  yield* Effect.forkScoped(withNode(handle, (node) => takeFocus(layer.element, node)))
+  yield* Effect.forkScoped(
+    Effect.raceFirst(
+      insideAtOnce(layer.element, handle),
+      withNode(handle, (node) => takeFocus(layer.element, node)),
+    ),
+    { startImmediately: true },
+  )
 })
 
 export const modal = Effect.fnUntraced(function* (options: {
