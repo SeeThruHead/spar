@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Exit, Layer, Ref, Schedule, Scope } from "effect"
+import { Context, Effect, Exit, Layer, Ref, Schedule, Scope } from "effect"
 import { Renderer } from "spar"
 import { frameOf, layer } from "../src/renderer/terminal.ts"
 
@@ -75,6 +75,21 @@ const until = <A>(effect: Effect.Effect<A>, holds: (value: A) => boolean) =>
   )
 
 describe("the terminal renderer", () => {
+  it.live("still prints after the garbage collector has run", () =>
+    Effect.gen(function* () {
+      const frames = yield* Ref.make<ReadonlyArray<string>>([])
+      const context = yield* Layer.build(
+        layer((frame) => Ref.update(frames, (all) => [...all, frame])),
+      )
+      const target: HTMLElement = Reflect.get(Context.get(context, Renderer.Renderer), "target")
+
+      yield* Effect.sleep("20 millis")
+      yield* Effect.sync(() => Bun.gc(true))
+      yield* Effect.sync(() => target.append(target.ownerDocument.createTextNode("one")))
+      yield* until(Ref.get(frames), (all) => all.at(-1) === "one")
+    }).pipe(Effect.scoped),
+  )
+
   it.live("prints a frame when text or an attribute changes, and stops when its scope closes", () =>
     Effect.gen(function* () {
       const frames = yield* Ref.make<ReadonlyArray<string>>([])

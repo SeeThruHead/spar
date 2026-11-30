@@ -1,4 +1,4 @@
-import { Effect, Schema, Scope } from "effect"
+import { Context, Effect, Layer, Schema, Scope } from "effect"
 import * as Cell from "./internal/cell.ts"
 import type { TypeId } from "./internal/component.ts"
 import { report } from "./internal/crash.ts"
@@ -140,6 +140,19 @@ export const split = <Props, R = never, LoadedProps = never>(
       ),
     ),
   )
+
+export const provide =
+  <Provided, EL, RL>(layer: Layer.Layer<Provided, EL, RL>) =>
+  <Props, E = never, R = never, ViewProps = never>(
+    self: Mountable<Props, E, R, ViewProps>,
+  ): Component<Props, E | EL, Exclude<R, Provided | Scope.Scope> | RL, ViewProps> =>
+    component(viewOf(self), (props) =>
+      Effect.flatMap(Effect.scope, (scope) =>
+        Effect.flatMap(Layer.buildWithScope(Layer.fresh(layer), scope), (built) =>
+          Effect.provide(child(self, props), Context.add(built, Scope.Scope, scope)),
+        ),
+      ),
+    )
 
 export const portal = <Props, E = never, R = never, ViewProps = never>(
   self: Mountable<Props, E, R, ViewProps>,

@@ -903,8 +903,8 @@ children too. With nothing to build, use `Effect.sync(() => <jsx />)`: JSX given
 is made before the Effect runs, and the build refuses it. One that can still fail is refused as a tag by its type. The services it needs are
 checked by the build, as above.
 
-A layer given with `Effect.provide` closes when the component has been built, so give it only
-layers that hold nothing open. For a store of its own, use `TheStore.with(Component)`.
+A layer given with `Effect.provide` closes when the component has been built. Use
+`View.provide(layer)(Component)`, which keeps it open for as long as the component is mounted.
 
 #### A component that draws itself
 
@@ -958,6 +958,14 @@ export type Folder = { readonly name: string; readonly folders: ReadonlyArray<Fo
 
 (`packages/spar/test/folderTree.tsx`)
 
+### The render core
+
+`spar/render` is the part of Spar that draws, with no stores, UI state, queries or router in it. A
+component is an Effect of its view, reactive values come from a `SubscriptionRef`, a `Stream`, an
+`Atom` or a service, and `mount(component, { target, layer })` puts it on a page. Everything else in
+Spar is built around it. With it alone nothing names a change, so there is no log, no replay and no
+devtools timeline.
+
 ### View
 
 What a component can be wrapped in. Each takes a component and gives back one.
@@ -971,6 +979,7 @@ What a component can be wrapped in. Each takes a component and gives back one.
 | `View.crash(Fallback)`                      | Shows a fallback if the component's Effect dies, and reports it.                                                                                                                                   |
 | `View.mapProps(f)`                          | Changes the props a component takes.                                                                                                                                                               |
 | `View.branch(test, Other)`                  | Mounts `Other` instead when `test(props)` holds.                                                                                                                                                   |
+| `View.provide(layer)`                       | Gives a component services of its own, for as long as it is mounted.                                                                                                                               |
 | `View.portal`                               | Mounts the component in a layer above the app.                                                                                                                                                     |
 
 ```tsx

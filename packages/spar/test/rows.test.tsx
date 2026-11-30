@@ -3,8 +3,8 @@ import { screen } from "@testing-library/dom"
 import { Effect, Schema, pipe } from "effect"
 import { Component, Props, Reactive, Store } from "spar"
 import * as Testing from "spar/testing"
-import * as Cell from "../src/internal/cell.ts"
-import { changedOne } from "../src/internal/rows.ts"
+import * as Cell from "../src/render/internal/cell.ts"
+import { changedOne } from "../src/render/internal/rows.ts"
 
 const Row = Schema.Struct({ id: Schema.String, label: Schema.String })
 

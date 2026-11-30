@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import * as Dom from "../src/internal/dom.ts"
+import * as Dom from "../src/render/internal/dom.ts"
 
 const boxed = (id: number, box: Readonly<Record<"left" | "top" | "right" | "bottom", number>>) => {
   const node = document.body.appendChild(document.createElement("div"))

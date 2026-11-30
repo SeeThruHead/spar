@@ -3,7 +3,7 @@ import { fireEvent } from "@testing-library/dom"
 import { Context, Effect, Latch, Layer, Option, Ref, Schema, pipe } from "effect"
 import { Component, Handle, Markup, Props, Router, Timeline, View } from "spar"
 import { jsx } from "spar/jsx-runtime"
-import * as Cell from "../src/internal/cell.ts"
+import * as Cell from "../src/render/internal/cell.ts"
 import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
 import {

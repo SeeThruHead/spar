@@ -79,10 +79,12 @@ scope and clears the target. `Effect.run*` appears only in an app's `src/main.ts
 
 ## How the renderer is built
 
-- Every DOM write is in `src/internal/dom.ts`. The renderer (`src/internal/render.ts`) calls it and
-  nothing else touches a node.
-- A reactive value is one small object over a synchronous cell (`src/internal/cell.ts`,
-  `src/internal/reactive.ts`). A binding subscribes to it directly; there is no fiber per binding.
+- The part that draws is `packages/spar/src/render`, and imports nothing outside that folder
+  (`test/layers.test.ts`). Paths below are in it.
+- Every DOM write is in `internal/dom.ts`. The renderer (`internal/render.ts`) calls it and nothing
+  else touches a node.
+- A reactive value is one small object over a synchronous cell (`internal/cell.ts`,
+  `internal/reactive.ts`). A binding subscribes to it directly; there is no fiber per binding.
 - Each row of a keyed list owns one list of things to stop and one cell holding its item. The list,
   not each row, is tied to the parent scope. This is what keeps 10,000 rows near Solid's memory, so
   do not add a per-row or per-binding Effect scope, finalizer, or captured context.
@@ -100,7 +102,7 @@ The linter covers how this repo's own code is written:
   nested `if`, no multi-line logical chains, no casts, no `Date`/`Math.random`, `Effect.run*` only at
   entry points, no function that only returns `Effect.gen`.
 - The Effect language service rules through `effect-tsgo`.
-- Mutation is allowed in two files only, `src/internal/dom.ts` and `src/internal/cell.ts`. A class
+- Mutation is allowed in two files only, `internal/dom.ts` and `internal/cell.ts` of the renderer. A class
   constructor may set its own fields; nothing else may assign to a property.
 
 ## What reviewers check instead

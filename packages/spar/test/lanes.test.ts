@@ -17,7 +17,7 @@ import {
   ticksDrawn,
   waitBefore,
 } from "../src/Devtools.ts"
-import type { Moment } from "../src/Timeline.ts"
+import type { Moment } from "../src/render/Timeline.ts"
 
 const moment = (seq: number, kind: Moment["kind"], name: string): Moment => ({
   seq,

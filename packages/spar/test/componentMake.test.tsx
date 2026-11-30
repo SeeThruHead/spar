@@ -6,7 +6,7 @@ import { SecureRandom } from "effect/crypto"
 import { Component, Props, Query, State, Store, UiState, View } from "spar"
 import type { Element, Reactive } from "spar"
 import * as Testing from "spar/testing"
-import { Inspecting, inspecting, mark } from "../src/internal/inspect.ts"
+import { Inspecting, inspecting, mark } from "../src/render/internal/inspect.ts"
 
 const Counting = Schema.Struct({ count: Schema.Finite })
 

@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing"
 import { Component, Events, Reactive, UiState } from "spar"
 import { MenuItemsView, MenuView, SearchView, StatusView } from "./menus.tsx"
 import { eventually, find, gone, mount } from "spar/testing"
-import { OnServer } from "../src/internal/server.ts"
+import { OnServer } from "../src/render/internal/server.ts"
 
 const yesNo = (value: boolean): string => (value ? "yes" : "no")
 

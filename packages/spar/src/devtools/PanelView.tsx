@@ -1,9 +1,9 @@
 import { Schema } from "effect"
-import * as Events from "../Events.ts"
+import * as Events from "../render/Events.ts"
 import * as Props from "../Props.ts"
-import * as Reactive from "../Reactive.ts"
+import * as Reactive from "../render/Reactive.ts"
 import * as UiState from "../UiState.ts"
-import * as Component from "../Component.ts"
+import * as Component from "../render/Component.ts"
 
 export const MomentView = Component.make(
   {

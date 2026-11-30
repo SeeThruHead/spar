@@ -19,11 +19,11 @@ import {
 import type { SecureRandom } from "effect/crypto"
 import { AsyncResult } from "effect/reactivity"
 import * as Outbox from "./Outbox.ts"
-import { sourceOf, sourced } from "./internal/inspect.ts"
+import { sourceOf, sourced } from "./render/internal/inspect.ts"
 import { resultOf } from "./internal/queryResult.ts"
-import { OnServer } from "./internal/server.ts"
+import { OnServer } from "./render/internal/server.ts"
 import { Adopters, Expected } from "./internal/pieces.ts"
-import * as Cell from "./internal/cell.ts"
+import * as Cell from "./render/internal/cell.ts"
 import {
   fromCell,
   fromStream,
@@ -32,13 +32,13 @@ import {
   observed,
   succeed,
   zip,
-} from "./internal/reactive.ts"
-import type { Reactive } from "./internal/reactive.ts"
-import * as Events from "./Events.ts"
+} from "./render/internal/reactive.ts"
+import type { Reactive } from "./render/internal/reactive.ts"
+import * as Events from "./render/Events.ts"
 import * as Store from "./internal/store.ts"
-import * as Timeline from "./Timeline.ts"
+import * as Timeline from "./render/Timeline.ts"
 import * as UiState from "./UiState.ts"
-import type { Mountable } from "./View.ts"
+import type { Mountable } from "./render/View.ts"
 import { within } from "./internal/within.ts"
 
 export type Entry<A, E> = {

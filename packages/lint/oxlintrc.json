@@ -235,7 +235,7 @@
     },
     {
       "files": [
-        "**/packages/spar/src/internal/dom.ts"
+        "**/packages/spar/src/render/internal/dom.ts"
       ],
       "rules": {
         "house/no-mutation": "off"
@@ -262,7 +262,7 @@
     },
     {
       "files": [
-        "**/packages/spar/src/jsx-runtime.ts"
+        "**/packages/spar/src/render/jsx-runtime.ts"
       ],
       "rules": {
         "typescript/no-unnecessary-type-parameters": "off"
@@ -278,7 +278,7 @@
     },
     {
       "files": [
-        "**/packages/spar/src/internal/cell.ts"
+        "**/packages/spar/src/render/internal/cell.ts"
       ],
       "rules": {
         "house/no-mutation": "off"
@@ -286,7 +286,7 @@
     },
     {
       "files": [
-        "**/packages/spar/src/internal/listen.ts"
+        "**/packages/spar/src/render/internal/listen.ts"
       ],
       "rules": {
         "house/run-at-entry-only": "off"

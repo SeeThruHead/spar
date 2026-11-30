@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Option, Scope } from "effect"
 import { UiTree } from "./uiTree.ts"
-import { child, component, viewOf } from "./viewParts.ts"
-import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
-import type { Component, Mountable } from "../View.ts"
+import { child, component, viewOf } from "../render/internal/viewParts.ts"
+import { RowKey, ViewScope, labelled, pathOf } from "../render/internal/viewScope.ts"
+import type { Component, Mountable } from "../render/View.ts"
 
 const placeOf = (parent: ReadonlyArray<string>, taken: string, mark: string): string =>
   [...parent, taken.replace(` ${mark}`, "")].join(" / ")

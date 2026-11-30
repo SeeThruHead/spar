@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Reactive, Renderer, Server } from "spar"
-import { fragment, intrinsic, portal } from "../src/internal/element.ts"
-import { noPage } from "../src/internal/frame.ts"
-import { toHtml } from "../src/internal/html.ts"
+import { fragment, intrinsic, portal } from "../src/render/internal/element.ts"
+import { noPage } from "../src/render/internal/frame.ts"
+import { toHtml } from "../src/render/internal/html.ts"
 import { fruits, makePage } from "./shop.ts"
 
 describe("rendering on a server", () => {
