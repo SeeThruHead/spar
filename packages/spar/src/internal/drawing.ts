@@ -1,4 +1,4 @@
-import { Context, Effect, Option } from "effect"
+import { Context, Effect, Fiber, Option } from "effect"
 import * as Diagnostics from "./said.ts"
 import * as Cell from "./cell.ts"
 import { ViewScope } from "./viewScope.ts"
@@ -23,11 +23,11 @@ export const drawingNow = <A>(context: Context.Context<never>, draw: () => A): A
 
   current.write(Option.some(context))
 
-  const drawn = draw()
-
-  current.write(before)
-
-  return drawn
+  try {
+    return draw()
+  } finally {
+    current.write(before)
+  }
 }
 
 const viewName = (label: string): string => label.replace(/(#\d+|\[.*\])$/, "")
@@ -40,8 +40,13 @@ export const drawingView = (): string | undefined =>
     ),
   )
 
+const outside = () => new Error(Diagnostics.text("SPAR_COMPONENT_OUTSIDE_A_VIEW"))
+
 export const drawnHere = (): Context.Context<never> =>
-  Option.getOrThrowWith(
-    current.read(),
-    () => new Error(Diagnostics.text("SPAR_COMPONENT_OUTSIDE_A_VIEW")),
-  )
+  Option.getOrThrowWith(current.read(), outside)
+
+const runningHere = (): Option.Option<Context.Context<never>> =>
+  Option.map(Option.fromUndefinedOr(Fiber.getCurrent()), (fiber) => fiber.context)
+
+export const writtenHere = (): Context.Context<never> =>
+  Option.getOrThrowWith(Option.orElse(current.read(), runningHere), outside)

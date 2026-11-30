@@ -40,7 +40,7 @@ const Kit = Component.make(
       busy: form.submitting,
       dark,
       never: Reactive.succeed(false),
-      saved: Reactive.fromSubscriptionRef(saved),
+      saved: Reactive.fromRef(saved),
       onSubmit: form.submit((profile) => note(`${profile.name} on ${profile.plan}`)),
       onToggleDark: UiState.update(dark, (on) => !on),
       onOpen: UiState.set(open, true),

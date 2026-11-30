@@ -20,7 +20,7 @@ import { KeyValueStore } from "effect/persistence"
 import * as Events from "./Events.ts"
 import { newIn } from "./internal/givenUp.ts"
 import { events, on } from "./internal/listen.ts"
-import { fromSubscriptionRef, succeed } from "./internal/reactive.ts"
+import { fromRef, succeed } from "./internal/reactive.ts"
 import type { Reactive } from "./internal/reactive.ts"
 
 const Trace = Schema.Struct({ traceId: Schema.String, spanId: Schema.String })
@@ -255,8 +255,8 @@ const make = Effect.fnUntraced(function* (options: Options) {
     persisted,
     retry,
     discard,
-    pending: fromSubscriptionRef(pending),
-    dead: fromSubscriptionRef(dead),
+    pending: fromRef(pending),
+    dead: fromRef(dead),
   }
 })
 

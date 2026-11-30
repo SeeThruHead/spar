@@ -1,5 +1,6 @@
 import { Effect, Function, Predicate, Queue, Stream, SubscriptionRef } from "effect"
 import type { Scope } from "effect"
+import { Atom, AtomRegistry } from "effect/reactivity"
 import * as Cell from "./cell.ts"
 
 export const TypeId = "~spar/Reactive"
@@ -204,7 +205,7 @@ export const observed = <A>(
     ),
   )
 
-export const fromSubscriptionRef = <A>(ref: SubscriptionRef.SubscriptionRef<A>): Reactive<A> =>
+export const fromRef = <A>(ref: SubscriptionRef.SubscriptionRef<A>): Reactive<A> =>
   make(SubscriptionRef.get(ref), SubscriptionRef.changes(ref))
 
 export const fromStream = Effect.fnUntraced(function* <A, R>(
@@ -216,6 +217,21 @@ export const fromStream = Effect.fnUntraced(function* <A, R>(
   yield* Effect.forkScoped(
     Stream.runForEach(stream, (value) => Effect.sync(() => current.write(value))),
     { startImmediately: true },
+  )
+
+  return fromCell(current)
+})
+
+export const fromAtom = Effect.fnUntraced(function* <A>(atom: Atom.Atom<A>) {
+  const registry = yield* AtomRegistry.AtomRegistry
+
+  yield* Atom.mount(atom)
+
+  const current = Cell.make(registry.get(atom))
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => registry.subscribe(atom, (value) => current.write(value))),
+    (stop) => Effect.sync(stop),
   )
 
   return fromCell(current)

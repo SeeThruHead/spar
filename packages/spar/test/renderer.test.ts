@@ -69,8 +69,8 @@ describe("the renderer", () => {
         pipe(
           BadgeView,
           View.mapProps(() => ({
-            active: Reactive.fromSubscriptionRef(active),
-            tone: Reactive.fromSubscriptionRef(tone),
+            active: Reactive.fromRef(active),
+            tone: Reactive.fromRef(tone),
             label: "Flag",
           })),
         ),
@@ -107,7 +107,7 @@ describe("the renderer", () => {
       yield* mount(
         pipe(
           IconView,
-          View.mapProps(() => ({ size: Reactive.fromSubscriptionRef(size) })),
+          View.mapProps(() => ({ size: Reactive.fromRef(size) })),
         ),
       )
 
@@ -152,7 +152,7 @@ describe("the renderer", () => {
     Effect.gen(function* () {
       const list = yield* SubscriptionRef.make(items(["Alpha", "Beta", "Gamma"]))
 
-      yield* mount(Listed(Reactive.fromSubscriptionRef(list), PairView, GlossaryView))
+      yield* mount(Listed(Reactive.fromRef(list), PairView, GlossaryView))
       yield* findText("alpha")
 
       const [alpha] = screen.getAllByRole("term")
@@ -171,7 +171,7 @@ describe("the renderer", () => {
       const swapped = labels.with(3, "Row 150").with(150, "Row 3")
       const list = yield* SubscriptionRef.make(items(labels))
 
-      yield* mount(Listed(Reactive.fromSubscriptionRef(list), ItemView, RowsView))
+      yield* mount(Listed(Reactive.fromRef(list), ItemView, RowsView))
 
       const rows = yield* find("list", "Rows")
       const insertions = yield* insertionsInto(rows)
@@ -195,7 +195,7 @@ describe("the renderer", () => {
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => Reflect.deleteProperty(Element.prototype, "moveBefore")),
       )
-      yield* mount(Listed(Reactive.fromSubscriptionRef(list), ItemView, RowsView))
+      yield* mount(Listed(Reactive.fromRef(list), ItemView, RowsView))
       yield* find("list", "Rows")
       yield* SubscriptionRef.set(list, items(["Three", "One", "Two"]))
       yield* eventually(() => expect(textsOf("listitem")).toEqual(["Three", "One", "Two"]))

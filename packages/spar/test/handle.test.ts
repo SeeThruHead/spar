@@ -32,7 +32,7 @@ const Picker = Component.make(
       open,
       trigger,
       options,
-      note: Reactive.fromSubscriptionRef(note),
+      note: Reactive.fromRef(note),
       onOpen: [UiState.set(open, true), Handle.focus(first)],
       onMeasure: Effect.flatMap(Handle.measure(first), (box) =>
         SubscriptionRef.set(note, describeBox(box)),

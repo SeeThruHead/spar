@@ -27,9 +27,14 @@ export type Declared = {
   readonly at: string
 }
 
+export type Built<Props, E = never, R = never> = (
+  props: Props,
+) => Effect.Effect<Element, E, R | Scope.Scope>
+
 export type Mountable<Props, E = never, R = never, ViewProps = never> =
   | (View<Props> & View<ViewProps> & Declared)
   | Component<Props, E, R, ViewProps>
+  | Built<Props, E, R>
 
 export { SlowAfter }
 

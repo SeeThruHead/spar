@@ -47,17 +47,27 @@ describe("the JSX build check", () => {
     ).toEqual([])
   })
 
-  it("rejects a view written as a plain function, which has no Schema for its props", () => {
-    const plain = `export const Row = ({ title }: { readonly title: string }) => <li>{title}</li>`
-    const block = `export function Row() {\n  return <li>Row</li>\n}`
-    const loose = `export const row = <li>Row</li>`
+  it("accepts a view written as a plain function, and as the last step of an Effect", () => {
+    expect(
+      rules(`export const Row = ({ title }: { readonly title: string }) => <li>{title}</li>`),
+    ).toEqual([])
+    expect(rules(`export function Row() {\n  return <li>Row</li>\n}`)).toEqual([])
+    expect(
+      rules(`export const Row = Effect.map(building, (props) => <li>{props.title}</li>)`),
+    ).toEqual([])
+    expect(
+      rules(
+        `export const Row = Effect.fn("Row")(function* () { return 1 }, Effect.map((n) => <li>{n}</li>))`,
+      ),
+    ).toEqual([])
+  })
 
-    expect(rules(plain)).toEqual(["views-need-a-schema"])
-    expect(rules(block)).toEqual(["views-need-a-schema"])
-    expect(rules(loose)).toEqual(["views-need-a-schema"])
-    expect(format(check("Row.tsx", plain))).toMatch(
-      /^\[SPAR_VIEW_WITHOUT_SCHEMA\] .*\n {2}at Row\.tsx:1:\d+\n {2}fix: Make it a component with Component\.make/,
-    )
+  it("still rejects a list built in a hole of such a view", () => {
+    expect(
+      rules(
+        `export const List = Effect.map(building, (items) => <ul>{items.map((item) => <li>{item}</li>)}</ul>)`,
+      ),
+    ).toEqual(["jsx-only-in-views"])
   })
 
   it("rejects a list built by mapping to JSX inside a hole", () => {

@@ -58,6 +58,21 @@ is a plain Effect:
 
 <<< packages/spar/test/components.tsx#Card
 
+### A component that is only an Effect
+
+A component can also be a plain function that returns an Effect of its view, with no `Component.make`.
+`Effect.fn` names it and takes the pure view as its last step:
+
+<<< packages/spar/test/effectComponents.test.tsx#Counter
+
+It is written as a tag like any other, `<Counter label="apples" />`, and runs with the services of
+the Effect whose view it is written in, so `Effect.provide` on that Effect gives them to its
+children too. One that can still fail is refused as a tag by its type. The services it needs are
+checked by the build, as above.
+
+A layer given with `Effect.provide` closes when the component has been built, so give it only
+layers that hold nothing open. For a store of its own, use `TheStore.with(Component)`.
+
 ### A component that draws itself
 
 A folder tree: each row lists a row for each folder inside it. Write the component's type out
@@ -120,14 +135,16 @@ typed.
 A `Reactive<A>` is a value that changes: `get` reads it and `changes` is a stream that starts with
 the current value.
 
-| Function                                                                                      | What it does                                                          |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `Reactive.map(reactive, f)`                                                                   | A derived value.                                                      |
-| `Reactive.zip(a, b)`                                                                          | Both values as a pair (an Effect, scoped to the component).           |
-| `Reactive.mapBy(key, Component, toProps)`                                                     | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
-| `Reactive.when(Component, props)`                                                             | Mounts a component while a boolean is true.                           |
-| `Reactive.fromStream(initial, stream)`                                                        | Any stream as a reactive value, owned by the scope.                   |
-| `Reactive.fromSubscriptionRef(ref)`, `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
+| Function                                                 | What it does                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Reactive.map(reactive, f)`                              | A derived value.                                                      |
+| `Reactive.zip(a, b)`                                     | Both values as a pair (an Effect, scoped to the component).           |
+| `Reactive.mapBy(key, Component, toProps)`                | A keyed list. `toProps(item, key)` gets each row's own reactive item. |
+| `Reactive.when(Component, props)`                        | Mounts a component while a boolean is true.                           |
+| `Reactive.fromStream(initial, stream)`                   | Any stream as a reactive value, owned by the scope.                   |
+| `Reactive.fromAtom(atom)`                                | An Effect Atom, followed for as long as the scope is open.            |
+| `Reactive.fromRef(ref)`                                  | A `SubscriptionRef`.                                                  |
+| `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
 
 <<< apps/sidebar/src/Sidebar.ts#agentRows
 

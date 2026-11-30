@@ -5,11 +5,7 @@ import { unprovided } from "./requirements.ts"
 import type { Source } from "./requirements.ts"
 
 export type Violation = {
-  readonly rule:
-    | "jsx-only-in-views"
-    | "no-effect-run-in-views"
-    | "views-need-a-schema"
-    | "child-needs-a-service"
+  readonly rule: "jsx-only-in-views" | "no-effect-run-in-views" | "child-needs-a-service"
   readonly code: Diagnostics.Code
   readonly message: string
   readonly file: string
@@ -39,33 +35,47 @@ const isComponentMake = Schema.is(
   }),
 )
 
+const isListCall = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      object: Schema.Unknown,
+      property: Schema.Struct({ name: Schema.Literals(["map", "flatMap", "mapBy", "reduce"]) }),
+    }),
+  }),
+)
+
+const isEffectModule = Schema.is(Schema.Struct({ name: Schema.Literal("Effect") }))
+
+const buildsList = (node: unknown): boolean =>
+  isListCall(node) && !isEffectModule(node.callee.object)
+
 const jsxTypes: ReadonlySet<string> = new Set(["JSXElement", "JSXFragment"])
 
 const codes = {
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
-  "views-need-a-schema": "SPAR_VIEW_WITHOUT_SCHEMA",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
   "child-needs-a-service": "SPAR_CHILD_NEEDS_A_SERVICE",
 } as const satisfies Record<Violation["rule"], Diagnostics.Code>
 
 type Where = "outside" | "view" | "hole"
 
-const jsxRule: Readonly<Record<Where, ReadonlyArray<Violation["rule"]>>> = {
-  outside: ["views-need-a-schema"],
-  view: [],
-  hole: ["jsx-only-in-views"],
+const inCall = (node: unknown, where: Where): Where => {
+  if (isComponentMake(node)) return "view"
+  if (buildsList(node)) return "hole"
+
+  return where === "outside" ? "outside" : "hole"
 }
 
 const inside = (node: unknown, type: string, key: string, where: Where): Where => {
-  if (isComponentMake(node)) return key === "arguments" ? "view" : where
   if (type === "JSXExpressionContainer") return "hole"
-  if (type === "CallExpression" && key === "arguments") return "hole"
+  if (type === "CallExpression" && key === "arguments") return inCall(node, where)
 
   return where
 }
 
 const ruleFor = (node: unknown, type: string, where: Where): ReadonlyArray<Violation["rule"]> => {
-  if (jsxTypes.has(type)) return jsxRule[where]
+  if (jsxTypes.has(type)) return where === "hole" ? ["jsx-only-in-views"] : []
   if (isEffectCall(node)) return ["no-effect-run-in-views"]
 
   return []

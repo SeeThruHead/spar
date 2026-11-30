@@ -116,9 +116,8 @@ Three other errors to avoid:
 Compile errors (the proofs are the files in `apps/demo/forbidden`, each of which must fail to
 compile):
 
-- A component from a plain function, a view without a Schema for its props, UI state, a store, a
-  selector or route params without a Schema. Everything declared has a Schema so the devtools and
-  agents can read it as data.
+- The props of a `Component.make`, UI state, a store, a selector or route params without a Schema.
+  Everything declared has a Schema so the devtools and agents can read it as data.
 - A component whose Effect needs a service nobody provided, or can fail with an error nobody
   recovers, mounted anyway. Needs and failures are settled at mount.
 - A backend error from the shared contract that the component does not handle.
@@ -135,7 +134,6 @@ compile):
 
 Build errors (the Vite plugin stops the build and names the file, line and rule):
 
-- `views-need-a-schema`: JSX outside `Component.make`.
 - `jsx-only-in-views`: JSX inside an expression or a call, such as `.map` or a ternary in a hole.
 - `no-effect-run-in-views`: `Effect.run*` in a view file.
 - `state-only-through-spar`: `Ref.make`, `SubscriptionRef.make`, `SynchronizedRef.make`,

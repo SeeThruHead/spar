@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { isPlainView } from "./internal/component.ts"
 import { inContext } from "./internal/context.ts"
+import { drawingNow } from "./internal/drawing.ts"
 import { keyed } from "./internal/element.ts"
 import type { Element } from "./internal/element.ts"
 import { map } from "./internal/reactive.ts"
@@ -9,7 +10,7 @@ import type { Reactive } from "./internal/reactive.ts"
 import { child } from "./internal/viewParts.ts"
 import type { Mountable } from "./View.ts"
 
-export { fromStream, fromSubscriptionRef, make, map, succeed, zip } from "./internal/reactive.ts"
+export { fromAtom, fromRef, fromStream, make, map, succeed, zip } from "./internal/reactive.ts"
 export type { Reactive } from "./internal/reactive.ts"
 export { DuplicateKey } from "./internal/render.ts"
 
@@ -25,7 +26,7 @@ export const mapBy = <A, Props, R = never>(
         kind: "drawn",
         items: list,
         key,
-        draw: (id, item) => component(toProps(item, id)),
+        draw: (id, item) => drawingNow(context, () => component(toProps(item, id))),
       })
     }
 

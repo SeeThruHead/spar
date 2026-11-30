@@ -8,11 +8,6 @@ const atBuild = {
     what: "JSX can only be the body of a view. Inside an expression or a call it becomes template control flow.",
     fix: "Give it its own view, and use Reactive.when or Reactive.mapBy in the component's Effect.",
   },
-  SPAR_VIEW_WITHOUT_SCHEMA: {
-    kind: "build",
-    what: "A plain function that returns JSX has no Schema for its props.",
-    fix: "Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.",
-  },
   SPAR_EFFECT_RUN_IN_VIEW: {
     kind: "build",
     what: "A view cannot run an Effect.",

@@ -46,7 +46,7 @@ const makeSignupForm = (
         terms: form.field("terms"),
         problem: form.error,
         submitting: form.submitting,
-        welcome: Reactive.fromSubscriptionRef(welcome),
+        welcome: Reactive.fromRef(welcome),
         onReset: form.reset,
         onSubmit: clearing ? form.submitThen(save, form.reset) : form.submit(save),
       }

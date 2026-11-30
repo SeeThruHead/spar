@@ -243,7 +243,7 @@ describe("Outbox", () => {
       const connected = yield* SubscriptionRef.make(false)
       const outbox = yield* started(patient, {
         ...alone,
-        online: Reactive.fromSubscriptionRef(connected),
+        online: Reactive.fromRef(connected),
       })
       const mail = yield* recorder()
 

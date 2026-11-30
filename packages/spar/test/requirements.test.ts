@@ -79,6 +79,32 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
     },
   ]).map((found) => found.message.split(". ")[0])
 
+const builtPage = (page: string, layer = "Layer.empty") =>
+  unprovided([
+    store,
+    {
+      file: "/app/src/main.tsx",
+      source: `
+import { NotesStore } from "./Notes.ts"
+const notesLayer = Layer.succeed(NotesStore, {})
+const Yielding = Effect.fn("Yielding")(function* (props) {
+  return (yield* NotesStore).count
+}, Effect.map((count) => <output>{count}</output>))
+const Mapping = () => Effect.map(NotesStore, (notes) => <output>{notes.count}</output>)
+const Reading = () => Effect.service(NotesStore).pipe(Effect.map((notes) => <i />))
+const Provided = () => Effect.provide(Yielding({}), notesLayer)
+const Serviced = () => Effect.provideService(Yielding({}), NotesStore, {})
+const Framed = (props) => <section><Yielding /></section>
+const Around = () => Effect.map(Yielding, (inner) => <b>{inner}</b>)
+${page}
+App.mount(Page, { target: document.body, layer: ${layer} })
+`,
+    },
+  ]).map((found) => found.message.split(". ")[0])
+
+const drawing = (tag: string) =>
+  builtPage(`const Page = () => Effect.succeed(<main><${tag} /></main>)`)
+
 describe("what a component drawn inside another needs, checked at build time", () => {
   it("follows tags and pages across files, from the layer given to App.mount", () => {
     expect(messages("Layer.empty")).toEqual([
@@ -292,6 +318,41 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
     }
 
     expect(unprovided([store, label, main, layers, more])).toEqual([])
+  })
+
+  it("reads the needs of a component that is an Effect, written as a tag", () => {
+    expect(drawing("Yielding")).toEqual(["Yielding, drawn in Page, needs NotesStore"])
+    expect(drawing("Mapping")).toEqual(["Mapping, drawn in Page, needs NotesStore"])
+    expect(drawing("Reading")).toEqual(["Reading, drawn in Page, needs NotesStore"])
+  })
+
+  it("walks through a plain view, and does not take a component that is mapped as a service", () => {
+    expect(drawing("Framed")).toEqual(["Yielding, drawn in Framed, needs NotesStore"])
+    expect(drawing("Around")).toEqual(["Yielding, drawn in Around, needs NotesStore"])
+  })
+
+  it("takes what an Effect provides as given to it and to everything drawn inside it", () => {
+    expect(builtPage(`const Page = () => Effect.succeed(<main><Provided /></main>)`)).toEqual([])
+    expect(builtPage(`const Page = () => Effect.succeed(<main><Serviced /></main>)`)).toEqual([])
+    expect(
+      builtPage(
+        `const Inner = () => Effect.succeed(<i><Yielding /></i>)\nconst Page = () => Effect.provide(Effect.succeed(<main><Inner /></main>), notesLayer)`,
+      ),
+    ).toEqual([])
+    expect(
+      builtPage(
+        `const Page = () => Effect.succeed(<main><Yielding /></main>)`,
+        "NotesStore.layer()",
+      ),
+    ).toEqual([])
+  })
+
+  it("does not take a Layer or a lowercase Effect as a component", () => {
+    expect(
+      builtPage(
+        `const Live = Layer.effect(Other, Effect.gen(function* () { yield* NotesStore }))\nconst reading = Effect.map(NotesStore, (notes) => notes)\nconst Page = () => Effect.succeed(<main>{Live}{reading}</main>)`,
+      ),
+    ).toEqual([])
   })
 
   it("fails a Vite build that draws such a child, and passes one that provides it", () => {

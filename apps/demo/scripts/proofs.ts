@@ -126,6 +126,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "cannot be used as a JSX component",
   },
   {
+    file: "failing-effect-as-a-tag.tsx",
+    rule: "Using a component that is an Effect that can still fail as a JSX tag",
+    by: "types",
+    expect: "cannot be used as a JSX component",
+  },
+  {
+    file: "effect-child-needs-a-service.tsx",
+    rule: "Drawing a component that is an Effect whose service nothing above it provides",
+    by: "build",
+    expect: "child-needs-a-service",
+  },
+  {
     file: "handler-needs-a-service.tsx",
     rule: "A view reaching a service through an event handler",
     by: "types",
@@ -166,12 +178,6 @@ const expectations: ReadonlyArray<Expectation> = [
     rule: "Seeding UI state from a store selector",
     by: "types",
     expect: "Reactive<number>' is not assignable to parameter of type 'number'",
-  },
-  {
-    file: "view-without-a-schema.tsx",
-    rule: "Writing a view as a plain function, with no Schema for its props",
-    by: "build",
-    expect: "views-need-a-schema",
   },
   {
     file: "component-props-without-a-schema.ts",

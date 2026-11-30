@@ -1,8 +1,10 @@
 import { Context, Duration, Effect, Layer, Option, Scope } from "effect"
-import { TypeId, isComponent } from "./component.ts"
-import { drawingIn } from "./drawing.ts"
-import { placedHere } from "./placed.ts"
+import { TypeId, isBuilt, isComponent, nameOf } from "./component.ts"
+import { drawingIn, drawnHere } from "./drawing.ts"
+import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
+import { drawn, placed } from "./inspect.ts"
+import { placedIn } from "./placed.ts"
 import { RowKey, UiTree } from "./uiTree.ts"
 import { ViewScope, pathOf } from "./viewScope.ts"
 import * as Timeline from "../Timeline.ts"
@@ -19,25 +21,35 @@ export function component(
   mount: (props: Anything) => Effect.Effect<Element, Anything, Scope.Scope>,
 ): unknown {
   return Object.assign(
-    (props: Anything) => placedHere(view.displayName, Effect.orDie(mount(props))),
+    (props: Anything) => placedIn(drawnHere(), view.displayName, Effect.orDie(mount(props))),
     { [TypeId]: TypeId, view, mount },
   )
 }
 
 export const viewOf = <Props, E, R, ViewProps>(
   mountable: Mountable<Props, E, R, ViewProps>,
-): View<ViewProps> & Declared => (isComponent(mountable) ? mountable.view : mountable)
+): View<ViewProps> & Declared => {
+  if (isComponent(mountable)) return mountable.view
+  if (!isBuilt(mountable)) return mountable
+
+  return Object.assign(() => fragment([]), {
+    displayName: nameOf(mountable),
+    props: {},
+    at: "",
+  })
+}
 
 export const child = <Props, E = never, R = never, ViewProps = never>(
   mountable: Mountable<Props, E, R, ViewProps>,
   props: Props,
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
   if (isComponent(mountable)) return mountable.mount(props)
+  if (isBuilt(mountable)) return mountedEffect(nameOf(mountable), props, mountable(props))
 
   return Effect.flatMap(Effect.context(), (context) => drawingIn(context, () => mountable(props)))
 }
 
-type Outside<Requirements> = Exclude<Exclude<Requirements, ViewScope>, Scope.Scope>
+export type Outside<Requirements> = Exclude<Exclude<Requirements, ViewScope>, Scope.Scope>
 
 const labelled = (name: string, key: string | undefined): string =>
   key === undefined ? name : `${name}[${key}]`
@@ -92,6 +104,41 @@ export const noticed = <A, E, R>(
       )
     },
   )
+
+export const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Uses", {
+  defaultValue: () => [],
+})
+
+export const mountedAt = <E, R>(
+  name: string,
+  at: string,
+  mark: (element: Element) => Element,
+  drawnBy: Effect.Effect<Element, E, R>,
+): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
+  inViewScope(
+    Effect.flatMap(Effect.service(Uses), (services) =>
+      Effect.flatMap(noticed(name, at, Effect.provideService(drawnBy, Uses, [])), (element) =>
+        ViewScope.use((scope) =>
+          Effect.sync(() => {
+            const marked = mark(element)
+
+            placed(() => pathOf(scope), services)
+
+            return marked
+          }),
+        ),
+      ),
+    ),
+    name,
+    at,
+  )
+
+export const mountedEffect = <E, R>(
+  name: string,
+  props: unknown,
+  built: Effect.Effect<Element, E, R>,
+): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
+  mountedAt(name, "", (element) => drawn(name, {}, props, element), built)
 
 const placeOf = (parent: ReadonlyArray<string>, taken: string, mark: string): string =>
   [...parent, taken.replace(` ${mark}`, "")].join(" / ")

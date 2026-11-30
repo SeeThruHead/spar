@@ -176,7 +176,7 @@ describe("what the inspector knows about what is on the page", () => {
       Effect.fnUntraced(function* (inspector) {
         const items = yield* SubscriptionRef.make<ReadonlyArray<string>>(["a"])
 
-        yield* Testing.mount(makeBoard(Reactive.fromSubscriptionRef(items)))
+        yield* Testing.mount(makeBoard(Reactive.fromRef(items)))
 
         const badge = yield* Testing.findText("badge")
         const seen = Option.getOrThrow(inspector.find(idOf(badge)))
@@ -197,7 +197,7 @@ describe("what the inspector knows about what is on the page", () => {
       Effect.fnUntraced(function* (inspector) {
         const items = yield* SubscriptionRef.make<ReadonlyArray<string>>(["a", "b"])
 
-        yield* Testing.mount(makeBoard(Reactive.fromSubscriptionRef(items)))
+        yield* Testing.mount(makeBoard(Reactive.fromRef(items)))
 
         const second = (yield* Testing.find("button", "Clear b")).closest("li")
         const note = Option.getOrThrow(inspector.find(idOf(second)))

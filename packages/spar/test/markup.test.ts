@@ -18,7 +18,7 @@ describe("trusted markup", () => {
     Effect.gen(function* () {
       const body = yield* SubscriptionRef.make(first)
       const Article = Component.make({}, function Article() {
-        return jsx(ArticleView, { body: Reactive.fromSubscriptionRef(body) })
+        return jsx(ArticleView, { body: Reactive.fromRef(body) })
       })
 
       yield* Testing.mount(Article)

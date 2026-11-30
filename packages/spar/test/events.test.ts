@@ -47,7 +47,7 @@ const Search = Component.make(
     const searches = yield* SubscriptionRef.make(0)
 
     return {
-      searches: Reactive.fromSubscriptionRef(searches),
+      searches: Reactive.fromRef(searches),
       onSearch: SubscriptionRef.update(searches, (count) => count + 1),
     }
   },
@@ -100,7 +100,7 @@ describe("the document's title", () => {
 
       yield* Effect.scoped(
         Effect.gen(function* () {
-          yield* Events.title(Reactive.fromSubscriptionRef(named))
+          yield* Events.title(Reactive.fromRef(named))
           expect(document.title).toBe("First")
           yield* SubscriptionRef.set(named, "Second")
           yield* eventually(() => expect(document.title).toBe("Second"))

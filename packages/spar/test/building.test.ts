@@ -19,7 +19,7 @@ const makeDraft = (saved: Ref.Ref<ReadonlyArray<string>>) =>
       return {
         draft,
         urgent,
-        saved: Reactive.fromSubscriptionRef(last),
+        saved: Reactive.fromRef(last),
         onSave: Effect.gen(function* () {
           const text = yield* draft.get
 
@@ -178,7 +178,7 @@ describe("components", () => {
       const left = yield* SubscriptionRef.make("a")
       const numbers = yield* Queue.unbounded<number>()
       const right = yield* Reactive.fromStream(1, Stream.fromQueue(numbers))
-      const both = yield* Reactive.zip(Reactive.fromSubscriptionRef(left), right)
+      const both = yield* Reactive.zip(Reactive.fromRef(left), right)
 
       expect(yield* both.get).toEqual(["a", 1])
 
@@ -195,7 +195,7 @@ describe("components", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
       const items = yield* Queue.unbounded<Reactive.Reactive<Item>>()
 
-      yield* mount(makeListed(Reactive.fromSubscriptionRef(list), items))
+      yield* mount(makeListed(Reactive.fromRef(list), items))
       yield* findText("Alpha")
 
       const item = yield* Queue.take(items)

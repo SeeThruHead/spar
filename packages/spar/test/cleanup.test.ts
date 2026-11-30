@@ -15,7 +15,7 @@ const makeList = (
     function* List() {
       const marked = yield* UiState.make("marked", Schema.Boolean, false)
       const picks = yield* UiState.make("picks", Schema.Finite, 0)
-      const sharedNow = Reactive.fromSubscriptionRef(shared)
+      const sharedNow = Reactive.fromRef(shared)
 
       yield* Reactive.fromStream(false, Stream.as(Events.fromWindow("resize"), true))
       yield* Reactive.fromStream(false, Stream.as(Events.fromDocument("keyup"), true))
@@ -28,7 +28,7 @@ const makeList = (
         picks,
         onMark: UiState.set(marked, true),
         rows: yield* pipe(
-          Reactive.fromSubscriptionRef(items),
+          Reactive.fromRef(items),
           Reactive.mapBy(
             (item: Item) => item.id,
             RowView,

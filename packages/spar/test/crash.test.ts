@@ -49,8 +49,8 @@ const makePage = (widget: View.Component<App.NoProps>) =>
 
       return {
         widget: yield* widget.mount({}),
-        label: Reactive.map(Reactive.fromSubscriptionRef(label), upper),
-        reports: Reactive.fromSubscriptionRef(reports),
+        label: Reactive.map(Reactive.fromRef(label), upper),
+        reports: Reactive.fromRef(reports),
         onBreak: Effect.die("the button's action is broken"),
         onRename: SubscriptionRef.update(label, (text) => (text === "calm" ? "loud" : "explode")),
       }
@@ -169,7 +169,7 @@ describe("crashes", () => {
           function* Rows() {
             return {
               rows: yield* pipe(
-                Reactive.fromSubscriptionRef(list),
+                Reactive.fromRef(list),
                 Reactive.mapBy(keyOf, ItemView, (item) => ({ item })),
               ),
             }
@@ -210,7 +210,7 @@ describe("crashes", () => {
           function* Rows() {
             return {
               rows: yield* pipe(
-                Reactive.fromSubscriptionRef(list),
+                Reactive.fromRef(list),
                 Reactive.mapBy(keyOf, Fragile, (item) => ({ item })),
               ),
             }
@@ -243,7 +243,7 @@ describe("crashes", () => {
           function* Rows() {
             return {
               rows: yield* pipe(
-                Reactive.fromSubscriptionRef(list),
+                Reactive.fromRef(list),
                 Reactive.mapBy(keyOf, FussyItemView, (item) => ({ item })),
               ),
             }

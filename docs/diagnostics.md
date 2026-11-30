@@ -32,14 +32,6 @@ Fix: Give it its own view, and use Reactive.when or Reactive.mapBy in the compon
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
-### SPAR_VIEW_WITHOUT_SCHEMA
-
-A plain function that returns JSX has no Schema for its props.
-
-Fix: Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.
-
-Reported by: The build (the Vite or Bun plugin), with the file, line and column.
-
 ### SPAR_EFFECT_RUN_IN_VIEW
 
 A view cannot run an Effect.
