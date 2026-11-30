@@ -37,6 +37,22 @@ describe("naming components in a build, so a minifier cannot take their names aw
     )
   })
 
+  it("names an Effect component by what its Effect.fn says, wherever it is written", () => {
+    const made = `Effect.fn("Thread")(function* () {}, Effect.map(V))`
+
+    expect(nameComponents("a.tsx", `const Loaded = ${made}`)).toBe(
+      `${first}const Loaded = ${call("Thread", made)}`,
+    )
+    expect(nameComponents("a.tsx", `export const Thread = pipe(${made}, View.portal)`)).toBe(
+      `${first}export const Thread = pipe(${call("Thread", made)}, View.portal)`,
+    )
+    expect(nameComponents("a.tsx", `const make = () => ${made}`)).toBe(
+      `${first}const make = () => ${call("Thread", made)}`,
+    )
+    unchanged(`const load = Effect.fn("Server.load")(function* () {})`)
+    unchanged(`const load = Effect.fn("load")(function* () {})`)
+  })
+
   it("names each constant of a file once, innermost and all", () => {
     expect(nameComponents("a.tsx", "const A = () => <p />\nconst B = () => <i />")).toBe(
       `${first}const A = ${call("A", "() => <p />")}\nconst B = ${call("B", "() => <i />")}`,

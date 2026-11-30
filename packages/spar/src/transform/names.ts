@@ -74,6 +74,28 @@ const isPropsView = Schema.is(
   }),
 )
 
+const isEffectFn = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    start: Schema.Finite,
+    end: Schema.Finite,
+    callee: Schema.Struct({
+      type: Schema.Literal("CallExpression"),
+      callee: Schema.Struct({
+        type: Schema.Literal("MemberExpression"),
+        object: Schema.Struct({ name: Schema.Literal("Effect") }),
+        property: Schema.Struct({ name: Schema.Literal("fn") }),
+      }),
+      arguments: Schema.Tuple([
+        Schema.Struct({
+          type: Schema.Literal("Literal"),
+          value: Schema.String.check(Schema.isPattern(/^[A-Z]\w*$/)),
+        }),
+      ]),
+    }),
+  }),
+)
+
 const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "FunctionExpression"])
 
 const isEffectCall = (node: unknown): boolean =>
@@ -94,7 +116,9 @@ const editsFor = (node: object): ReadonlyArray<Edit> => {
 
     return isNamedFunction(build) ? wrapped(build.id.name, build) : []
   }
+  if (isEffectFn(node)) return wrapped(node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
+  if (isEffectFn(node.init)) return []
 
   return functions.has(node.init.type) || isEffectCall(node.init) || isPropsView(node.init)
     ? wrapped(node.id.name, node.init)
