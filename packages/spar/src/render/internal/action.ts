@@ -1,4 +1,6 @@
 import { Effect, Predicate } from "effect"
+import { Direct, isReactive } from "./reactive.ts"
+import type { Now, Reactive } from "./reactive.ts"
 import * as Diagnostics from "./said.ts"
 import { whatIs } from "./whatIs.ts"
 
@@ -44,11 +46,19 @@ const isEffect = (value: unknown): value is Effect.Effect<unknown> => Effect.isE
 
 const isList = (value: unknown): value is ReadonlyArray<unknown> => Array.isArray(value)
 
-const isAction = (value: unknown): value is Action =>
+export const isAction = (value: unknown): value is Action =>
   isList(value) || isEffect(value) || isWrite(value)
 
-export const isHandler = (value: unknown): boolean =>
-  isTrustedListener(value) || isModified(value) || isAction(value)
+type Present = Reactive<unknown> & { readonly [Direct]: Now<unknown> }
+
+const isPresent = (value: unknown): value is Present =>
+  isReactive(value) && value[Direct] !== undefined
+
+export const isHandler = (value: unknown): boolean => {
+  if (isPresent(value)) return isHandler(value[Direct].read())
+
+  return isTrustedListener(value) || isModified(value) || isAction(value)
+}
 
 const refused = (value: unknown): Error =>
   new Error(
@@ -127,6 +137,7 @@ const modified = (handler: Modified<Event>, event: Event): unknown => {
 }
 
 export const toAction = (handler: unknown, event: Event): unknown => {
+  if (isPresent(handler)) return toAction(handler[Direct].read(), event)
   if (isModified(handler)) return modified(handler, event)
 
   return isTrustedListener(handler) ? handler(event) : handler

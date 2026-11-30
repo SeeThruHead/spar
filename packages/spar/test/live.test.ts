@@ -1,12 +1,14 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Stream, SubscriptionRef } from "effect"
+import { Effect, Ref, Stream, SubscriptionRef } from "effect"
 import { Reactive, UiState } from "spar"
 import { eventually } from "spar/testing"
 import type { Kept } from "../src/internal/uiTree.ts"
 import * as Trees from "../src/internal/uiTrees.ts"
 import { Schema } from "effect"
+import { isHandler, run, toAction } from "../src/render/internal/action.ts"
 import * as Cell from "../src/render/internal/cell.ts"
 import {
+  act,
   argument,
   given,
   handed,
@@ -131,6 +133,53 @@ describe("what an expression in a view reads", () => {
       expect(argument(seen)).toBe(seen)
       expect(() => argument(state)).toThrow("SPAR_HANDLE_IN_A_CALL")
       expect(yield* UiState.value(state).get).toBe("a")
+    }),
+  )
+
+  it.effect("gives a component an action as it is, and the present one of what changes", () =>
+    Effect.gen(function* () {
+      const ran = yield* Ref.make<ReadonlyArray<string>>([])
+      const note = (text: string) => Ref.update(ran, (all) => [...all, text])
+      const which = Cell.make("a")
+      const cell = fromCell(which)
+      const read = () => now(cell)
+      const one = note("one")
+      const effect = act([cell], () => note(String(read())))
+      const called = act(
+        [cell],
+        () => (told: unknown) => note(`${String(told === event)} ${String(read())}`),
+      )
+      const later = act([Reactive.fromRef(yield* SubscriptionRef.make(1))], () => note("later"))
+      const event = new Event("click")
+
+      expect(act([1], () => one)).toBe(one)
+      expect(act([], () => [one])).toEqual([one])
+      expect(act([kept()], () => one)).toBe(one)
+      expect(Effect.isEffect(effect)).toBe(true)
+      yield* run(effect)
+      which.write("b")
+      yield* run([effect, [one]])
+      yield* run(toAction(called, event))
+      expect(typeof called).toBe("function")
+      expect(typeof later).toBe("function")
+      yield* run(toAction(later, event))
+      expect(yield* Ref.get(ran)).toEqual(["a", "b", "one", "true b", "later"])
+    }),
+  )
+
+  it.effect("runs the present one of an action that is given as a Reactive", () =>
+    Effect.gen(function* () {
+      const ran = yield* Ref.make<ReadonlyArray<string>>([])
+      const note = (text: string) => Ref.update(ran, (all) => [...all, text])
+      const which = Cell.make<unknown>(note("a"))
+      const event = new Event("click")
+
+      expect(isHandler(fromCell(which))).toBe(true)
+      expect(isHandler(Reactive.fromRef(yield* SubscriptionRef.make(1)))).toBe(false)
+      yield* run(toAction(fromCell(which), event))
+      which.write(() => note("b"))
+      yield* run(toAction(fromCell(which), event))
+      expect(yield* Ref.get(ran)).toEqual(["a", "b"])
     }),
   )
 

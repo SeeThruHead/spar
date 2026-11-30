@@ -443,6 +443,22 @@ const handledAt = (view: View, node: Spanned & { readonly type: string }): Text 
   }
 }
 
+const actedAt = (view: View, node: Spanned & { readonly type: string }): Text => {
+  const read = atTheTime(view, node)
+  if (isFunction(node)) return read
+
+  const names = Array.dedupe(
+    readsIn(view.props, node)
+      .reads.filter(isLive)
+      .map(({ start, end }) => view.source.slice(start, end)),
+  )
+
+  return {
+    ...read,
+    text: Option.map(read.text, (text) => `${runtime}.act([${names.join(", ")}], () => (${text}))`),
+  }
+}
+
 const handedOver = (view: View, node: unknown): Option.Option<Text> => {
   if (!isViewLive(node)) return Option.none()
 
@@ -684,7 +700,8 @@ const attributeIn = (view: View, tag: string, attribute: unknown): Found => {
 
   const name = view.source.slice(attribute.name.start, attribute.name.end)
   const node = attribute.value.expression
-  if (/^on[A-Z]/.test(name)) return found(node, handledAt(view, node))
+  if (/^on[A-Z]/.test(name))
+    return found(node, isComponentTag(tag) ? actedAt(view, node) : handledAt(view, node))
   const drawn = jsxIn(view, node)
   if (Option.isSome(drawn)) return drawn.value
   if (isComponentTag(tag) && name !== "key") return found(node, givenTo(view, tag, node))
