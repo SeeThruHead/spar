@@ -1,16 +1,16 @@
+import { Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { Effect, pipe, Schema } from "effect"
-import { Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { Ids } from "./ids.ts"
 import { TooltipBubbleView } from "./TooltipView.tsx"
 
 const Bubble = pipe(
-  Component.make(
-    { id: Schema.String, text: Schema.String, anchor: Props.Handle },
-    function* TooltipBubble(props) {
-      return { id: props.id, text: props.text, place: yield* Overlay.position(props.anchor) }
-    },
-    TooltipBubbleView,
-  ),
+  Effect.fn("TooltipBubble")(function* (props: {
+    readonly id: string
+    readonly text: string
+    readonly anchor: Handle.Handle
+  }) {
+    return { id: props.id, text: props.text, place: yield* Overlay.position(props.anchor) }
+  }, Effect.map(TooltipBubbleView)),
   View.portal,
 )
 

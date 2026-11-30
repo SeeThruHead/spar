@@ -1,14 +1,11 @@
 import { Effect, Schema, pipe } from "effect"
-import { Component, Reactive, UiState } from "spar"
+import { Reactive, UiState } from "spar"
 import { Dialog } from "@spar/ui"
 
-const Field = Component.make({ id: Schema.String }, function Field({ id }) {
-  return <input id={id} aria-label="Field" />
-})
+const Field = ({ id }: { readonly id: string }) => <input id={id} aria-label="Field" />
 
-export const Naming = Component.make(
-  {},
-  function* Naming() {
+export const Naming = Effect.fn("Naming")(
+  function* () {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     return {
@@ -25,12 +22,12 @@ export const Naming = Component.make(
       ),
     }
   },
-  ({ onOpen, dialog }) => (
+  Effect.map(({ onOpen, dialog }) => (
     <div>
       <button type="button" onClick={onOpen}>
         Name it
       </button>
       {dialog}
     </div>
-  ),
+  )),
 )

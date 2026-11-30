@@ -1,8 +1,8 @@
+import { Form, Reactive, UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema, SubscriptionRef, pipe } from "effect"
 import { TestClock } from "effect/testing"
-import { Component, Form, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { Dialog, Menu, Select, Tabs, Toast } from "../src/index.ts"
 import { KitView, TextView } from "./KitView.tsx"
@@ -15,67 +15,63 @@ const Profile = Schema.Struct({
   news: Schema.Boolean,
 })
 
-const Kit = Component.make(
-  {},
-  function* Kit() {
-    const toasts = yield* Toast.Toasts
-    const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
-    const dark = yield* UiState.make("dark", Schema.Boolean, false)
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const saved = yield* SubscriptionRef.make("")
-    const note = (text: string) => SubscriptionRef.set(saved, text)
+const Kit = Effect.fn("Kit")(function* () {
+  const toasts = yield* Toast.Toasts
+  const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
+  const dark = yield* UiState.make("dark", Schema.Boolean, false)
+  const open = yield* UiState.make("open", Schema.Boolean, false)
+  const saved = yield* SubscriptionRef.make("")
+  const note = (text: string) => SubscriptionRef.set(saved, text)
 
-    return {
-      name: form.field("name"),
-      plan: Select({
-        id: "plan",
-        label: "Plan",
-        field: form.field("plan"),
-        options: [
-          { value: "free", label: "Free" },
-          { value: "team", label: "Team" },
-        ],
-      }),
-      news: form.field("news"),
-      busy: form.submitting,
-      dark,
-      never: Reactive.succeed(false),
-      saved: Reactive.fromRef(saved),
-      onSubmit: form.submit((profile) => note(`${profile.name} on ${profile.plan}`)),
-      onToggleDark: UiState.update(dark, (on) => !on),
-      onOpen: UiState.set(open, true),
-      onNotify: toasts.show("Saved your profile", "success"),
-      tabs: yield* Tabs.mount({
-        label: "Sections",
-        tabs: [
-          { id: "one", title: "Overview", content: TextView({ text: "The overview" }) },
-          { id: "two", title: "Members", content: TextView({ text: "The members" }) },
-          { id: "three", title: "Billing", content: TextView({ text: "The billing" }) },
-        ],
-      }),
-      menu: yield* Menu.mount({
-        label: "More",
-        text: "More",
-        items: [
-          { label: "Rename", onChoose: note("renamed") },
-          { label: "Archive", onChoose: note("archived") },
-        ],
-      }),
-      dialog: yield* pipe(
-        open,
-        Reactive.when(
-          Dialog(
-            { id: "details", title: "Details" },
-            Effect.sync(() => TextView({ text: "All the details" })),
-          ),
-          { onClose: UiState.set(open, false) },
+  return {
+    name: form.field("name"),
+    plan: Select({
+      id: "plan",
+      label: "Plan",
+      field: form.field("plan"),
+      options: [
+        { value: "free", label: "Free" },
+        { value: "team", label: "Team" },
+      ],
+    }),
+    news: form.field("news"),
+    busy: form.submitting,
+    dark,
+    never: Reactive.succeed(false),
+    saved: Reactive.fromRef(saved),
+    onSubmit: form.submit((profile) => note(`${profile.name} on ${profile.plan}`)),
+    onToggleDark: UiState.update(dark, (on) => !on),
+    onOpen: UiState.set(open, true),
+    onNotify: toasts.show("Saved your profile", "success"),
+    tabs: yield* View.mount(Tabs, {
+      label: "Sections",
+      tabs: [
+        { id: "one", title: "Overview", content: TextView({ text: "The overview" }) },
+        { id: "two", title: "Members", content: TextView({ text: "The members" }) },
+        { id: "three", title: "Billing", content: TextView({ text: "The billing" }) },
+      ],
+    }),
+    menu: yield* View.mount(Menu, {
+      label: "More",
+      text: "More",
+      items: [
+        { label: "Rename", onChoose: note("renamed") },
+        { label: "Archive", onChoose: note("archived") },
+      ],
+    }),
+    dialog: yield* pipe(
+      open,
+      Reactive.when(
+        Dialog(
+          { id: "details", title: "Details" },
+          Effect.sync(() => TextView({ text: "All the details" })),
         ),
+        { onClose: UiState.set(open, false) },
       ),
-      toasts: yield* Toast.Viewport.mount({}),
-    }
-  },
-  KitView,
-)
+    ),
+    toasts: yield* View.mount(Toast.Viewport, {}),
+  }
+}, Effect.map(KitView))
 
 const saved = (): string | null => screen.getByLabelText("Saved").textContent
 
