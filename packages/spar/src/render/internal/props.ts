@@ -29,8 +29,17 @@ export const encoded =
       Option.liftThrowable(() => Schema.encodeUnknownOption(Schema.toCodecJson(schema))(value))(),
     )
 
-export const shown = (field: Field, value: unknown): Option.Option<Schema.Json> =>
-  (shows.get(field) ?? encoded(field))(value)
+const currently = (value: unknown): Option.Option<unknown> => {
+  if (!isReactive(value)) return Option.some(value)
+
+  return Option.map(Option.fromUndefinedOr(value[Direct]), (now) => now.read())
+}
+
+export const shown = (field: Field, value: unknown): Option.Option<Schema.Json> => {
+  const show = shows.get(field)
+
+  return show === undefined ? Option.flatMap(currently(value), encoded(field)) : show(value)
+}
 
 const asJson = (value: unknown): Option.Option<Schema.Json> =>
   Option.flatten(Option.liftThrowable(() => Schema.decodeUnknownOption(Schema.Json)(value))())

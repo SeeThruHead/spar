@@ -94,6 +94,16 @@ const Tests = View.of(({ open }: OpenProps) => <p>{open ? <b>always</b> : <i>nev
 
 const Negates = View.of(({ open }: OpenProps) => <p title={!open ? "a" : "b"}>x</p>)
 
+const shout = (given: unknown) => String(given)
+
+const Calls = View.of(({ open }: OpenProps) => <p>{shout(open)}</p>)
+
+const changing = Reactive.succeed("now")
+
+const Passes = View.of(({ open }: { readonly open: boolean }) => <p>{open ? changing : 1}</p>)
+
+const Passed = () => <Passes open={Reactive.succeed(true)} />
+
 const testing = (view: typeof Tests) =>
   Effect.fn("Testing")(function* () {
     return { open: yield* UiState.make("open", Schema.Boolean, false) }
@@ -236,10 +246,12 @@ describe("choosing what to show in a view with plain props", () => {
     }),
   )
 
-  it.live("refuses to test a handle as if it were its value", () =>
+  it.live("follows the value of a handle where only its value can be meant", () =>
     Effect.gen(function* () {
-      expect(yield* outcome(testing(Tests))).toContain("SPAR_HANDLE_READ_AS_VALUE")
-      expect(yield* outcome(testing(Negates))).toContain("SPAR_HANDLE_READ_AS_VALUE")
+      expect(yield* outcome(testing(Tests))).toContain("<i>never</i>")
+      expect(yield* outcome(testing(Negates))).toContain('title=\\"a\\"')
+      expect(yield* outcome(testing(Calls))).toContain("SPAR_HANDLE_IN_A_CALL")
+      expect(yield* outcome(Passed)).toContain("SPAR_REACTIVE_IN_A_HOLE")
     }),
   )
 })

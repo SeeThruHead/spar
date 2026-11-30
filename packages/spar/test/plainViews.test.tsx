@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest"
 import { Effect, Ref, Schema, SubscriptionRef } from "effect"
-import { Reactive, Renderer, Server, UiState, View } from "spar"
+import { Props, Reactive, Renderer, Server, UiState, View } from "spar"
 import type { Element } from "spar"
 import * as Testing from "spar/testing"
 
@@ -58,6 +58,14 @@ const Counter = Effect.fn("Counter")(
     )),
   ),
 )
+
+const Nothing = () => <p />
+
+const Schemed = Props.view({ label: Schema.String, count: Schema.Int })(({ label, count }) => (
+  <em>
+    {label} {count + 1}
+  </em>
+))
 
 const changing = Reactive.succeed(1)
 
@@ -206,6 +214,23 @@ describe("a view written with plain props", () => {
     }),
   )
 
+  it.live("is the same with Schemas, which take a value or a Reactive", () =>
+    Effect.gen(function* () {
+      const count = yield* SubscriptionRef.make(1)
+      const Page = () => (
+        <main>
+          <Schemed label="a" count={1} />
+          <Schemed label={Reactive.succeed("b")} count={Reactive.fromRef(count)} />
+        </main>
+      )
+
+      yield* Testing.mount(Page)
+      yield* shows("main", "a 2b 2")
+      yield* SubscriptionRef.set(count, 4)
+      yield* shows("main", "a 2b 5")
+    }),
+  )
+
   it.live("is drawn on the server", () =>
     Effect.gen(function* () {
       const html = yield* Server.renderToString(Sent, { layer: Renderer.html })
@@ -217,9 +242,11 @@ describe("a view written with plain props", () => {
 
   it("is refused when the plugin did not build it", () => {
     const { of, live } = View
+    const { view } = Props
 
     expect(() => of(CountView)).toThrow("SPAR_VIEW_NOT_BUILT")
     expect(() => live(1)).toThrow("SPAR_VIEW_NOT_BUILT")
+    expect(() => view({})(Nothing)).toThrow("SPAR_VIEW_NOT_BUILT")
   })
 
   it("is one the types hold to its props", () => {

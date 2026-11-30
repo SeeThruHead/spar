@@ -228,6 +228,12 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "handle-read-as-value",
   },
   {
+    file: "props-view-takes-values.tsx",
+    rule: "Declaring a prop of a view as a Reactive, where every prop takes a value or a Reactive",
+    by: "types",
+    expect: "A view's props are plain",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",

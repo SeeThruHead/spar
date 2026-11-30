@@ -5,6 +5,8 @@ import { fragment, isElement, keyed } from "./element.ts"
 import type { Element } from "./element.ts"
 import { Direct, Observe, TypeId, isReactive, isWritable, map, succeed } from "./reactive.ts"
 import type { Now, Reactive } from "./reactive.ts"
+import { viewWith } from "./inspect.ts"
+import type { Fields } from "./props.ts"
 import * as Diagnostics from "./said.ts"
 
 const isLive = (value: unknown): value is Reactive<unknown> =>
@@ -16,6 +18,16 @@ export const asLive = <V extends (props: never) => Element>(draw: V): V => {
   views.add(draw)
 
   return draw
+}
+
+export const liveWith = (
+  fields: Fields,
+  draw: (props: never) => Element,
+  built: true | undefined,
+): ((props: never) => Element) => {
+  if (built !== true) throw refused("SPAR_VIEW_NOT_BUILT")
+
+  return asLive(viewWith(fields, draw))
 }
 
 export const refused = (code: Diagnostics.RunCode): Error => new Error(Diagnostics.text(code))
@@ -133,15 +145,38 @@ class Together implements Reactive<unknown> {
   }
 }
 
+const settled = (drawn: unknown): unknown => {
+  if (isReactive(drawn)) throw refused("SPAR_REACTIVE_IN_A_HOLE")
+
+  return drawn
+}
+
+const following =
+  (draw: Draw): Draw =>
+  (...values) =>
+    settled(draw(...values))
+
 export const hole = (values: Values, draw: Draw): unknown => {
   const [only] = values
   if (!values.some(isLive)) return draw(...values)
-  if (values.length === 1 && isLive(only)) return map(only, draw)
+  if (values.length === 1 && isLive(only)) return map(only, following(draw))
 
-  return new Together(values, draw)
+  return new Together(values, following(draw))
 }
 
 export const now = readNow
+
+const isHeld = (given: unknown): given is Reactive<unknown> =>
+  isReactive(given) && isWritable(given)
+
+export const valueOf = (given: unknown): unknown =>
+  isHeld(given) ? map(given, Function.identity) : given
+
+export const argument = (given: unknown): unknown => {
+  if (isHeld(given)) throw refused("SPAR_HANDLE_IN_A_CALL")
+
+  return given
+}
 
 const rowsIn = (list: unknown): ReadonlyArray<unknown> => (Array.isArray(list) ? list : [])
 
@@ -165,12 +200,6 @@ export const each = (
     key: (item) => String(key(item)),
     draw: (id, item, first) => inPlace(() => row(item, key(first)), id),
   })
-}
-
-export const plain = (read: unknown): unknown => {
-  if (isReactive(read)) throw refused("SPAR_HANDLE_READ_AS_VALUE")
-
-  return read
 }
 
 const asElement = (drawn: unknown): Element => (isElement(drawn) ? drawn : fragment([drawn]))

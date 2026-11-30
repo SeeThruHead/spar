@@ -52,6 +52,20 @@ describe("UI state tested as if it were its value", () => {
     ).toEqual([])
   })
 
+  it("is refused where the view's Schemas say it is", () => {
+    const drawn = (field: string, body: string) =>
+      at(`const A = Props.view({ open: ${field}, a: S })(({ open, a }) => ${body})`)
+
+    expect(drawn("Props.State(S)", "<p>{open ? 1 : 2}</p>")).toHaveLength(1)
+    expect(drawn("Props.State(S)", "<p>{a ? 1 : 2}</p>")).toEqual([])
+    expect(drawn("S", "<p>{open ? 1 : 2}</p>")).toEqual([])
+    expect(drawn("Props.Other(S)", "<p>{open ? 1 : 2}</p>")).toEqual([])
+    expect(at("const A = Props.view(fields)(({ open }) => <p>{open ? 1 : 2}</p>)")).toEqual([])
+    expect(
+      at("const A = Props.view({ ...b, [c]: 1 })(({ open }) => <p>{open ? 1 : 2}</p>)"),
+    ).toEqual([])
+  })
+
   it("is refused where the component's own Effect made it", () => {
     const build = 'const open = yield* UiState.make("open", S, false); return { open, a: 1 }'
 

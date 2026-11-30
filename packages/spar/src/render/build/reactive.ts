@@ -14,4 +14,4 @@ export {
   typed,
   zip,
 } from "../internal/reactive.ts"
-export type { Backed, Reactive } from "../internal/reactive.ts"
+export type { Backed, Derived, Reactive } from "../internal/reactive.ts"

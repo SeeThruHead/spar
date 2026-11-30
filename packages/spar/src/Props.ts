@@ -6,11 +6,11 @@ import { isElement } from "./render/build/element.ts"
 import type { Element as AnyElement } from "./render/build/element.ts"
 import { isHandle } from "./render/build/handle.ts"
 import type { Handle as AnyHandle } from "./render/build/handle.ts"
-import { encoded, kind, named, noting, viewWith } from "./render/build/props.ts"
+import { encoded, kind, liveWith, named, noting } from "./render/build/props.ts"
 import type { Fields, Show } from "./render/build/props.ts"
 import { Backing, Direct, isReactive } from "./render/build/reactive.ts"
-import type { Backed, Reactive as AnyReactive } from "./render/build/reactive.ts"
-import type { View } from "./render/View.ts"
+import type { Backed, Derived, Reactive as AnyReactive } from "./render/build/reactive.ts"
+import type { Live, View } from "./render/View.ts"
 import { Kept } from "./internal/uiTree.ts"
 
 export type { Field, Fields } from "./render/build/props.ts"
@@ -33,10 +33,19 @@ export const of =
   ): Effect.Effect<A, E, R> =>
     noting({ fields })(built)
 
-export const view =
-  <const F extends Fields>(fields: F) =>
-  (drawing: View<Schema.Struct<F>["Type"]>): View<Schema.Struct<F>["Type"]> =>
-    viewWith(fields, drawing)
+type SPAR_PLAIN_PROP =
+  "A view's props are plain: write the Schema of the value, and give it a Reactive."
+
+type Plainly<F extends Fields> = {
+  readonly [K in keyof F]: F[K]["Type"] extends Derived<infer _A> ? SPAR_PLAIN_PROP : F[K]
+}
+
+export function view<const F extends Fields>(
+  fields: F & Plainly<F>,
+): (drawing: View<Schema.Struct<F>["Type"]>, built?: true) => View<Live<Schema.Struct<F>["Type"]>>
+export function view(fields: Fields): unknown {
+  return (drawing: View<never>, built?: true) => liveWith(fields, drawing, built)
+}
 
 const isState = (value: unknown): boolean => {
   if (!isReactive(value)) return false
