@@ -1,6 +1,5 @@
-import { Context, Duration, Effect, Layer, Schema, pipe } from "effect"
-import { Reactive, Store } from "spar"
-import { ToastView, ToastsView } from "./ToastView.tsx"
+import { Context, Duration, Effect, Layer, Schema } from "effect"
+import { Reactive, Store, View } from "spar"
 
 const Tone = Schema.Literals(["info", "success", "problem"])
 
@@ -70,20 +69,30 @@ export class Toasts extends Context.Service<
   ).pipe(Layer.provide(ToastStore.layer))
 }
 
-export const Viewport = Effect.fn("Viewport")(function* () {
-  const service = yield* Toasts
-  const toasts = yield* pipe(
-    service.showing,
-    Reactive.mapBy(
-      (toast: Toast) => toast.id,
-      ToastView,
-      (toast, id) => ({
-        message: Reactive.map(toast, (now) => now.message),
-        tone: Reactive.map(toast, (now) => now.tone),
-        onDismiss: service.dismiss(id),
-      }),
-    ),
-  )
+export const Viewport = Effect.fn("Viewport")(
+  function* () {
+    const { showing, dismiss } = yield* Toasts
 
-  return { toasts }
-}, Effect.map(ToastsView))
+    return { toasts: showing, dismiss }
+  },
+  Effect.map(
+    View.of(({ toasts, dismiss }) => (
+      <div role="status" aria-live="polite" aria-label="Notifications">
+        <ol class="spar-toasts">
+          {toasts.map((toast) => (
+            <li key={toast.id} class="spar-toast" data-tone={toast.tone}>
+              <span>{toast.message}</span>
+              <button
+                type="button"
+                class="spar-button spar-quiet"
+                onClick={() => dismiss(toast.id)}
+              >
+                Dismiss
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )),
+  ),
+)

@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Option, Schema } from "effect"
 import * as Testing from "spar/testing"
 import { gridOf, indexIn, monthTitle, movedBy } from "../src/days.ts"
-import { shownDay } from "../src/DatePicker.ts"
+import { shownDay } from "../src/DatePicker.tsx"
 import { Calendar, DatePicker } from "../src/index.ts"
 import { CalendarKitView } from "./CalendarKit.tsx"
 

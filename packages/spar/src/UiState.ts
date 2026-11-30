@@ -3,7 +3,7 @@ import type { Schema } from "effect"
 import { write } from "./render/build/action.ts"
 import type { UiWrite } from "./render/build/action.ts"
 import { Backing, backedBy, map } from "./render/build/reactive.ts"
-import type { Backed, Derived } from "./render/build/reactive.ts"
+import type { Backed, Derived, Reactive } from "./render/build/reactive.ts"
 import { writeTo } from "./internal/written.ts"
 import * as Timeline from "./render/Timeline.ts"
 import * as Internal from "./internal/uiTree.ts"
@@ -39,7 +39,7 @@ export const make = <A, Encoded>(
     )
   })
 
-const valueOf = <A>(self: UiState<A>): Derived<A> => map(self, Function.identity)
+const valueOf = <A>(self: Reactive<A>): Derived<A> => map(self, Function.identity)
 
 export { valueOf as value }
 

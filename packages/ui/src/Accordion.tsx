@@ -1,7 +1,6 @@
-import { Events, Handle, Props, Reactive, UiState } from "spar"
+import { Events, Handle, Props, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, Schema } from "effect"
-import { AccordionView, SectionView } from "./AccordionView.tsx"
 import { focusAt, target } from "./roving.ts"
 
 export const Section = Schema.Struct({
@@ -42,20 +41,45 @@ export const Accordion = Effect.fn("Accordion")(
     }
 
     return {
-      sections: Array.zip(sections, handles).map(([section, handle], index) => {
-        const shown = Reactive.map(open, (ids) => ids.includes(section.id))
-
-        return SectionView({
-          ...section,
-          handle,
-          open: shown,
-          closed: Reactive.map(shown, (now) => !now),
-          onToggle: UiState.update(open, toggled(section.id, several)),
-          onKey: (event) => move(event, index),
-        })
-      }),
+      open: UiState.value(open),
+      sections: Array.zip(sections, handles).map(([section, handle], index) => ({
+        ...section,
+        handle,
+        onToggle: UiState.update(open, toggled(section.id, several)),
+        onKey: (event: KeyboardEvent) => move(event, index),
+      })),
     }
   },
-  Effect.map(AccordionView),
+  Effect.map(
+    View.of(({ open, sections }) => (
+      <div class="spar-accordion">
+        {sections.map((section) => (
+          <div key={section.id} class="spar-accordion-section">
+            <h3>
+              <button
+                ref={section.handle}
+                type="button"
+                id={`${section.id}-header`}
+                aria-expanded={open.includes(section.id)}
+                aria-controls={`${section.id}-section`}
+                onClick={section.onToggle}
+                onKeydown={section.onKey}
+              >
+                {section.title}
+              </button>
+            </h3>
+            <div
+              role="region"
+              id={`${section.id}-section`}
+              aria-labelledby={`${section.id}-header`}
+              hidden={!open.includes(section.id)}
+            >
+              {section.content}
+            </div>
+          </div>
+        ))}
+      </div>
+    )),
+  ),
   Props.of({ sections: Schema.NonEmptyArray(Section), several: Schema.Boolean }),
 )
