@@ -171,6 +171,55 @@ describe("what the build refuses in a view with plain props", () => {
     expect(refusedIn("<p>{list.sort().length}</p>")).toEqual([])
   })
 
+  it("every way to change a list in place, and waiting", () => {
+    const methods = [
+      "push",
+      "pop",
+      "shift",
+      "unshift",
+      "splice",
+      "sort",
+      "reverse",
+      "fill",
+      "copyWithin",
+    ]
+
+    expect(methods.map((name) => refusedIn(`<p>{props.a.${name}().b}</p>`))).toEqual(
+      methods.map(() => ["effect-in-a-hole"]),
+    )
+    expect(refused("const A = View.of(async (props) => <p>{(await props.a).b}</p>)")).toEqual([
+      "effect-in-a-hole",
+    ])
+    expect(refusedIn("{ return f(props.a) }")).toEqual(["prop-read-once"])
+    expect(refusedIn("{ return (<p>{props.a}</p>) }")).toEqual([])
+    expect(refusedIn("{ return f(1) }")).toEqual([])
+  })
+
+  it("only in a view, and only what the view's own names mean", () => {
+    expect(refused("const A = View.other((props) => f(props.a))")).toEqual([])
+    expect(refused("const A = Other.of((props) => f(props.a)); View.of((p) => <i />)")).toEqual([])
+    expect(refused("View.of((props) => <p />); const b = (props) => f(props.a)")).toEqual([])
+    expect(written("{ a, b }", "<p>{list.map((a) => a + b)}</p>")).toBe(
+      "<p>{__sparLive.hole([b], (__spar0) => (list.map((a) => a + __spar0)))}</p>",
+    )
+    expect(props("<p>{f(() => { const b = 1; return props.a + b })}</p>")).toBe(
+      "<p>{__sparLive.hole([props.a], (__spar0) => (f(() => { const b = 1; return __spar0 + b })))}</p>",
+    )
+    expect(props("<p>{(props.a satisfies number) + 1}</p>")).toBe(
+      "<p>{__sparLive.hole([props.a], (__spar0) => ((__spar0 satisfies number) + 1))}</p>",
+    )
+    expect(props("<myRow b={props.a} />")).toBe("<myRow b={props.a} />")
+    expect(props("<p xonClick={props.a + 1} />")).toBe(
+      "<p xonClick={__sparLive.hole([props.a], (__spar0) => (__spar0 + 1))} />",
+    )
+    expect(props("<Row a={Other.live(props.a)} b={View.other(props.a)} />")).toBe(
+      "<Row a={__sparLive.given(Row, __sparLive.hole([props.a], (__spar0) => (Other.live(__spar0))))} b={__sparLive.given(Row, __sparLive.hole([props.a], (__spar0) => (View.other(__spar0))))} />",
+    )
+    expect(props("<p>{props.a + props.a.b}</p>")).toBe(
+      "<p>{__sparLive.hole([props.a], (__spar0) => (__spar0 + __spar0.b))}</p>",
+    )
+  })
+
   it("anything but a function written in place", () => {
     expect(refused("const A = View.of(CartView)")).toEqual(["view-of-needs-a-function"])
     expect(refused("const A = View.of(made())")).toEqual(["view-of-needs-a-function"])
