@@ -64,6 +64,14 @@ Fix: Write the view inside it: View.of((props: { readonly count: number }) => <p
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
+### SPAR_SPREAD_AFTER_HANDLER
+
+An element has a spread after a handler, a ref or a use. What is in the spread silently replaces it.
+
+Fix: Give behaviour as parts, which are joined: <button use={menu.trigger} onClick={mine}>. Or write the spread first, where what the element writes itself is what it has.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
 ### SPAR_TWO_SPREADS
 
 An element has two spreads. The second silently replaces what both have: a handler, a ref, an id.

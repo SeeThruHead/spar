@@ -143,6 +143,21 @@ describe("the JSX build check", () => {
     expect(rules("const A = (props) => <Row {...props.a} {...props.b} />")).toEqual([])
   })
 
+  it("rejects a spread after a handler, a ref or a use, where it would replace them", () => {
+    const attributes = ["onClick={a}", "ref={a}", "use={a}", "onPointerdown={a}"]
+
+    expect(
+      attributes.flatMap((each) => rules(`const A = (props) => <p ${each} id="x" {...props} />`)),
+    ).toEqual(attributes.map(() => "spread-after-handler"))
+    expect(
+      attributes.flatMap((each) => rules(`const A = (props) => <p {...props} ${each} />`)),
+    ).toEqual([])
+    expect(rules('const A = (props) => <p id="x" only="y" reference="z" {...props} />')).toEqual([])
+    expect(rules("const A = (props) => <p onClick={props.a} ref={props.b} />")).toEqual([])
+    expect(rules("const A = (props) => <Row onClick={props.a} {...props} />")).toEqual([])
+    expect(rules("const A = (p) => <p onClick={p.a} {...p.b} {...p.c} />")).toEqual(["two-spreads"])
+  })
+
   it("rejects running an Effect from a view and reports where", () => {
     const source = `export const Count = function Count({ count }) {\n  const now = Effect.runSync(held.get)\n  return <output>{now}</output>\n}`
 
