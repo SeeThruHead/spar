@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Reactive, Router } from "spar"
-import type { Query, View } from "spar"
+import { Reactive, Router, View } from "spar"
+import type { Query } from "spar"
 import type { Found, ServerUnreachable } from "./api.ts"
 import {
   AuthorQuery,
@@ -69,23 +69,24 @@ const ReportPage = Effect.fn("ReportPage")(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
     )
 
-    return { report, author }
+    return { report: report.result, author: author.result }
   },
-  Effect.map((props) => (
-    <section class="segment" aria-label="Report">
-      <h1>
-        <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
-      </h1>
-      <p>
-        <output aria-label="Report status">{Reactive.map(props.report.result, statusOf)}</output>
-      </p>
-      <p>
-        Written by{" "}
-        <output aria-label="Author name">{Reactive.map(props.author.result, labelOf)}</output>{" "}
-        <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
-      </p>
-    </section>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <section class="segment" aria-label="Report">
+        <h1>
+          <output aria-label="Report name">{labelOf(props.report)}</output>
+        </h1>
+        <p>
+          <output aria-label="Report status">{statusOf(props.report)}</output>
+        </p>
+        <p>
+          Written by <output aria-label="Author name">{labelOf(props.author)}</output>{" "}
+          <output aria-label="Author status">{statusOf(props.author)}</output>
+        </p>
+      </section>
+    )),
+  ),
 )
 
 const Reports = Effect.fn("Reports")(function* ({ params }: At<typeof Member.Type>) {

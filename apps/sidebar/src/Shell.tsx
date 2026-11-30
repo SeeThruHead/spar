@@ -8,7 +8,7 @@ import { Notes } from "./Notes.tsx"
 import { People } from "./PeoplePanel.tsx"
 import { ResetCounter } from "./ResetCounter.tsx"
 import { agentRoute, home } from "./routes.ts"
-import { Sidebar } from "./Sidebar.ts"
+import { Sidebar } from "./Sidebar.tsx"
 import { EmptyPageView, MissingPageView } from "./SidebarView.tsx"
 
 const pages = Router.outlet({

@@ -1,22 +1,23 @@
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Reactive } from "spar"
+import { View } from "spar"
 import { SupplierQuery } from "./Catalogue.ts"
 
+const nameIn = (result: AsyncResult.AsyncResult<{ readonly name: string }, unknown>): string =>
+  Option.match(AsyncResult.value(result), {
+    onNone: () => "waiting",
+    onSome: (found) => found.name,
+  })
+
 const supplier = Effect.map(SupplierQuery.ask("dairy"), (handle) => ({
-  name: Reactive.map(handle.result, (result) =>
-    Option.match(AsyncResult.value(result), {
-      onNone: () => "waiting",
-      onSome: (found) => found.name,
-    }),
-  ),
+  found: handle.result,
 }))
 
 const Named = Effect.fn("Named")(
   function* ({ label }: { readonly label: string }) {
     return { label, ...(yield* supplier) }
   },
-  Effect.map((props) => <p aria-label={props.label}>{props.name}</p>),
+  Effect.map(View.of((props) => <p aria-label={props.label}>{nameIn(props.found)}</p>)),
 )
 
 export const TwoAtOnce = () => (
@@ -28,12 +29,14 @@ export const TwoAtOnce = () => (
 
 const Outer = Effect.fn("Outer")(
   () => supplier,
-  Effect.map((props) => (
-    <article>
-      <h2 aria-label="Outer">{props.name}</h2>
-      <Named label="Inner" />
-    </article>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <article>
+        <h2 aria-label="Outer">{nameIn(props.found)}</h2>
+        <Named label="Inner" />
+      </article>
+    )),
+  ),
 )
 
 export const Nested = () => (

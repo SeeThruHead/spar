@@ -44,9 +44,11 @@ const ServerRecord = Effect.fn("ServerRecord")(
   function* ({ name }: { readonly name: string }) {
     const record: Query.Handle<Started, NoRecord | ServerUnreachable> = yield* RecordQuery.ask(name)
 
-    return { text: Reactive.map(record.result, (result) => recordText(name, result)) }
+    return { name, record: record.result }
   },
-  Effect.map((props) => <p aria-label="Server record">{props.text}</p>),
+  Effect.map(
+    View.of((props) => <p aria-label="Server record">{recordText(props.name, props.record)}</p>),
+  ),
 )
 
 const projectOf = (board: Board, agent: Agent): string =>
@@ -54,6 +56,8 @@ const projectOf = (board: Board, agent: Agent): string =>
     onNone: () => "No project",
     onSome: (space) => space.name,
   })
+
+const tagsText = ({ tags }: Agent): string => (tags.length === 0 ? "None" : tags.join(", "))
 
 const agentNamed = Effect.fnUntraced(function* (id: string) {
   const store = yield* BoardStore
@@ -72,11 +76,8 @@ const agentNamed = Effect.fnUntraced(function* (id: string) {
 
   return {
     agentName: found.name,
-    name: Reactive.map(agent, (now) => now.name),
-    status: Reactive.map(agent, (now) => now.status),
-    tags: Reactive.map(agent, (now) => (now.tags.length === 0 ? "None" : now.tags.join(", "))),
+    agent,
     project: Reactive.map(store.select.board, (now) => projectOf(now, current(now))),
-    pinLabel: Reactive.map(agent, (now) => (now.pinned ? "Unpin" : "Pin to the top")),
     onPin: store.commands.pinToggled({ id: found.id }),
   }
 })
@@ -88,34 +89,36 @@ export const AgentPage = pipe(
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    Effect.map((props) => (
-      <section>
-        <p>
-          <a
-            href={props.home.href}
-            onClick={props.home.onClick}
-            onPointerenter={props.home.onIntent}
-            onFocus={props.home.onIntent}
-          >
-            All agents
-          </a>
-        </p>
-        <h1>{props.name}</h1>
-        <dl>
-          <dt>Status</dt>
-          <dd>{props.status}</dd>
-          <dt>Project</dt>
-          <dd>{props.project}</dd>
-          <dt>Tags</dt>
-          <dd>{props.tags}</dd>
-        </dl>
-        <ServerRecord name={props.agentName} />
-        <Notes id="agent-note" title="Notes on this agent" />
-        <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
-          {props.pinLabel}
-        </button>
-      </section>
-    )),
+    Effect.map(
+      View.of((props) => (
+        <section>
+          <p>
+            <a
+              href={props.home.href}
+              onClick={props.home.onClick}
+              onPointerenter={props.home.onIntent}
+              onFocus={props.home.onIntent}
+            >
+              All agents
+            </a>
+          </p>
+          <h1>{props.agent.name}</h1>
+          <dl>
+            <dt>Status</dt>
+            <dd>{props.agent.status}</dd>
+            <dt>Project</dt>
+            <dd>{props.project}</dd>
+            <dt>Tags</dt>
+            <dd>{tagsText(props.agent)}</dd>
+          </dl>
+          <ServerRecord name={props.agentName} />
+          <Notes id="agent-note" title="Notes on this agent" />
+          <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
+            {props.agent.pinned ? "Unpin" : "Pin to the top"}
+          </button>
+        </section>
+      )),
+    ),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),

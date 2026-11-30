@@ -45,51 +45,39 @@ export const queries = Layer.mergeAll(ProfileQuery.live, OrdersQuery.live, Sugge
 
 const percent = (millis: number): string => `${Math.min(Math.max((millis / scale) * 100, 0), 100)}%`
 
-const LoadRow = Effect.fn("LoadRow")(
-  function* ({
-    value,
-    run,
-    name,
-    note,
-    status,
-  }: {
-    readonly name: string
-    readonly note: string
-    readonly status: Reactive.Reactive<string>
-    readonly value: Reactive.Reactive<Timed | null>
-    readonly run: Reactive.Reactive<Run | null>
-  }) {
-    const seen = yield* Reactive.zip(value, run)
-    const span = Reactive.map(seen, ([timedNow, runNow]) =>
-      timedNow === null || runNow === null
-        ? { left: 0, width: 0 }
-        : {
-            left: timedNow.startedAt - runNow.at,
-            width: timedNow.endedAt - timedNow.startedAt,
-          },
-    )
+type Row = {
+  readonly name: string
+  readonly note: string
+  readonly status: string
+  readonly value: Timed | null
+  readonly run: Run | null
+}
 
-    return {
-      name,
-      note,
-      status,
-      took: Reactive.map(span, (now) => (now.width === 0 ? "" : `${now.width} ms`)),
-      left: Reactive.map(span, (now) => percent(now.left)),
-      width: Reactive.map(span, (now) => percent(now.width)),
-    }
-  },
-  Effect.map((props) => (
-    <li class="load-row" data-status={props.status}>
-      <span class="load-name">{props.name}</span>
-      <span class="load-note">{props.note}</span>
-      <span class="load-track">
-        <span class="load-bar" style={{ marginInlineStart: props.left, inlineSize: props.width }} />
-      </span>
-      <output class="load-took" aria-label={`${props.name} took`}>
-        {props.took}
-      </output>
-    </li>
-  )),
+const startOf = ({ value, run }: Pick<Row, "value" | "run">): number =>
+  value === null || run === null ? 0 : value.startedAt - run.at
+
+const timeOf = ({ value, run }: Pick<Row, "value" | "run">): number =>
+  value === null || run === null ? 0 : value.endedAt - value.startedAt
+
+const tookOf = (time: number): string => (time === 0 ? "" : `${time} ms`)
+
+const LoadRow = ({ name, note, status, value, run }: Row) => (
+  <li class="load-row" data-status={status}>
+    <span class="load-name">{name}</span>
+    <span class="load-note">{note}</span>
+    <span class="load-track">
+      <span
+        class="load-bar"
+        style={{
+          marginInlineStart: percent(startOf({ value, run })),
+          inlineSize: percent(timeOf({ value, run })),
+        }}
+      />
+    </span>
+    <output class="load-took" aria-label={`${name} took`}>
+      {tookOf(timeOf({ value, run }))}
+    </output>
+  </li>
 )
 
 const endOf = (found: Timed | null): number => found?.endedAt ?? 0
@@ -138,7 +126,7 @@ export const Loads = Effect.fn("Loads")(
       profile,
       orders,
       suggestions,
-      run,
+      run: UiState.value(run),
       summary: Reactive.map(ends, ([[profiled, ordered], [suggested, now]]) =>
         told(now, [endOf(profiled), endOf(ordered), endOf(suggested)]),
       ),
