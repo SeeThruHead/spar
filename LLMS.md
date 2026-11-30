@@ -1944,10 +1944,11 @@ in the log, the devtools and the traces like any other.
 `ask` takes a plain value, a reactive value, or a reactive `Option` (`Schema.Void` as the input
 means no argument). The handle has `result` and `refetch`. `result` is a reactive
 `AsyncResult` from `effect/reactivity`: `Initial` while the input is none or nothing has loaded,
-`Success` with the value, `Failure` with the typed error (and the last success, if any), each with
+`Success` with the value, `Failure` with the typed error (and that input's last success, if any), each with
 `waiting: true` while a request runs. While a new input loads, `result` stays the last `Success`,
 marked `waiting`, so paging never blanks. Three readers turn a handle into what a view shows.
-`Query.shown(handle, { loading, failed, loaded })` maps every state, a failure included.
+`Query.shown(handle, { loading, failed, loaded })` maps every state, a failure included. Give it
+`stale(value, error)` too to keep showing what was loaded when a later load fails.
 `Query.valueOr(handle, (error) => fallback)` is the value, with the fallback in place of a
 failure. `Query.valueOf(handle)` is the value alone, and takes only a query whose failure is
 `Schema.Never`: given one that can fail it does not compile (SPAR_UNHANDLED_FAILURE), since the
@@ -1960,7 +1961,9 @@ While a component is using it, a query asks again for what has gone stale when t
 again or the connection comes back. Data already there is served with a short span that links to
 the trace that loaded it. An entry no component is using is released, then dropped after `dropAfter` (5 minutes unless
 set); over `keepAtMost` entries (100 unless set) the longest unused are dropped at once. An entry
-in use is never dropped. `Self.pages({ first, next })` reads a list a page at a time: `pages`,
+in use is never dropped. `refetchEvery: "3 seconds"` asks again on a timer while any component uses
+an input and the page is shown, and `refetchWhile: (value) => boolean` only while the last value
+says so, or nothing has loaded yet. `Self.pages({ first, next })` reads a list a page at a time: `pages`,
 `loading`, `failed`, `more` and `loadMore`. (`apps/sidebar/src/People.ts`, `docs/state-and-server-data.md`)
 
 ### Backend
