@@ -1690,10 +1690,11 @@ const Counter = Effect.fn("Counter")(
 
 (`packages/spar/test/held.test.tsx`)
 
-- With `given` as `null` it is UI state, as `UiState.make` makes it, and in the log.
+- With `given` as `null` it is UI state, as `UiState.make` makes it, and each change is a `ui` entry in the
+  log with why it was asked for.
 - With `{ value, onAsk }` the value is the app's and the component can only ask for another:
   `onAsk(next, reason)` is the app's to act on, or not. Each ask is an `asked` entry in the log, with
-  what was asked, why, and whether it was taken.
+  what was asked, why, and whether it was taken. The reason is an entry's `why` in both.
 
 `held.value` is what the view follows, `held.ask(next, reason)` and `held.askWith(change, reason)` are
 handlers. The reason is one of `Held.Reason`. The component is written once, for both.

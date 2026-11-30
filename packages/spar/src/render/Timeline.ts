@@ -18,6 +18,7 @@ export const Noted = Schema.Struct({
   kind: Kind,
   name: Schema.String,
   detail: Schema.Json,
+  why: Schema.optionalKey(Schema.String),
   traceId: Schema.String,
   spanId: Schema.String,
 })
@@ -33,7 +34,12 @@ export const Recorder = Context.Reference<Option.Option<(noted: Noted) => Effect
   { defaultValue: Option.none },
 )
 
-export const note = (kind: Kind, name: string, detail: () => Schema.Json): Effect.Effect<void> =>
+export const note = (
+  kind: Kind,
+  name: string,
+  detail: () => Schema.Json,
+  why?: string,
+): Effect.Effect<void> =>
   Effect.flatMap(Effect.service(Recorder), (recorder) => {
     if (Option.isNone(recorder)) return Effect.void
 
@@ -42,6 +48,7 @@ export const note = (kind: Kind, name: string, detail: () => Schema.Json): Effec
         kind,
         name,
         detail: detail(),
+        ...(why === undefined ? {} : { why }),
         traceId: Option.getOrElse(
           Option.map(span, (found) => found.traceId),
           () => "",
