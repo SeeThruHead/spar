@@ -6,6 +6,9 @@ const first = `import { named as __sparNamed } from "spar/named"; `
 
 const call = (name: string, value: string) => `/* @__PURE__ */ __sparNamed("${name}", ${value})`
 
+const says = (name: string, value: string) =>
+  `/* @__PURE__ */ Object.defineProperty(${value}, "name", { value: "${name}", configurable: true })`
+
 const unchanged = (source: string) => expect(nameComponents("a.tsx", source)).toBe(source)
 
 describe("naming components in a build, so a minifier cannot take their names away", () => {
@@ -28,7 +31,7 @@ describe("naming components in a build, so a minifier cannot take their names aw
   it("names a component that is an Effect after its constant", () => {
     expect(
       nameComponents("a.tsx", `const A = Effect.fn("A")(function* () {}, Effect.map(V))`),
-    ).toBe(`${first}const A = ${call("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`)
+    ).toBe(`const A = ${says("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`)
     expect(nameComponents("a.tsx", "const A = () => Effect.succeed(<p />)")).toBe(
       `${first}const A = ${call("A", "() => Effect.succeed(<p />)")}`,
     )
@@ -41,13 +44,13 @@ describe("naming components in a build, so a minifier cannot take their names aw
     const made = `Effect.fn("Thread")(function* () {}, Effect.map(V))`
 
     expect(nameComponents("a.tsx", `const Loaded = ${made}`)).toBe(
-      `${first}const Loaded = ${call("Thread", made)}`,
+      `const Loaded = ${says("Thread", made)}`,
     )
     expect(nameComponents("a.tsx", `export const Thread = pipe(${made}, View.portal)`)).toBe(
-      `${first}export const Thread = pipe(${call("Thread", made)}, View.portal)`,
+      `export const Thread = pipe(${says("Thread", made)}, View.portal)`,
     )
     expect(nameComponents("a.tsx", `const make = () => ${made}`)).toBe(
-      `${first}const make = () => ${call("Thread", made)}`,
+      `const make = () => ${says("Thread", made)}`,
     )
     expect(nameComponents("a.tsx", `pipe(Effect.fn("A", { kind: "client" })(load), run)`)).toBe(
       `${first}pipe(${call("A", `Effect.fn("A", { kind: "client" })(load)`)}, run)`,
@@ -133,12 +136,20 @@ describe("naming components in a build, so a minifier cannot take their names aw
     expect(nameComponents("/app/node_modules/kit/A.tsx", source)).toBe(source)
   })
 
-  it("leaves a plain file that does not use Spar as it is", () => {
+  it("names what Effect.fn names in any file, an installed one included, with no import", () => {
     const source = `export const Load = Effect.fn("Load")(function* () {})`
+    const loads = `export const Load = ${says("Load", `Effect.fn("Load")(function* () {})`)}`
+
+    expect(nameComponents("load.ts", source)).toBe(loads)
+    expect(nameComponents("/app/node_modules/kit/Load.ts", source)).toBe(loads)
+  })
+
+  it("leaves everything else in a plain file that does not use Spar as it is", () => {
+    const source = `export const A = () => 1\nconst b = Effect.fn("b")(function* () {})`
 
     expect(nameComponents("load.ts", source)).toBe(source)
     expect(nameComponents("load.ts", `import { Query } from "spar"\n${source}`)).toContain(
-      `__sparNamed("Load", `,
+      `__sparNamed("A", `,
     )
   })
 

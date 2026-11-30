@@ -70,7 +70,7 @@ const OwnApples = Counting.with(Apples)
 
 const OwnPears = Counting.with(Pears)
 
-const Page = () =>
+const Page = Effect.fn("Page")(() =>
   Effect.sync(() => (
     <main>
       <OwnApples />
@@ -78,7 +78,8 @@ const Page = () =>
       <Plums />
       <Plums />
     </main>
-  ))
+  )),
+)
 
 export const rendered = Effect.map(Server.render(Page, { layer: Renderer.html }), ({ state }) => ({
   stores: Object.keys(state.stores),

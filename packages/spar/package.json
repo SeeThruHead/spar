@@ -20,6 +20,7 @@
     "./transform/check": "./src/transform/check.ts",
     "./transform/app": "./src/transform/app.ts",
     "./transform/bun": "./src/transform/bun.ts",
+    "./transform/preload": "./src/transform/preload.ts",
     "./transform/vite": "./src/transform/vite.ts",
     "./devtools": "./src/Devtools.ts",
     "./devtools/client": "./src/devtools/client.ts",

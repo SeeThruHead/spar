@@ -1,13 +1,19 @@
 import { readFileSync } from "node:fs"
 import * as App from "./app.ts"
-import { check, checkAll, format, isViewFile } from "./check.ts"
+import { check, checkAll, checkNames, format, isViewFile } from "./check.ts"
 import { nameComponents } from "./names.ts"
 
-const viewProblems = (source: string, id: string) => (isViewFile(id) ? check(id, source) : [])
+const viewProblems = (source: string, id: string) => {
+  if (isViewFile(id)) return check(id, source)
+
+  return isTypeScript(id) ? checkNames(fileOf(id), source) : []
+}
 
 const appProblems = (source: string, id: string) => (App.isAppFile(id) ? App.check(id, source) : [])
 
-const isSource = (id: string): boolean => /\.tsx?(\?|$)/.test(id) && !id.includes("/node_modules/")
+const isTypeScript = (id: string): boolean => /\.tsx?(\?|$)/.test(id)
+
+const isSource = (id: string): boolean => isTypeScript(id) && !id.includes("/node_modules/")
 
 const fileOf = (id: string): string => id.replace(/\?.*$/, "")
 
@@ -35,7 +41,7 @@ const plugin = (problemsIn: (source: string, id: string) => string) =>
     ): { readonly code: string; readonly map: null } | null => {
       const problems = problemsIn(source, id)
       if (problems !== "") throw new Error(problems)
-      if (!isSource(id)) return null
+      if (!isTypeScript(id)) return null
 
       const code = nameComponents(fileOf(id), source)
 

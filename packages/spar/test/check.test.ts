@@ -53,9 +53,6 @@ describe("the JSX build check", () => {
     ).toEqual([])
     expect(rules(`export function Row() {\n  return <li>Row</li>\n}`)).toEqual([])
     expect(
-      rules(`export const Row = Effect.map(building, (props) => <li>{props.title}</li>)`),
-    ).toEqual([])
-    expect(
       rules(
         `export const Row = Effect.fn("Row")(function* () { return 1 }, Effect.map((n) => <li>{n}</li>))`,
       ),
@@ -83,9 +80,15 @@ describe("the JSX build check", () => {
     expect(rules("const Page = () => Effect.as(loaded, <><p /></>)")).toEqual([
       "jsx-inside-its-effect",
     ])
-    expect(rules("const Page = () => Effect.sync(() => <main />)")).toEqual([])
-    expect(rules("const Page = () => Effect.succeed(() => <main />)")).toEqual([])
-    expect(rules("const Page = () => Effect.succeed(function () { return <main /> })")).toEqual([])
+    expect(rules(`const Page = Effect.fn("Page")(() => Effect.sync(() => <main />))`)).toEqual([])
+    expect(rules(`const Page = Effect.fn("Page")(() => Effect.succeed(() => <main />))`)).toEqual(
+      [],
+    )
+    expect(
+      rules(
+        `const Page = Effect.fn("Page")(() => Effect.succeed(function () { return <main /> }))`,
+      ),
+    ).toEqual([])
     expect(rules("const Page = () => Other.succeed(<main />)")).toEqual([])
     expect(rules("const Page = () => <main>{Effect.succeed(<p />)}</main>")).toEqual([
       "jsx-only-in-views",
@@ -111,7 +114,7 @@ describe("the JSX build check", () => {
   it("still rejects a list built in a hole of such a view", () => {
     expect(
       rules(
-        `export const List = Effect.map(building, (items) => <ul>{items.map((item) => <li>{item}</li>)}</ul>)`,
+        `export const List = Effect.fn("List")(building, Effect.map((items) => <ul>{items.map((item) => <li>{item}</li>)}</ul>))`,
       ),
     ).toEqual(["jsx-only-in-views"])
   })

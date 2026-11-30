@@ -41,23 +41,25 @@ const Price = Effect.fn("Price")(
   Effect.map((amount) => <output>{amount}</output>),
 )
 
-const Page = () =>
+const Page = Effect.fn("Page")(() =>
   Effect.sync(() => (
     <main>
       <Counter label="apples" />
       <Counter label="pears" />
     </main>
-  ))
+  )),
+)
 
 const Cheaper = (props: { readonly item: string }) => Effect.provide(Price(props), prices(1))
 
-const Shop = () =>
+const Shop = Effect.fn("Shop")(() =>
   Effect.map(Prices, () => (
     <main>
       <Price item="tea" />
       <Cheaper item="tea" />
     </main>
-  ))
+  )),
+)
 
 const Wrapper = Component.make({}, function Wrapper() {
   return (
@@ -75,32 +77,35 @@ const Opened = Component.make(
   (props) => <output>{props.open}</output>,
 )
 
-const Mixed = () =>
+const Mixed = Effect.fn("Mixed")(() =>
   Effect.sync(() => (
     <div>
       <Opened />
       <Wrapper />
     </div>
-  ))
+  )),
+)
 
 const inside = (amount: number) => (component: Effect.Effect<Element, never, Prices>) =>
   Effect.provide(component, prices(amount))
 
-const Nested = () =>
+const Nested = Effect.fn("Nested")(() =>
   inside(7)(
     Effect.map(Prices, () => (
       <main>
         <Price item="tea" />
       </main>
     )),
-  )
+  ),
+)
 
-const Row = (props: { readonly id: string }) =>
+const Row = Effect.fn("Row")((props: { readonly id: string }) =>
   Effect.sync(() => (
     <li>
       {props.id} <Price item={props.id} />
     </li>
-  ))
+  )),
+)
 
 const Listed = Effect.fn("Listed")(
   function* () {
@@ -149,13 +154,14 @@ const Opening = Effect.fn("Opening")(
   Effect.map((open) => <output>{Reactive.map(open, String)}</output>),
 )
 
-const Pair = () =>
+const Pair = Effect.fn("Pair")(() =>
   Effect.sync(() => (
     <main>
       <Opening />
       <Opening />
     </main>
-  ))
+  )),
+)
 
 const doubled = Atom.make(2)
 
@@ -176,7 +182,9 @@ const Doubled = Effect.fn("Doubled")(
   )),
 )
 
-const Nameless = () => Effect.map(Prices, (all) => <output>{all.of("tea")}</output>)
+const Nameless = Effect.fn("Nameless")(() =>
+  Effect.map(Prices, (all) => <output>{all.of("tea")}</output>),
+)
 
 const Wrapped = pipe(
   Nameless,

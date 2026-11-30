@@ -20,7 +20,6 @@ import {
   Ticker,
   Tags,
   Toolbar,
-  Unnamed,
   hovering,
 } from "./components.tsx"
 
@@ -207,13 +206,9 @@ describe("a component made of an Effect that builds its props and a pure view la
     }).pipe(Effect.provide(withTree)),
   )
 
-  it.live("is called Component when its generator has no name, and a shared Effect is plain", () =>
-    Effect.gen(function* () {
-      expect([Unnamed.view.displayName, Effect.isEffect(hovering)]).toEqual(["Component", true])
-      yield* Testing.mount(Unnamed)
-      yield* Testing.findText("unnamed")
-    }).pipe(Effect.provide(withTree)),
-  )
+  it("uses a shared Effect that is plain", () => {
+    expect(Effect.isEffect(hovering)).toBe(true)
+  })
 
   it("is named after its generator, and its view can be drawn on its own", () => {
     expect([ResetCounter.view.displayName, ResetCounter.view.at]).toEqual([

@@ -26,14 +26,15 @@ class Tallies extends Context.Service<Tallies, Tally>()("test/ownStore/Tallies")
   })
 }
 
-const Page = () =>
+const Page = Effect.fn("Page")(() =>
   Effect.map(Effect.all([Tallies, ViewScope]), ([tallies, place]) => (
     <main>
       <h1>{pathOf(place).join(" / ")}</h1>
       <output>{tallies.count}</output>
       <button onClick={tallies.added}>Add 1</button>
     </main>
-  ))
+  )),
+)
 
 const Own = View.provide(Tallies.layer)(Page)
 

@@ -45,17 +45,6 @@ const Traced = Component.make(
   SpanView,
 )
 
-const unnamed = () =>
-  Component.make(
-    {},
-    function* () {
-      return yield* spanProps()
-    },
-    ({ span }) => jsx("p", { role: "note", children: span }),
-  )
-
-const TracedUnnamed = unnamed()
-
 const Counted = (count: number) =>
   pipe(
     CountView,
@@ -127,14 +116,6 @@ describe("components", () => {
       yield* mount(Traced)
 
       expect((yield* find("note")).textContent).toBe("Traced")
-    }),
-  )
-
-  it.live("a component with no constant and a view with no name still mounts inside a span", () =>
-    Effect.gen(function* () {
-      yield* mount(TracedUnnamed)
-
-      expect((yield* find("note")).textContent).toBe("Component")
     }),
   )
 
