@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { Props } from "spar"
+import * as Headless from "./headless/Breadcrumb.ts"
 
 export const Crumb = Schema.Struct({
   title: Schema.String,
@@ -9,17 +10,14 @@ export const Crumb = Schema.Struct({
 
 export type Crumb = typeof Crumb.Type
 
-const trailOf = (crumbs: ReadonlyArray<Crumb>) =>
-  crumbs.map((crumb, index) => ({ ...crumb, isHere: index === crumbs.length - 1 }))
-
 export const Breadcrumb = Props.view({ label: Schema.String, crumbs: Schema.Array(Crumb) })(
   ({ label, crumbs }) => (
-    <nav class="spar-breadcrumb" aria-label={label}>
+    <nav use={Headless.nav(label)} class="spar-breadcrumb">
       <ol>
-        {trailOf(crumbs).map((crumb) => (
+        {Headless.trailOf(crumbs).map((crumb) => (
           <li key={crumb.href}>
             {crumb.isHere ? (
-              <span aria-current="page">{crumb.title}</span>
+              <span use={Headless.here}>{crumb.title}</span>
             ) : (
               <a href={crumb.href} onClick={crumb.onClick}>
                 {crumb.title}

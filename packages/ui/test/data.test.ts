@@ -7,7 +7,7 @@ import { isAccepted } from "../src/headless/FileDrop.ts"
 import { isWithin } from "../src/headless/month.ts"
 import { ordered } from "../src/headless/RangeCalendar.ts"
 import { cellOf, sortAfter, sorted } from "../src/Table.tsx"
-import { firstAt, shownFrom } from "../src/VirtualList.tsx"
+import { firstAt, shownFrom } from "../src/headless/VirtualList.ts"
 import { Places, Stay, Stock, Upload, UploadOne } from "./DataKit.tsx"
 
 const says = (label: string, text: string) =>

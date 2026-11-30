@@ -1,9 +1,6 @@
 import { Schema } from "effect"
 import { Props } from "spar"
-import { percentOf } from "./Progress.tsx"
-
-const kept = (value: number, min: number, max: number): number =>
-  Math.min(Math.max(value, min), Math.max(min, max))
+import * as Headless from "./headless/Meter.ts"
 
 export const Meter = Props.view({
   label: Schema.String,
@@ -12,24 +9,13 @@ export const Meter = Props.view({
   max: Schema.Finite,
   text: Schema.String,
 })(({ label, value, min, max, text }) => (
-  <div
-    class="spar-meter"
-    role="meter"
-    aria-label={label}
-    aria-valuemin={min}
-    aria-valuemax={max}
-    aria-valuenow={kept(value, min, max)}
-    aria-valuetext={text}
-  >
+  <div use={Headless.part({ label, value, min, max, text })} class="spar-meter">
     <span class="spar-meter-head" aria-hidden="true">
       <span>{label}</span>
       <span>{text}</span>
     </span>
     <span class="spar-progress">
-      <span
-        class="spar-progress-bar"
-        style={{ inlineSize: `${percentOf(kept(value, min, max) - min, max - min)}%` }}
-      />
+      <span use={Headless.bar({ value, min, max })} class="spar-progress-bar" />
     </span>
   </div>
 ))

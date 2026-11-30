@@ -838,12 +838,14 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker` and `DateField`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
+`Autocomplete`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `Avatar`, `Toast` and
+`VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
 
 <<< apps/stories/src/HeadlessStories.tsx#HeadlessStory
 
-- A part has no class and no style, but for where a popup is placed and how far a drawer is pulled. What
+- A part has no class and no style, but for where a popup is placed, how far a drawer is pulled, how much of a
+  bar is full and how tall a virtual list is. What
   to style by is `data-state` (`open` or `closed`), a drawer's `data-side`, and `data-outside` on a day of another month.
 - The components above are these with the kit's classes.
 - `make` takes what is held, such as `open`, `selected`, `value` or `sort`: `null`, or a `Held.Given` when the
@@ -854,5 +856,7 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
   `NumberField`. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
+- `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for
+  each element.
 - `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,
   `problem`) hold nothing, so a plain view builds them from its props.
