@@ -235,14 +235,6 @@
     },
     {
       "files": [
-        "**/*.tsx"
-      ],
-      "rules": {
-        "effecttsgo/lazy-effect": "off"
-      }
-    },
-    {
-      "files": [
         "**/packages/spar/src/render/internal/dom.ts"
       ],
       "rules": {

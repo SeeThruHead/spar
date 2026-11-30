@@ -347,6 +347,18 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
     expect(named("const Elsewhere = () => Effect.map(NotesStore, NotesView)")).toEqual(needs)
     expect(named("const Elsewhere = () => Effect.flatMap(NotesStore, drawnNotes)")).toEqual(needs)
     expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => NotesStore, Effect.map(NotesView))`),
+    ).toEqual(needs)
+    expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => building, Effect.map(NotesView))`),
+    ).toEqual([])
+    expect(
+      named(`const Elsewhere = Effect.fn("Elsewhere")(() => Yielding, Effect.map(NotesView))`),
+    ).toEqual(["Yielding, drawn in Elsewhere, needs NotesStore"])
+    expect(
+      named(`const Elsewhere = Effect.gen("Elsewhere")(() => NotesStore, Effect.map(NotesView))`),
+    ).toEqual([])
+    expect(
       named(
         `const Elsewhere = Effect.fn("Elsewhere")(function* () { return yield* NotesStore }, Effect.map(NotesView))`,
       ),

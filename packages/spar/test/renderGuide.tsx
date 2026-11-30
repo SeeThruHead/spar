@@ -22,13 +22,15 @@ const counting = Effect.gen(function* () {
   }
 })
 
-export const RefCounter = () =>
-  Effect.map(counting, (props) => (
+export const RefCounter = Effect.fn("RefCounter")(
+  () => counting,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
     </section>
-  ))
+  )),
+)
 
 const LabelledView = (props: {
   readonly label: string
@@ -54,13 +56,14 @@ export const Labelled = Effect.fn("Labelled")(function* (props: {
   }
 }, Effect.map(LabelledView))
 
-export const Fruit = () =>
+export const Fruit = Effect.fn("Fruit")(() =>
   Effect.sync(() => (
     <main>
       <Labelled label="apples" start={1} />
       <Labelled label="pears" start={5} />
     </main>
-  ))
+  )),
+)
 
 const Message = Schema.TaggedUnion({ Added: {}, Reset: {} })
 
@@ -83,14 +86,16 @@ const reducing = Effect.gen(function* () {
   }
 })
 
-export const ReducerCounter = () =>
-  Effect.map(reducing, (props) => (
+export const ReducerCounter = Effect.fn("ReducerCounter")(
+  () => reducing,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
       <button onClick={props.onReset}>Reset</button>
     </section>
-  ))
+  )),
+)
 
 const countAtom = Atom.make(0)
 
@@ -103,13 +108,15 @@ const following = Effect.gen(function* () {
   }
 })
 
-export const AtomCounter = () =>
-  Effect.map(following, (props) => (
+export const AtomCounter = Effect.fn("AtomCounter")(
+  () => following,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
     </section>
-  ))
+  )),
+)
 
 export class Counts extends Context.Service<
   Counts,
@@ -125,12 +132,17 @@ export class Counts extends Context.Service<
   )
 }
 
-const Total = () =>
-  Effect.map(Counts, (counts) => <output>{Reactive.fromRef(counts.count)}</output>)
+const Total = Effect.fn("Total")(
+  () => Counts,
+  Effect.map((counts) => <output>{Reactive.fromRef(counts.count)}</output>),
+)
 
-const Add = () => Effect.map(Counts, (counts) => <button onClick={counts.add}>Add 1</button>)
+const Add = Effect.fn("Add")(
+  () => Counts,
+  Effect.map((counts) => <button onClick={counts.add}>Add 1</button>),
+)
 
-export const Page = () =>
+export const Page = Effect.fn("Page")(() =>
   Effect.sync(() => (
     <main>
       <Total />
@@ -138,17 +150,19 @@ export const Page = () =>
         <Add />
       </article>
     </main>
-  ))
+  )),
+)
 
 const OwnPage = View.provide(Counts.layer)(Page)
 
-export const TwoPages = () =>
+export const TwoPages = Effect.fn("TwoPages")(() =>
   Effect.sync(() => (
     <div>
       <OwnPage />
       <OwnPage />
     </div>
-  ))
+  )),
+)
 
 export class Offline extends Schema.TaggedError<Offline, { readonly brand: unique symbol }>()(
   "Offline",
@@ -164,10 +178,15 @@ const reading = Effect.flatMap(Weather, (weather) =>
   Effect.map(weather.now, (degrees) => `${degrees} degrees`),
 )
 
-export const Fetched = () => Effect.map(reading, (text) => <output>{text}</output>)
+export const Fetched = Effect.fn("Fetched")(
+  () => reading,
+  Effect.map((text) => <output>{text}</output>),
+)
 
-export const FetchedOrOffline = () =>
-  Effect.catchTag(Fetched(), "Offline", () => Effect.sync(() => <p>You are offline</p>))
+export const FetchedOrOffline = Effect.fn("FetchedOrOffline")(
+  Fetched,
+  Effect.catchTag("Offline", () => Effect.sync(() => <p>You are offline</p>)),
+)
 
 const polling = Reactive.fromStream(
   "",
@@ -177,7 +196,10 @@ const polling = Reactive.fromStream(
   ),
 )
 
-export const Polled = () => Effect.map(polling, (text) => <output>{text}</output>)
+export const Polled = Effect.fn("Polled")(
+  () => polling,
+  Effect.map((text) => <output>{text}</output>),
+)
 
 export const Search = Effect.fn("Search")(
   function* (props: { readonly find: (text: string) => Effect.Effect<string> }) {

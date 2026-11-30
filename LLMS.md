@@ -769,8 +769,8 @@ names components, as `sparJsx` does, without the second layer's rule that state 
 
 ### A component is an Effect of its view
 
-It is a function that returns an Effect. The Effect builds what the view needs, and the pure view
-comes last, in `Effect.map`:
+It is a function that returns an Effect, made and named with `Effect.fn`. The Effect builds what the
+view needs, and the pure view comes last, in `Effect.map`:
 
 ```tsx
 const counting = Effect.gen(function* () {
@@ -786,13 +786,15 @@ const counting = Effect.gen(function* () {
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-export const RefCounter = () =>
-  Effect.map(counting, (props) => (
+export const RefCounter = Effect.fn("RefCounter")(
+  () => counting,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
     </section>
-  ))
+  )),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
@@ -801,7 +803,7 @@ The Effect and the view run once. `Reactive.fromRef` makes a ref something a vie
 it changes only the text that shows it is written. `SubscriptionRef.update(...)` is a value until the
 click runs it.
 
-With props, `Effect.fn` names the component and takes the view as its last step:
+With props, it takes them as an argument:
 
 ```tsx
 export const Labelled = Effect.fn("Labelled")(function* (props: {
@@ -823,21 +825,22 @@ export const Labelled = Effect.fn("Labelled")(function* (props: {
 A component is written as a tag. With nothing to build, use `Effect.sync(() => <jsx />)`:
 
 ```tsx
-export const Fruit = () =>
+export const Fruit = Effect.fn("Fruit")(() =>
   Effect.sync(() => (
     <main>
       <Labelled label="apples" start={1} />
       <Labelled label="pears" start={5} />
     </main>
-  ))
+  )),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
 
 JSX given to `Effect.succeed` is made before that Effect runs, so the build refuses it.
 
-Effect's own lint calls an exported function with no arguments that returns an Effect an unneeded
-step (`lazy-effect`). A tag has to be a function, so turn that rule off for `.tsx` files.
+A plain arrow, `() => Effect.map(...)`, works as a tag too, but Effect's `lazy-effect` lint refuses
+an exported one with no arguments. `Effect.fn` passes it, and gives the component a span.
 
 ### A reducer
 
@@ -869,14 +872,16 @@ const reducing = Effect.gen(function* () {
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-export const ReducerCounter = () =>
-  Effect.map(reducing, (props) => (
+export const ReducerCounter = Effect.fn("ReducerCounter")(
+  () => reducing,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
       <button onClick={props.onReset}>Reset</button>
     </section>
-  ))
+  )),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
@@ -897,13 +902,15 @@ const following = Effect.gen(function* () {
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-export const AtomCounter = () =>
-  Effect.map(following, (props) => (
+export const AtomCounter = Effect.fn("AtomCounter")(
+  () => following,
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output>{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
     </section>
-  ))
+  )),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
@@ -932,20 +939,25 @@ export class Counts extends Context.Service<
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-const Total = () =>
-  Effect.map(Counts, (counts) => <output>{Reactive.fromRef(counts.count)}</output>)
+const Total = Effect.fn("Total")(
+  () => Counts,
+  Effect.map((counts) => <output>{Reactive.fromRef(counts.count)}</output>),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-const Add = () => Effect.map(Counts, (counts) => <button onClick={counts.add}>Add 1</button>)
+const Add = Effect.fn("Add")(
+  () => Counts,
+  Effect.map((counts) => <button onClick={counts.add}>Add 1</button>),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-export const Page = () =>
+export const Page = Effect.fn("Page")(() =>
   Effect.sync(() => (
     <main>
       <Total />
@@ -953,7 +965,8 @@ export const Page = () =>
         <Add />
       </article>
     </main>
-  ))
+  )),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)
@@ -980,8 +993,10 @@ const reading = Effect.flatMap(Weather, (weather) =>
 (`packages/spar/test/renderGuide.tsx`)
 
 ```tsx
-export const FetchedOrOffline = () =>
-  Effect.catchTag(Fetched(), "Offline", () => Effect.sync(() => <p>You are offline</p>))
+export const FetchedOrOffline = Effect.fn("FetchedOrOffline")(
+  Fetched,
+  Effect.catchTag("Offline", () => Effect.sync(() => <p>You are offline</p>)),
+)
 ```
 
 (`packages/spar/test/renderGuide.tsx`)

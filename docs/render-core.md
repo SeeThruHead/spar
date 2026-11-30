@@ -15,8 +15,8 @@ names components, as `sparJsx` does, without the second layer's rule that state 
 
 ## A component is an Effect of its view
 
-It is a function that returns an Effect. The Effect builds what the view needs, and the pure view
-comes last, in `Effect.map`:
+It is a function that returns an Effect, made and named with `Effect.fn`. The Effect builds what the
+view needs, and the pure view comes last, in `Effect.map`:
 
 <<< packages/spar/test/renderGuide.tsx#counting
 
@@ -26,7 +26,7 @@ The Effect and the view run once. `Reactive.fromRef` makes a ref something a vie
 it changes only the text that shows it is written. `SubscriptionRef.update(...)` is a value until the
 click runs it.
 
-With props, `Effect.fn` names the component and takes the view as its last step:
+With props, it takes them as an argument:
 
 <<< packages/spar/test/renderGuide.tsx#Labelled
 
@@ -36,8 +36,8 @@ A component is written as a tag. With nothing to build, use `Effect.sync(() => <
 
 JSX given to `Effect.succeed` is made before that Effect runs, so the build refuses it.
 
-Effect's own lint calls an exported function with no arguments that returns an Effect an unneeded
-step (`lazy-effect`). A tag has to be a function, so turn that rule off for `.tsx` files.
+A plain arrow, `() => Effect.map(...)`, works as a tag too, but Effect's `lazy-effect` lint refuses
+an exported one with no arguments. `Effect.fn` passes it, and gives the component a span.
 
 ## A reducer
 
