@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Component, Events, Reactive, UiState } from "spar"
+import { Events, Reactive, UiState } from "spar"
 import { ResetCounterStore } from "./ResetCounterStore.ts"
 
 const delayed = Effect.fnUntraced(function* () {
@@ -16,9 +16,8 @@ const delayed = Effect.fnUntraced(function* () {
   }
 })
 
-const ResetCounterPanel = Component.make(
-  {},
-  function* ResetCounterPanel() {
+const ResetCounterPanel = Effect.fn("ResetCounterPanel")(
+  function* () {
     const store = yield* ResetCounterStore
     const onIncrement = store.commands.incremented()
 
@@ -34,7 +33,7 @@ const ResetCounterPanel = Component.make(
       ...(yield* delayed()),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="reset-counter" aria-label="Counter">
       <h2>Counter</h2>
       <p>
@@ -63,7 +62,7 @@ const ResetCounterPanel = Component.make(
         reset is one task of the store, and it names what it refuses.
       </p>
     </section>
-  ),
+  )),
 )
 
 export const ResetCounter = ResetCounterStore.with(ResetCounterPanel)

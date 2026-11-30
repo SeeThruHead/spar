@@ -1,6 +1,6 @@
 import { Cause, Effect, Option, Schedule, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Query, Reactive, Router, View } from "spar"
+import { Query, Reactive, Router, View } from "spar"
 import { BoardStore } from "./BoardStore.ts"
 import type { Agent, Board } from "./domain.ts"
 import { Notes } from "./Notes.tsx"
@@ -40,14 +40,13 @@ const recordText = (
     onSuccess: ({ value }) => `The server started this agent as ${value.key}.`,
   })
 
-const ServerRecord = Component.make(
-  { name: Schema.String },
-  function* ServerRecord({ name }) {
+const ServerRecord = Effect.fn("ServerRecord")(
+  function* ({ name }: { readonly name: string }) {
     const record: Query.Handle<Started, NoRecord | ServerUnreachable> = yield* RecordQuery.ask(name)
 
     return { text: Reactive.map(record.result, (result) => recordText(name, result)) }
   },
-  (props) => <p aria-label="Server record">{props.text}</p>,
+  Effect.map((props) => <p aria-label="Server record">{props.text}</p>),
 )
 
 const projectOf = (board: Board, agent: Agent): string =>
@@ -83,14 +82,13 @@ const agentNamed = Effect.fnUntraced(function* (id: string) {
 })
 
 export const AgentPage = pipe(
-  Component.make(
-    { id: Schema.String },
-    function* AgentPage({ id }) {
+  Effect.fn("AgentPage")(
+    function* ({ id }: { readonly id: string }) {
       const router = yield* Router.Router
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    (props) => (
+    Effect.map((props) => (
       <section>
         <p>
           <a
@@ -117,7 +115,7 @@ export const AgentPage = pipe(
           {props.pinLabel}
         </button>
       </section>
-    ),
+    )),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),

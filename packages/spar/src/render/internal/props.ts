@@ -1,4 +1,5 @@
 import { Option, Predicate, Schema } from "effect"
+import { Direct, isReactive } from "./reactive.ts"
 
 export type Field = Schema.Codec<unknown, unknown>
 
@@ -34,18 +35,27 @@ export const shown = (field: Field, value: unknown): Option.Option<Schema.Json> 
 const asJson = (value: unknown): Option.Option<Schema.Json> =>
   Option.flatten(Option.liftThrowable(() => Schema.decodeUnknownOption(Schema.Json)(value))())
 
+const plainly = (value: unknown): Option.Option<Schema.Json> => {
+  if (!isReactive(value)) return asJson(value)
+
+  return Option.flatMap(Option.fromUndefinedOr(value[Direct]), (now) => asJson(now.read()))
+}
+
 const undeclaredShown = (props: unknown): Readonly<Record<string, Schema.Json>> =>
   Object.fromEntries(
     Object.entries(Object(props)).flatMap(([name, value]) =>
-      Option.toArray(Option.map(asJson(value), (json) => [name, json] as const)),
+      Option.toArray(Option.map(plainly(value), (json) => [name, json] as const)),
     ),
   )
 
 export const allShown = (
   fields: Fields | undefined,
   props: unknown,
-): Readonly<Record<string, Schema.Json>> =>
-  fields === undefined ? undeclaredShown(props) : declaredShown(fields, props)
+  built?: unknown,
+): Readonly<Record<string, Schema.Json>> => ({
+  ...undeclaredShown(built),
+  ...(fields === undefined ? undeclaredShown(props) : declaredShown(fields, props)),
+})
 
 const declaredShown = (fields: Fields, props: unknown): Readonly<Record<string, Schema.Json>> =>
   Object.fromEntries(

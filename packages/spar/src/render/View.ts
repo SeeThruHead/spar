@@ -11,6 +11,7 @@ import { Hydrating, OnServer } from "./internal/server.ts"
 import { recovering } from "./internal/inspect.ts"
 import type { Fields } from "./internal/props.ts"
 import { SlowAfter, child, component, viewOf } from "./internal/viewParts.ts"
+import type { Outside } from "./internal/viewParts.ts"
 import type { ViewScope } from "./internal/viewScope.ts"
 
 export type View<Props> = (props: Props) => Element
@@ -39,6 +40,17 @@ export type Mountable<Props, E = never, R = never, ViewProps = never> =
   | Built<Props, E, R>
 
 export { SlowAfter }
+
+export function mount<Props, E = never, R = never, ViewProps = never>(
+  self: Mountable<Props, E, R, ViewProps>,
+  props: Props,
+): Effect.Effect<Element, E, Outside<R> | Scope.Scope>
+export function mount<Props, E, R, ViewProps>(
+  self: Mountable<Props, E, R, ViewProps>,
+  props: Props,
+): Effect.Effect<Element, E, R | Scope.Scope> {
+  return child(self, props)
+}
 
 export const mapProps =
   <Outer, Props>(f: (outer: Outer) => Props) =>

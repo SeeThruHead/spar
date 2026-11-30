@@ -352,9 +352,8 @@ What Spar does with it:
 A query that needs another query's answer takes its input from that answer:
 
 ```tsx
-const ReportPage = Component.make(
-  { params: Props.Reactive(Report) },
-  function* ReportPage({ params }) {
+const ReportPage = Effect.fn("ReportPage")(
+  function* ({ params }: At<typeof Report.Type>) {
     const report = yield* ReportQuery.ask(Reactive.map(params, (now) => now.report))
     const author = yield* AuthorQuery.ask(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
@@ -362,7 +361,7 @@ const ReportPage = Component.make(
 
     return { report, author }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="segment" aria-label="Report">
       <h1>
         <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
@@ -376,7 +375,7 @@ const ReportPage = Component.make(
         <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
       </p>
     </section>
-  ),
+  )),
 )
 ```
 
@@ -443,7 +442,7 @@ const segment = <Params, R>(
 ```tsx
 const inner = <Params, Path extends string, R>(
   route: Router.Route<Params, Path>,
-  page: View.Component<{ readonly params: Reactive.Reactive<Params> }, never, R>,
+  page: View.Built<{ readonly params: Reactive.Reactive<Params> }, never, R>,
 ) =>
   Effect.map(
     Router.outlet({ routes: [Router.live(route, page)], otherwise: DeepMissingView }),
@@ -454,16 +453,12 @@ const inner = <Params, Path extends string, R>(
 (`apps/sidebar/src/DeepPage.tsx`)
 
 ```tsx
-export const OrgSegment = Component.make(
-  { params: Props.Reactive(Org) },
-  function* OrgSegment({ params }) {
-    return {
-      ...(yield* segment("Organisation", OrgQuery, params, (now) => now.org)),
-      ...(yield* inner(teamRoute, TeamSegment)),
-    }
-  },
-  SegmentView,
-)
+export const OrgSegment = Effect.fn("OrgSegment")(function* ({ params }: At<typeof Org.Type>) {
+  return {
+    ...(yield* segment("Organisation", OrgQuery, params, (now) => now.org)),
+    ...(yield* inner(teamRoute, TeamSegment)),
+  }
+}, Effect.map(SegmentView))
 ```
 
 (`apps/sidebar/src/DeepPage.tsx`)
@@ -1265,7 +1260,7 @@ errors nothing handles.
 | `yield* Effect.forkScoped(effect)`                   | Work that runs for as long as the component is mounted.                           |
 | `yield* pipe(list, Reactive.mapBy(key, Row, props))` | A keyed list of rows, each its own component, as an element to place in the view. |
 | `yield* pipe(open, Reactive.when(Panel, props))`     | A component shown while a boolean is true, as an element.                         |
-| `yield* Child.mount(props)`                          | A child's element, when the child can still fail: its error joins the parent's.   |
+| `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's.   |
 | `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
 
 | Form                                          | What it is                                                                              |
@@ -1449,14 +1444,13 @@ What a component can be wrapped in. Each takes a component and gives back one.
 
 ```tsx
 export const AgentPage = pipe(
-  Component.make(
-    { id: Schema.String },
-    function* AgentPage({ id }) {
+  Effect.fn("AgentPage")(
+    function* ({ id }: { readonly id: string }) {
       const router = yield* Router.Router
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    (props) => (
+    Effect.map((props) => (
       <section>
         <p>
           <a
@@ -1483,7 +1477,7 @@ export const AgentPage = pipe(
           {props.pinLabel}
         </button>
       </section>
-    ),
+    )),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),
@@ -1562,7 +1556,7 @@ the current value.
 | `Reactive.succeed(value)`, `Reactive.make(get, changes)` | Other ways to make one.                                               |
 
 ```ts
-const agentRows = (props: Schema.Struct<typeof sectionFields>["Type"]) =>
+const agentRows = (props: SectionProps) =>
   pipe(
     Reactive.map(props.section, (section) => section.rows),
     Reactive.mapBy(
@@ -1651,7 +1645,7 @@ const pricing = Layer.succeed(Pricing, { priceOf: (count) => Effect.succeed(coun
 
 ```tsx
 import { Effect, Schema, pipe } from "effect"
-import { Component, Events, Form, Props, Reactive, Store } from "spar"
+import { Events, Form, Reactive, Store } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -1690,13 +1684,12 @@ const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
     onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NoteRow = Component.make({ note: Props.Reactive(Note) }, function NoteRow({ note }) {
-  return <li>{Reactive.map(note, (now) => now.text)}</li>
-})
+const NoteRow = ({ note }: { readonly note: Reactive.Reactive<Note> }) => (
+  <li>{Reactive.map(note, (now) => now.text)}</li>
+)
 
-const NotesPanel = Component.make(
-  { id: Schema.String, title: Schema.String },
-  function* NotesPanel() {
+const NotesPanel = Effect.fn("NotesPanel")(
+  function* ({ id, title }: { readonly id: string; readonly title: string }) {
     const store = yield* NotesStore
     const notes = yield* pipe(
       store.select.notes,
@@ -1707,9 +1700,15 @@ const NotesPanel = Component.make(
       ),
     )
 
-    return { count: store.select.count, notes, ...(yield* drafting(store.commands.added)) }
+    return {
+      id,
+      title,
+      count: store.select.count,
+      notes,
+      ...(yield* drafting(store.commands.added)),
+    }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="notes" aria-label={props.title}>
       <h2>{props.title}</h2>
       <p>
@@ -1727,7 +1726,7 @@ const NotesPanel = Component.make(
         <SubmitButton label="Add note" busy={props.busy} />
       </form>
     </section>
-  ),
+  )),
 )
 
 export const Notes = NotesStore.with(NotesPanel)
@@ -1791,27 +1790,23 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 ### Form
 
 ```ts
-const ProjectForm = Component.make(
-  formFields,
-  function* ProjectForm({ onClose }: FormProps) {
-    const store = yield* BoardStore
-    const form = yield* Form.make(Named, { name: "" })
+const ProjectForm = Effect.fn("ProjectForm")(function* ({ onClose }: FormProps) {
+  const store = yield* BoardStore
+  const form = yield* Form.make(Named, { name: "" })
 
-    return {
-      id: "project-name",
-      label: "Project name",
-      hint: "Agents can be moved into it afterwards",
-      action: "Add project",
-      field: form.field("name"),
-      busy: form.submitting,
-      onSubmit: form.submitThen(
-        ({ name }) => store.commands.spaceAdded({ name: name.trim() }),
-        onClose,
-      ),
-    }
-  },
-  NameFormView,
-)
+  return {
+    id: "project-name",
+    label: "Project name",
+    hint: "Agents can be moved into it afterwards",
+    action: "Add project",
+    field: form.field("name"),
+    busy: form.submitting,
+    onSubmit: form.submitThen(
+      ({ name }) => store.commands.spaceAdded({ name: name.trim() }),
+      onClose,
+    ),
+  }
+}, Effect.map(NameFormView))
 ```
 
 (`apps/sidebar/src/Sidebar.ts`)
@@ -3810,25 +3805,28 @@ const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) 
     yield* pipe(
       when("Starting"),
       Reactive.when(
-        Dialog({ id: "start", title: "Start an agent" }, StartForm.mount(shared)),
+        Dialog({ id: "start", title: "Start an agent" }, View.mount(StartForm, shared)),
         closing,
       ),
     ),
     yield* pipe(
       when("AddingProject"),
       Reactive.when(
-        Dialog({ id: "project", title: "New project" }, ProjectForm.mount(shared)),
+        Dialog({ id: "project", title: "New project" }, View.mount(ProjectForm, shared)),
         closing,
       ),
     ),
     yield* pipe(
       when("Tagging"),
-      Reactive.when(Dialog({ id: "tags", title: "Edit tags" }, TagsForm.mount(shared)), closing),
+      Reactive.when(
+        Dialog({ id: "tags", title: "Edit tags" }, View.mount(TagsForm, shared)),
+        closing,
+      ),
     ),
     yield* pipe(
       when("Moving"),
       Reactive.when(
-        Dialog({ id: "move", title: "Move to a project" }, MoveForm.mount(shared)),
+        Dialog({ id: "move", title: "Move to a project" }, View.mount(MoveForm, shared)),
         closing,
       ),
     ),
@@ -5629,7 +5627,7 @@ A component that yields a form Effect of its own (`drafting`) and a store declar
 
 ```tsx
 import { Effect, Schema, pipe } from "effect"
-import { Component, Events, Form, Props, Reactive, Store } from "spar"
+import { Events, Form, Reactive, Store } from "spar"
 import { SubmitButton, TextField } from "@spar/ui"
 
 const Note = Schema.Struct({ id: Schema.Int, text: Schema.String })
@@ -5668,13 +5666,12 @@ const drafting = (onAdd: (text: string) => Effect.Effect<void>) =>
     onSubmit: form.submitThen(({ text }) => onAdd(text.trim()), form.reset),
   }))
 
-const NoteRow = Component.make({ note: Props.Reactive(Note) }, function NoteRow({ note }) {
-  return <li>{Reactive.map(note, (now) => now.text)}</li>
-})
+const NoteRow = ({ note }: { readonly note: Reactive.Reactive<Note> }) => (
+  <li>{Reactive.map(note, (now) => now.text)}</li>
+)
 
-const NotesPanel = Component.make(
-  { id: Schema.String, title: Schema.String },
-  function* NotesPanel() {
+const NotesPanel = Effect.fn("NotesPanel")(
+  function* ({ id, title }: { readonly id: string; readonly title: string }) {
     const store = yield* NotesStore
     const notes = yield* pipe(
       store.select.notes,
@@ -5685,9 +5682,15 @@ const NotesPanel = Component.make(
       ),
     )
 
-    return { count: store.select.count, notes, ...(yield* drafting(store.commands.added)) }
+    return {
+      id,
+      title,
+      count: store.select.count,
+      notes,
+      ...(yield* drafting(store.commands.added)),
+    }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="notes" aria-label={props.title}>
       <h2>{props.title}</h2>
       <p>
@@ -5705,7 +5708,7 @@ const NotesPanel = Component.make(
         <SubmitButton label="Add note" busy={props.busy} />
       </form>
     </section>
-  ),
+  )),
 )
 
 export const Notes = NotesStore.with(NotesPanel)
@@ -5763,7 +5766,7 @@ Its component, which yields the store. The buttons are never disabled; the store
 
 ```tsx
 import { Effect, Schema } from "effect"
-import { Component, Events, Reactive, UiState } from "spar"
+import { Events, Reactive, UiState } from "spar"
 import { ResetCounterStore } from "./ResetCounterStore.ts"
 
 const delayed = Effect.fnUntraced(function* () {
@@ -5780,9 +5783,8 @@ const delayed = Effect.fnUntraced(function* () {
   }
 })
 
-const ResetCounterPanel = Component.make(
-  {},
-  function* ResetCounterPanel() {
+const ResetCounterPanel = Effect.fn("ResetCounterPanel")(
+  function* () {
     const store = yield* ResetCounterStore
     const onIncrement = store.commands.incremented()
 
@@ -5798,7 +5800,7 @@ const ResetCounterPanel = Component.make(
       ...(yield* delayed()),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="reset-counter" aria-label="Counter">
       <h2>Counter</h2>
       <p>
@@ -5827,7 +5829,7 @@ const ResetCounterPanel = Component.make(
         reset is one task of the store, and it names what it refuses.
       </p>
     </section>
-  ),
+  )),
 )
 
 export const ResetCounter = ResetCounterStore.with(ResetCounterPanel)
@@ -5914,10 +5916,11 @@ export const exportCsv = Effect.fn("People.exportCsv")(function* () {
 The people table, its rows a keyed list made with Reactive.mapBy.
 
 ```tsx
-import { Effect, Option, Schema, pipe } from "effect"
+import { Effect, Option, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Props, Reactive } from "spar"
-import { User } from "./api.ts"
+import { Reactive } from "spar"
+import type { Action } from "spar"
+import type { User } from "./api.ts"
 import { PeopleStore, UsersQuery, exportCsv } from "./People.ts"
 
 const statusOf = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
@@ -5935,31 +5938,30 @@ const exporting = Effect.fnUntraced(function* () {
   return { onExport: Effect.provideContext(exportCsv(), services) }
 })
 
-const Person = Component.make(
-  {
-    user: Props.Reactive(User),
-    id: Schema.String,
-    picked: Props.Reactive(Schema.Boolean),
-    onToggle: Props.Action,
-  },
-  function Person({ user, id, picked, onToggle }) {
-    return (
-      <tr data-selected={picked}>
-        <td>
-          <input type="checkbox" id={`person-${id}`} checked={picked} onChange={onToggle} />
-        </td>
-        <td>
-          <label for={`person-${id}`}>{Reactive.map(user, (now) => now.name)}</label>
-        </td>
-        <td>{Reactive.map(user, (now) => now.email)}</td>
-      </tr>
-    )
-  },
+const Person = (props: {
+  readonly user: Reactive.Reactive<User>
+  readonly id: string
+  readonly picked: Reactive.Reactive<boolean>
+  readonly onToggle: Action
+}) => (
+  <tr data-selected={props.picked}>
+    <td>
+      <input
+        type="checkbox"
+        id={`person-${props.id}`}
+        checked={props.picked}
+        onChange={props.onToggle}
+      />
+    </td>
+    <td>
+      <label for={`person-${props.id}`}>{Reactive.map(props.user, (now) => now.name)}</label>
+    </td>
+    <td>{Reactive.map(props.user, (now) => now.email)}</td>
+  </tr>
 )
 
-const PeoplePanel = Component.make(
-  {},
-  function* PeoplePanel() {
+const PeoplePanel = Effect.fn("PeoplePanel")(
+  function* () {
     const users = yield* UsersQuery.ask()
     const people = yield* PeopleStore
     const rows = yield* pipe(
@@ -5986,7 +5988,7 @@ const PeoplePanel = Component.make(
       ...(yield* exporting()),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="people" aria-label="People">
       <h2>People</h2>
       <p>
@@ -6023,7 +6025,7 @@ const PeoplePanel = Component.make(
         </a>
       </p>
     </section>
-  ),
+  )),
 )
 
 export const People = UsersQuery.beside(PeopleStore.with(PeoplePanel))
@@ -7343,25 +7345,22 @@ Its components: each segment yields two small Effects of its own, children writt
 ```tsx
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Props, Reactive, Router } from "spar"
+import { Reactive, Router } from "spar"
 import type { Query, View } from "spar"
 import type { Found, ServerUnreachable } from "./api.ts"
 import {
   AuthorQuery,
-  Member,
   MemberQuery,
-  Org,
   OrgQuery,
-  Report,
   ReportQuery,
   ReportsQuery,
-  Team,
   TeamQuery,
   memberRoute,
   reportRoute,
   reportsRoute,
   teamRoute,
 } from "./Deep.ts"
+import type { Member, Org, Report, Team } from "./Deep.ts"
 import { DeepMissingView, SegmentView } from "./DeepView.tsx"
 
 type Answer = AsyncResult.AsyncResult<Found, ServerUnreachable>
@@ -7378,6 +7377,8 @@ const statusOf = (result: Answer): string =>
         onFailure: () => "failed",
         onSuccess: () => "loaded",
       })
+
+type At<Of> = { readonly params: Reactive.Reactive<Of> }
 
 type Asked<R> = {
   readonly ask: (
@@ -7399,16 +7400,15 @@ const segment = <Params, R>(
 
 const inner = <Params, Path extends string, R>(
   route: Router.Route<Params, Path>,
-  page: View.Component<{ readonly params: Reactive.Reactive<Params> }, never, R>,
+  page: View.Built<{ readonly params: Reactive.Reactive<Params> }, never, R>,
 ) =>
   Effect.map(
     Router.outlet({ routes: [Router.live(route, page)], otherwise: DeepMissingView }),
     (shown) => ({ inner: shown }),
   )
 
-const ReportPage = Component.make(
-  { params: Props.Reactive(Report) },
-  function* ReportPage({ params }) {
+const ReportPage = Effect.fn("ReportPage")(
+  function* ({ params }: At<typeof Report.Type>) {
     const report = yield* ReportQuery.ask(Reactive.map(params, (now) => now.report))
     const author = yield* AuthorQuery.ask(
       Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
@@ -7416,7 +7416,7 @@ const ReportPage = Component.make(
 
     return { report, author }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="segment" aria-label="Report">
       <h1>
         <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
@@ -7430,52 +7430,36 @@ const ReportPage = Component.make(
         <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
       </p>
     </section>
-  ),
+  )),
 )
 
-const Reports = Component.make(
-  { params: Props.Reactive(Member) },
-  function* Reports({ params }) {
-    return {
-      ...(yield* segment("Reports", ReportsQuery, params, (now) => now.member)),
-      ...(yield* inner(reportRoute, ReportPage)),
-    }
-  },
-  SegmentView,
-)
+const Reports = Effect.fn("Reports")(function* ({ params }: At<typeof Member.Type>) {
+  return {
+    ...(yield* segment("Reports", ReportsQuery, params, (now) => now.member)),
+    ...(yield* inner(reportRoute, ReportPage)),
+  }
+}, Effect.map(SegmentView))
 
-const MemberSegment = Component.make(
-  { params: Props.Reactive(Member) },
-  function* MemberSegment({ params }) {
-    return {
-      ...(yield* segment("Member", MemberQuery, params, (now) => now.member)),
-      ...(yield* inner(reportsRoute, Reports)),
-    }
-  },
-  SegmentView,
-)
+const MemberSegment = Effect.fn("MemberSegment")(function* ({ params }: At<typeof Member.Type>) {
+  return {
+    ...(yield* segment("Member", MemberQuery, params, (now) => now.member)),
+    ...(yield* inner(reportsRoute, Reports)),
+  }
+}, Effect.map(SegmentView))
 
-const TeamSegment = Component.make(
-  { params: Props.Reactive(Team) },
-  function* TeamSegment({ params }) {
-    return {
-      ...(yield* segment("Team", TeamQuery, params, (now) => now.team)),
-      ...(yield* inner(memberRoute, MemberSegment)),
-    }
-  },
-  SegmentView,
-)
+const TeamSegment = Effect.fn("TeamSegment")(function* ({ params }: At<typeof Team.Type>) {
+  return {
+    ...(yield* segment("Team", TeamQuery, params, (now) => now.team)),
+    ...(yield* inner(memberRoute, MemberSegment)),
+  }
+}, Effect.map(SegmentView))
 
-export const OrgSegment = Component.make(
-  { params: Props.Reactive(Org) },
-  function* OrgSegment({ params }) {
-    return {
-      ...(yield* segment("Organisation", OrgQuery, params, (now) => now.org)),
-      ...(yield* inner(teamRoute, TeamSegment)),
-    }
-  },
-  SegmentView,
-)
+export const OrgSegment = Effect.fn("OrgSegment")(function* ({ params }: At<typeof Org.Type>) {
+  return {
+    ...(yield* segment("Organisation", OrgQuery, params, (now) => now.org)),
+    ...(yield* inner(teamRoute, TeamSegment)),
+  }
+}, Effect.map(SegmentView))
 ```
 
 ## apps/sidebar/src/AgentPage.tsx
@@ -7485,7 +7469,7 @@ A page: route params in, a failure recovered, a loading view, a child that calls
 ```tsx
 import { Cause, Effect, Option, Schedule, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Query, Reactive, Router, View } from "spar"
+import { Query, Reactive, Router, View } from "spar"
 import { BoardStore } from "./BoardStore.ts"
 import type { Agent, Board } from "./domain.ts"
 import { Notes } from "./Notes.tsx"
@@ -7525,14 +7509,13 @@ const recordText = (
     onSuccess: ({ value }) => `The server started this agent as ${value.key}.`,
   })
 
-const ServerRecord = Component.make(
-  { name: Schema.String },
-  function* ServerRecord({ name }) {
+const ServerRecord = Effect.fn("ServerRecord")(
+  function* ({ name }: { readonly name: string }) {
     const record: Query.Handle<Started, NoRecord | ServerUnreachable> = yield* RecordQuery.ask(name)
 
     return { text: Reactive.map(record.result, (result) => recordText(name, result)) }
   },
-  (props) => <p aria-label="Server record">{props.text}</p>,
+  Effect.map((props) => <p aria-label="Server record">{props.text}</p>),
 )
 
 const projectOf = (board: Board, agent: Agent): string =>
@@ -7568,14 +7551,13 @@ const agentNamed = Effect.fnUntraced(function* (id: string) {
 })
 
 export const AgentPage = pipe(
-  Component.make(
-    { id: Schema.String },
-    function* AgentPage({ id }) {
+  Effect.fn("AgentPage")(
+    function* ({ id }: { readonly id: string }) {
       const router = yield* Router.Router
 
       return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
     },
-    (props) => (
+    Effect.map((props) => (
       <section>
         <p>
           <a
@@ -7602,7 +7584,7 @@ export const AgentPage = pipe(
           {props.pinLabel}
         </button>
       </section>
-    ),
+    )),
   ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),
@@ -7615,7 +7597,7 @@ The shell: the router's outlet and the second place the notes unit is mounted, e
 
 ```tsx
 import { Effect } from "effect"
-import { Component, Handle, Router, View } from "spar"
+import { Handle, Router, View } from "spar"
 import { Toast } from "@spar/ui"
 import { AgentPage } from "./AgentPage.tsx"
 import { deepExample, orgRoute, reportRoute } from "./Deep.ts"
@@ -7641,9 +7623,8 @@ const pages = Router.outlet({
   otherwise: MissingPageView,
 })
 
-export const Shell = Component.make(
-  {},
-  function* Shell() {
+export const Shell = Effect.fn("Shell")(
+  function* () {
     const main = yield* Handle.make
     const router = yield* Router.Router
 
@@ -7651,7 +7632,7 @@ export const Shell = Component.make(
 
     return { main, deep: router.link(reportRoute, deepExample), page: yield* pages }
   },
-  (props) => (
+  Effect.map((props) => (
     <div class="shell">
       <header class="topbar">
         <strong class="brand">Spar showcase</strong>
@@ -7675,7 +7656,7 @@ export const Shell = Component.make(
       </main>
       <Toast.Viewport />
     </div>
-  ),
+  )),
 )
 ```
 

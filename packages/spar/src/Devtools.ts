@@ -907,7 +907,7 @@ const componentOf = (seen: Seen, placed: Placed, snapshot: UiState.Snapshot): Co
   place: placed.path.join(" / "),
   services: placed.services,
   recovers: seen.recovers,
-  props: Shown.allShown(seen.fields, seen.props),
+  props: Shown.allShown(seen.fields, seen.props, seen.built),
   state: Object.fromEntries(
     snapshot
       .filter((entry) => samePath(entry.path, placed.path))
@@ -980,7 +980,10 @@ const detailsOf = (
     onNone: () => "None: a view cannot reach a service",
     onSome: (placed) => placed.services.join(", "),
   }),
-  props: factsOf(Shown.allShown(seen.fields, seen.props), seen.props),
+  props: factsOf(Shown.allShown(seen.fields, seen.props, seen.built), {
+    ...Object(seen.built),
+    ...Object(seen.props),
+  }),
   recovers: seen.recovers.join(". "),
   state: Option.match(seen.placed, {
     onNone: () => [],

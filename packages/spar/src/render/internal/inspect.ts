@@ -14,6 +14,7 @@ export type Seen = {
   readonly name: string
   readonly fields: Fields | undefined
   readonly props: unknown
+  readonly built: unknown
   readonly placed: Option.Option<Placed>
   readonly recovers: ReadonlyArray<string>
 }
@@ -34,11 +35,17 @@ export class Inspecting {
   readonly seen = new Map<number, Seen>()
   readonly last = Cell.make(0)
 
-  draw(name: string, fields: Fields | undefined, props: unknown, element: Element): Element {
+  draw(
+    name: string,
+    fields: Fields | undefined,
+    props: unknown,
+    element: Element,
+    built?: unknown,
+  ): Element {
     const id = this.last.read() + 1
 
     this.last.write(id)
-    this.seen.set(id, { id, name, fields, props, placed: Option.none(), recovers: [] })
+    this.seen.set(id, { id, name, fields, props, built, placed: Option.none(), recovers: [] })
 
     return markedElement(element, id)
   }
@@ -71,10 +78,11 @@ export const drawn = (
   fields: Fields | undefined,
   props: unknown,
   element: Element,
+  built?: unknown,
 ): Element =>
   Option.match(inspecting.read(), {
     onNone: () => element,
-    onSome: (inspector) => inspector.draw(name, fields, props, element),
+    onSome: (inspector) => inspector.draw(name, fields, props, element, built),
   })
 
 const markOf = (target: unknown): Option.Option<number> => {

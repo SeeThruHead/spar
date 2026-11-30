@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { Component, Handle, Router, View } from "spar"
+import { Handle, Router, View } from "spar"
 import { Toast } from "@spar/ui"
 import { AgentPage } from "./AgentPage.tsx"
 import { deepExample, orgRoute, reportRoute } from "./Deep.ts"
@@ -25,9 +25,8 @@ const pages = Router.outlet({
   otherwise: MissingPageView,
 })
 
-export const Shell = Component.make(
-  {},
-  function* Shell() {
+export const Shell = Effect.fn("Shell")(
+  function* () {
     const main = yield* Handle.make
     const router = yield* Router.Router
 
@@ -35,7 +34,7 @@ export const Shell = Component.make(
 
     return { main, deep: router.link(reportRoute, deepExample), page: yield* pages }
   },
-  (props) => (
+  Effect.map((props) => (
     <div class="shell">
       <header class="topbar">
         <strong class="brand">Spar showcase</strong>
@@ -59,5 +58,5 @@ export const Shell = Component.make(
       </main>
       <Toast.Viewport />
     </div>
-  ),
+  )),
 )
