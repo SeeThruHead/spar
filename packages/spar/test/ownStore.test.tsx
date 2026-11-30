@@ -51,6 +51,7 @@ describe("a store of your own, on the render core's public API only", () => {
           Timeline.Recorder,
           Option.some(({ kind, name }) => Ref.update(noted, (all) => [...all, `${kind} ${name}`])),
         ),
+        Effect.provideService(View.SlowAfter, Number.POSITIVE_INFINITY),
         Effect.forkScoped({ startImmediately: true }),
       )
       yield* Testing.find("heading", "Page")
