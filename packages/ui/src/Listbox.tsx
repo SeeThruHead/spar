@@ -1,35 +1,16 @@
-import { Effect, pipe, Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Held, Props, View } from "spar"
 import type { Action, Reactive } from "spar"
 import { Choice } from "./headless/Choice.ts"
 import * as Headless from "./headless/Listbox.ts"
-
-const List = pipe(
-  Effect.fn("ListboxList")(
-    function* ({ listbox }: { readonly listbox: Headless.Listbox }) {
-      return yield* Headless.popup(listbox)
-    },
-    Effect.map(
-      View.of(({ part, options }) => (
-        <ul use={part} class="spar-menu spar-listbox">
-          {options.map((option) => (
-            <li key={option.value} use={option.part}>
-              {option.label}
-            </li>
-          ))}
-        </ul>
-      )),
-    ),
-    Props.of({ listbox: Headless.Listbox }),
-  ),
-  View.portal,
-)
+import { ListboxList } from "./ListboxList.tsx"
 
 export const Listbox = Effect.fn("Listbox")(
   function* (props: {
     readonly label: string
     readonly name: string
     readonly choices: ReadonlyArray<Choice>
+    readonly placeholder?: string
     readonly value: Reactive.Reactive<string>
     readonly onChange: (given: string) => Action
     readonly open?: Held.Given<boolean>
@@ -38,6 +19,7 @@ export const Listbox = Effect.fn("Listbox")(
       label: props.label,
       name: props.name,
       choices: props.choices,
+      placeholder: props.placeholder ?? "",
       value: { value: props.value, onAsk: props.onChange },
       open: props.open ?? null,
     })
@@ -51,7 +33,7 @@ export const Listbox = Effect.fn("Listbox")(
           {props.listbox.text}
         </button>
         <input use={props.listbox.field} />
-        {props.open ? <List listbox={props.listbox} /> : null}
+        {props.open ? <ListboxList listbox={props.listbox} /> : null}
       </span>
     )),
   ),
@@ -59,6 +41,7 @@ export const Listbox = Effect.fn("Listbox")(
     label: Schema.String,
     name: Schema.String,
     choices: Schema.Array(Choice),
+    placeholder: Schema.optionalKey(Schema.String),
     value: Props.Reactive(Schema.String),
     onChange: Props.Callback(Schema.String),
     open: Schema.optionalKey(Held.Given(Schema.Boolean)),

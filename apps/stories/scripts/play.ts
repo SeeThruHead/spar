@@ -44,6 +44,12 @@ const server = Bun.serve({
 const shows = (page: Page, label: string, text: string): Promise<void> =>
   page.getByLabel(label, { exact: true }).filter({ hasText: text }).waitFor({ timeout: 5000 })
 
+const retype = async (box: Locator, text: string): Promise<void> => {
+  await box.focus()
+  await box.press("ControlOrMeta+a")
+  await box.pressSequentially(text)
+}
+
 const focusIsOn = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction((expected) => document.activeElement?.textContent?.trim() === expected, name)
 
@@ -912,6 +918,51 @@ const stories: ReadonlyArray<Story> = [
       await focusIsOn(page, "Share")
       await page.keyboard.press("Enter")
       await page.getByRole("dialog", { name: "Sharing" }).waitFor()
+    },
+  },
+  {
+    path: "/lists",
+    title: "Lists",
+    play: async (page) => {
+      const grouped = page.getByRole("combobox", { name: "Grouped" })
+      const some = page.getByRole("combobox", { name: "Some" })
+      const found = page.getByRole("combobox", { name: "Found" })
+      const chips = page.getByRole("combobox", { name: "Chips" })
+
+      await grouped.filter({ hasText: "Pick one" }).click()
+      await page
+        .getByRole("group", { name: "Roots" })
+        .getByRole("option", { name: "Beet" })
+        .waitFor()
+      await page.getByRole("option", { name: "Apricot", disabled: true }).waitFor()
+      await page.keyboard.type("be")
+      await optionHasFocus(page, "Beet")
+      await page.keyboard.press("Enter")
+      await shows(page, "Is grouped", "beet")
+      await some.click()
+      await page.getByRole("option", { name: "Apple" }).click()
+      await page.getByRole("option", { name: "Carrot" }).click()
+      await shows(page, "Is some", "apple, carrot")
+      await page.keyboard.press("Escape")
+      await page.getByRole("listbox").waitFor({ state: "detached" })
+      await retype(found, "acai")
+      await page.getByRole("option", { name: "Açaí" }).click()
+      await shows(page, "Is found", "acai")
+      await retype(found, "zzz")
+      await page.getByText("Nothing like that").waitFor()
+      await page.keyboard.press("Escape")
+      await chips.focus()
+      await page.keyboard.type("car")
+      await page.getByRole("option", { name: "Carrot" }).click()
+      await shows(page, "Are chips", "apple, carrot")
+      await page.getByRole("button", { name: "Remove Apple" }).click()
+      await shows(page, "Are chips", "carrot")
+      await chips.focus()
+      await page.keyboard.press("Backspace")
+      await page.getByRole("button", { name: "Remove Carrot" }).waitFor({ state: "detached" })
+      await retype(chips, "be")
+      await page.getByRole("listbox", { name: "Chips" }).waitFor()
+      await staysOnScreen(page, "listbox")
     },
   },
   {
