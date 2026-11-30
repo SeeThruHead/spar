@@ -3,6 +3,7 @@ import * as App from "./app.ts"
 import { check, checkAll, checkNames, format, isViewFile } from "./check.ts"
 import { nameComponents } from "./names.ts"
 import type { Options } from "./names.ts"
+import { writtenBy } from "./writtenBy.ts"
 
 const viewProblems = (source: string, id: string) => {
   if (isViewFile(id)) return check(id, source)
@@ -28,10 +29,17 @@ export const wholeProgram = (ids: ReadonlyArray<string>): string =>
     ),
   )
 
+type Tests = { readonly defineCacheKeyGenerator: (key: () => string) => void }
+
 const plugin = (problemsIn: (source: string, id: string) => string, options: Options) =>
   ({
     name: "spar-jsx",
     enforce: "pre",
+    configureVitest: ({ defineCacheKeyGenerator }: Tests): void => {
+      const key = writtenBy(options)
+
+      defineCacheKeyGenerator(() => key)
+    },
     buildEnd(this: { readonly getModuleIds: () => Iterable<string> }) {
       const problems = wholeProgram([...this.getModuleIds()])
       if (problems !== "") throw new Error(problems)
