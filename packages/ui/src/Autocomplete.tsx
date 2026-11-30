@@ -3,7 +3,7 @@ import { Events, Handle, Props, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { ComboboxList, activeId, matching, steppedTo } from "./Combobox.tsx"
 import { Ids } from "./ids.ts"
-import type { Choice } from "./Listbox.tsx"
+import type { Choice } from "./headless/Choice.ts"
 
 const stepping: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp"])
 

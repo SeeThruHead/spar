@@ -1,7 +1,7 @@
-import { Handle, Props, UiState, View } from "spar"
-import type { Action } from "spar"
-import { Array, Effect, Option, Schema } from "effect"
-import { along, focusAt } from "./roving.ts"
+import { Effect, Schema } from "effect"
+import type { Array } from "effect"
+import { Held, Props, View } from "spar"
+import * as Headless from "./headless/Tabs.ts"
 
 export const Tab = Schema.Struct({
   id: Schema.String,
@@ -12,63 +12,38 @@ export const Tab = Schema.Struct({
 export type Tab = typeof Tab.Type
 
 export const Tabs = Effect.fn("Tabs")(
-  function* (props: { readonly label: string; readonly tabs: Array.NonEmptyReadonlyArray<Tab> }) {
-    const selected = yield* UiState.make("selected", Schema.String, props.tabs[0].id)
-    const handles = yield* Effect.forEach(props.tabs, () => Handle.make)
-    const ids = props.tabs.map((tab) => tab.id)
-    const target = yield* along
-    const go = (index: number): Action => [
-      Option.toArray(Array.get(ids, index)).map((id) => UiState.set(selected, id)),
-      focusAt(handles, index),
-    ]
-
-    return {
+  function* (props: {
+    readonly label: string
+    readonly tabs: Array.NonEmptyReadonlyArray<Tab>
+    readonly selected?: Held.Given<string>
+  }) {
+    return yield* Headless.make({
       label: props.label,
-      selected: UiState.value(selected),
-      tabs: Array.zip(props.tabs, handles).map(([tab, handle], index) => ({
-        ...tab,
-        handle,
-        onSelect: UiState.set(selected, tab.id),
-        onKey: (event: KeyboardEvent) =>
-          Option.match(target(event.key, index, ids.length), { onNone: () => [], onSome: go }),
-      })),
-    }
+      tabs: props.tabs,
+      selected: props.selected ?? null,
+    })
   },
   Effect.map(
-    View.of(({ label, selected, tabs }) => (
+    View.of(({ list, tabs }) => (
       <div class="spar-tabs">
-        <div role="tablist" aria-label={label}>
+        <div use={list}>
           {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              ref={tab.handle}
-              type="button"
-              role="tab"
-              id={`${tab.id}-tab`}
-              aria-controls={`${tab.id}-panel`}
-              aria-selected={selected === tab.id}
-              tabIndex={selected === tab.id ? 0 : -1}
-              onClick={tab.onSelect}
-              onKeydown={tab.onKey}
-            >
+            <button key={tab.id} use={tab.tab}>
               {tab.title}
             </button>
           ))}
         </div>
         {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            role="tabpanel"
-            id={`${tab.id}-panel`}
-            aria-labelledby={`${tab.id}-tab`}
-            hidden={selected !== tab.id}
-            tabIndex={0}
-          >
+          <div key={tab.id} use={tab.panel}>
             {tab.content}
           </div>
         ))}
       </div>
     )),
   ),
-  Props.of({ label: Schema.String, tabs: Schema.NonEmptyArray(Tab) }),
+  Props.of({
+    label: Schema.String,
+    tabs: Schema.NonEmptyArray(Tab),
+    selected: Schema.optionalKey(Held.Given(Schema.String)),
+  }),
 )

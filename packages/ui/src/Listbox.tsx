@@ -1,12 +1,9 @@
 import { Events, Handle, Overlay, Props, UiState, View } from "spar"
 import type { Action, Reactive } from "spar"
 import { Array, Effect, Option, pipe, Schema } from "effect"
+import { Choice } from "./headless/Choice.ts"
 import { Ids } from "./ids.ts"
 import { focusAt, target } from "./roving.ts"
-
-export const Choice = Schema.Struct({ value: Schema.String, label: Schema.String })
-
-export type Choice = typeof Choice.Type
 
 const startsWith = (choice: Choice, typed: string): boolean =>
   choice.label.toLowerCase().startsWith(typed.toLowerCase())

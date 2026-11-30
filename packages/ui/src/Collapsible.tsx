@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
-import { Props, UiState, View } from "spar"
+import { Held, Props, View } from "spar"
 import type { Element } from "spar"
+import * as Headless from "./headless/Collapsible.ts"
 
 export const Collapsible = Effect.fn("Collapsible")(
   function* (props: {
@@ -8,29 +9,21 @@ export const Collapsible = Effect.fn("Collapsible")(
     readonly label: string
     readonly startsOpen: boolean
     readonly content: Element
+    readonly open?: Held.Given<boolean>
   }) {
-    const open = yield* UiState.make("open", Schema.Boolean, props.startsOpen)
+    const parts = yield* Headless.make({
+      id: props.id,
+      startsOpen: props.startsOpen,
+      open: props.open ?? null,
+    })
 
-    return {
-      ...props,
-      open: UiState.value(open),
-      onToggle: UiState.update(open, (now) => !now),
-    }
+    return { label: props.label, content: props.content, parts }
   },
   Effect.map(
     View.of((props) => (
       <div class="spar-collapsible">
-        <button
-          type="button"
-          aria-expanded={props.open}
-          aria-controls={`${props.id}-content`}
-          onClick={props.onToggle}
-        >
-          {props.label}
-        </button>
-        <div id={`${props.id}-content`} hidden={!props.open}>
-          {props.content}
-        </div>
+        <button use={props.parts.trigger}>{props.label}</button>
+        <div use={props.parts.content}>{props.content}</div>
       </div>
     )),
   ),
@@ -39,5 +32,6 @@ export const Collapsible = Effect.fn("Collapsible")(
     label: Schema.String,
     startsOpen: Schema.Boolean,
     content: Props.Element,
+    open: Schema.optionalKey(Held.Given(Schema.Boolean)),
   }),
 )

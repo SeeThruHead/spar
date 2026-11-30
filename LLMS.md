@@ -2454,7 +2454,8 @@ handler that only sometimes takes a key over.
 #### Headless
 
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
-`AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu` and `Menubar`. `make` is yielded
+`AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
+`Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu` and `Table`. `make` is yielded
 in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
 
@@ -2484,8 +2485,11 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
 - A part has no class and no style, but for where a popup is placed and how far a drawer is pulled. What
   to style by is `data-state` (`open` or `closed`), and a drawer's `data-side`.
 - The components above are these with the kit's classes.
-- `make` takes `open`: `null`, or a `Held.Given` when the app holds it. The components take it as an
-  optional `open`. The app may refuse: the overlay stays as it was, and so does the focus.
+- `make` takes what is held, such as `open`, `selected`, `value` or `sort`: `null`, or a `Held.Given` when the
+  app holds it. The components take it as an optional prop. The app may refuse: the component stays as it
+  was, and so does the focus.
+- `Toggle.part({ pressed, onToggle })` and `RadioGroup.make({ id, field, choices })` hold nothing and are not
+  Effects.
 
 
 # State, events that interleave, and server data
