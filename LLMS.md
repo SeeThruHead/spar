@@ -1292,6 +1292,9 @@ As the last step of a component, inline or by name:
   `{props.count > 0 && <Badge />}`. An arm can be JSX, text or nothing (`null`, `undefined`, `false`),
   and holds expressions and conditions of its own. It is drawn when it is first shown and closed when
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
+- What a view shows is text, a number, JSX, nothing, a list of these, or a `Reactive` of them. Anything
+  else (a record, a function, `true`, an Effect, a Stream) is refused when it is drawn
+  (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing.
 - UI state is a handle, so testing it would always hold. The build refuses it
   (`SPAR_HANDLE_READ_AS_VALUE`) where a prop is typed as `UiState` or `Reactive` in the file, declared with
   `Props.State`, or made by the component's own Effect.
@@ -5055,9 +5058,17 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+#### SPAR_CHILD_NOT_DRAWN
+
+A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.
+
+Fix: Give it text, a number, JSX, a list of these, or a Reactive of them: the record's field, Reactive.fromStream for a Stream, or a component for an Effect.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 #### SPAR_ELEMENT_AFTER_TEXT
 
-Something that was shown as text, or as nothing, became an element, which a place for text cannot show.
+Something that was shown as text, or as nothing, became an element or a list, which a place for text cannot show.
 
 Fix: Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.
 

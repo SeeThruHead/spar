@@ -15,13 +15,6 @@ const isNumeric = Predicate.or(Predicate.isNumber, Predicate.isBigInt)
 
 const isAttributeText = Predicate.or(Predicate.isString, isNumeric)
 
-export const toText = (value: unknown): string => {
-  if (Predicate.isString(value)) return value
-  if (isNumeric(value)) return `${value}`
-
-  return ""
-}
-
 export const create = (page: Document, tag: string, namespace: Namespace): Host => {
   if (namespace === "svg") return page.createElementNS(svgNamespace, tag)
 
@@ -32,8 +25,8 @@ export const insert = (parent: Node, node: Node, before: Node | null): void => {
   parent.insertBefore(node, before)
 }
 
-export const setText = (node: Text, value: unknown): void => {
-  node.data = toText(value)
+export const setText = (node: Text, text: string): void => {
+  node.data = text
 }
 
 const isProperty = (node: Host, name: string): boolean => {
@@ -63,7 +56,7 @@ const booleanText = (name: string, value: boolean): string | undefined => {
 
 export const attributeText = (name: string, value: unknown): string | undefined => {
   if (Predicate.isBoolean(value)) return booleanText(name, value)
-  if (isAttributeText(value)) return toText(value)
+  if (isAttributeText(value)) return String(value)
 
   return undefined
 }
@@ -99,7 +92,7 @@ export const cssName = (name: string): string => {
 }
 
 export const styleText = (value: unknown): string | undefined =>
-  isAttributeText(value) ? toText(value) : undefined
+  isAttributeText(value) ? String(value) : undefined
 
 export const setStyle = (node: Host, name: string, value: unknown): void => {
   const text = styleText(value)

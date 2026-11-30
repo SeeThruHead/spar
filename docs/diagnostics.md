@@ -224,9 +224,17 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_CHILD_NOT_DRAWN
+
+A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.
+
+Fix: Give it text, a number, JSX, a list of these, or a Reactive of them: the record's field, Reactive.fromStream for a Stream, or a component for an Effect.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_ELEMENT_AFTER_TEXT
 
-Something that was shown as text, or as nothing, became an element, which a place for text cannot show.
+Something that was shown as text, or as nothing, became an element or a list, which a place for text cannot show.
 
 Fix: Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.
 

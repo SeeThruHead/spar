@@ -19,7 +19,7 @@ const newKey = (element: object): string => {
 }
 
 const keyOf = (value: unknown): string =>
-  Predicate.isObject(value) ? (keys.get(value) ?? newKey(value)) : String(value)
+  Predicate.isObjectKeyword(value) ? (keys.get(value) ?? newKey(value)) : String(value)
 
 const drawn = (value: unknown): Element => (isElement(value) ? value : fragment([value]))
 

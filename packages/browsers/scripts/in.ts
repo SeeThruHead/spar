@@ -27,7 +27,9 @@ const runtimes: ReadonlyArray<Runtime> = [
 const wantsContainer = engine() === "webkit" && process.platform === "linux"
 
 const listening = async (left: number): Promise<boolean> => {
-  const answered = await fetch(`http://127.0.0.1:${port}/`).then(
+  const answered = await fetch(`http://127.0.0.1:${port}/`, {
+    signal: AbortSignal.timeout(2000),
+  }).then(
     () => true,
     () => false,
   )
