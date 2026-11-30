@@ -9,9 +9,23 @@ export const PartTypeId = "~spar/Part"
 
 type Attributes = Readonly<Record<string, unknown>>
 
-export type Part = { readonly [PartTypeId]: Attributes }
+export const PartOnTypeId = "~spar/PartOn"
 
-export const isPart = (value: unknown): value is Part => Predicate.hasProperty(value, PartTypeId)
+export type Part = { readonly [PartTypeId]: Attributes; readonly [PartOnTypeId]?: never }
+
+export type InputPart = {
+  readonly [PartTypeId]: Attributes
+  readonly [PartOnTypeId]: "input"
+}
+
+type AnyPart = Part | InputPart
+
+const isAnyPart = (value: unknown): value is AnyPart => Predicate.hasProperty(value, PartTypeId)
+
+export const isInputPart = (value: unknown): value is InputPart =>
+  isAnyPart(value) && PartOnTypeId in value
+
+export const isPart = (value: unknown): value is Part => isAnyPart(value) && !isInputPart(value)
 
 const isLeftOut = (value: unknown): boolean => Predicate.isNullish(value) || value === false
 
@@ -31,7 +45,7 @@ const disagreeing = (name: string): Error =>
 
 const partsIn = (used: unknown): ReadonlyArray<Attributes> => {
   if (isLeftOut(used)) return []
-  if (isPart(used)) return [used[PartTypeId]]
+  if (isAnyPart(used)) return [used[PartTypeId]]
   if (Array.isArray(used)) return used.flatMap(partsIn)
 
   throw refused(used)

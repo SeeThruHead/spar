@@ -1,9 +1,15 @@
-import { Schema } from "effect"
+import { Array, Option, Schema } from "effect"
 import type { Held } from "spar"
 
 export const Choice = Schema.Struct({ value: Schema.String, label: Schema.String })
 
 export type Choice = typeof Choice.Type
+
+export const labelOf = (choices: ReadonlyArray<Choice>, value: string): string =>
+  Option.match(
+    Array.findFirst(choices, (choice) => choice.value === value),
+    { onNone: () => "", onSome: (choice) => choice.label },
+  )
 
 export type Values = ReadonlyArray<string>
 

@@ -210,6 +210,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "'class' does not exist in type",
   },
   {
+    file: "input-part-on-a-button.tsx",
+    rule: "Using an input's part on another element, where what it reads is not there",
+    by: "types",
+    expect: "Type 'InputPart' is not assignable",
+  },
+  {
+    file: "input-part-bound-to-a-store.ts",
+    rule: "Binding the text of an input's part to a store, where what is typed could be replaced",
+    by: "types",
+    expect: "is not assignable to parameter of type 'InputPartAttributes'",
+  },
+  {
     file: "function-tag-wrong-prop.tsx",
     rule: "Giving a function used as a tag a Reactive of another type than its prop",
     by: "types",
