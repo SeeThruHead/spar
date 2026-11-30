@@ -1,0 +1,3 @@
+[submodule "vendor/pleat"]
+	path = vendor/pleat
+	url = https://github.com/Manzanita-Research/pleat.git

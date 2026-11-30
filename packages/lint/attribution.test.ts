@@ -11,10 +11,13 @@ const repoRoot = `${process.cwd()}/../..`
 
 const guardFiles = new Set(["packages/lint/attribution.ts", "packages/lint/attribution.test.ts"])
 
+const submodule = "160000 "
+
 const trackedText = Effect.gen(function* () {
-  const files = (yield* git(["-C", repoRoot, "ls-files"]))
+  const files = (yield* git(["-C", repoRoot, "ls-files", "--stage"]))
     .split("\n")
-    .filter((file) => file.length > 0)
+    .filter((line) => line.length > 0 && !line.startsWith(submodule))
+    .map((line) => line.replace(/^[^\t]*\t/, ""))
     .filter((file) => !guardFiles.has(file))
 
   return yield* Effect.forEach(
