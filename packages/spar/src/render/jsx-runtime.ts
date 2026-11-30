@@ -1,6 +1,6 @@
 import { Effect, Predicate } from "effect"
 import type { Handler } from "./internal/action.ts"
-import { TypeId, nameOf } from "./internal/component.ts"
+import { TypeId, atOf, nameOf } from "./internal/component.ts"
 import { drawingView, writtenHere } from "./internal/drawing.ts"
 import { fragment, intrinsic } from "./internal/element.ts"
 import type { Element as SparElement } from "./internal/element.ts"
@@ -189,7 +189,7 @@ export const jsx = <Props extends Readonly<Record<string, unknown>>>(
 
   const name = nameOf(tag)
 
-  return placedIn(writtenHere(), name, mountedEffect(name, props, drawn))
+  return placedIn(writtenHere(), name, mountedEffect(name, props, drawn, atOf(tag)))
 }
 
 export const jsxs = jsx

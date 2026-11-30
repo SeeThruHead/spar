@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Renderer, Server } from "spar"
-import { nameOf } from "../src/render/internal/component.ts"
+import { atOf, nameOf } from "../src/render/internal/component.ts"
 import { nameless } from "../src/transform/nameless.ts"
 import { check, checkNames } from "../src/transform/check.ts"
 
@@ -108,6 +108,7 @@ describe("a component that could not be named", () => {
   it("does not mount when a build could not see it", () => {
     expect(() => nameOf({ name: "" })).toThrow("SPAR_COMPONENT_WITHOUT_A_NAME")
     expect(nameOf({ name: "Cart" })).toBe("Cart")
+    expect(atOf({ name: "Cart" })).toBe("")
     expect(nameOf(Object.assign({ name: "Cart" }, { displayName: "Shown" }))).toBe("Shown")
     expect(nameOf(Object.assign({ name: "Cart" }, { displayName: 1 }))).toBe("Cart")
   })

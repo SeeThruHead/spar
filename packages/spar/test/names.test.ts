@@ -2,40 +2,38 @@ import { describe, expect, it } from "vitest"
 import { named } from "../src/render/named.ts"
 import { nameComponents } from "../src/transform/names.ts"
 
+const naming = (file: string, source: string) =>
+  nameComponents(file, source).replace(/"[^"\s]+:\d+:\d+"/g, "AT")
+
 const first = `import { named as __sparNamed } from "spar/named"; `
 
-const call = (name: string, value: string) => `/* @__PURE__ */ __sparNamed("${name}", ${value})`
+const call = (name: string, value: string) => `/* @__PURE__ */ __sparNamed("${name}", ${value}, AT)`
 
 const says = (name: string, value: string) =>
-  `/* @__PURE__ */ Object.defineProperty(${value}, "name", { value: "${name}", configurable: true })`
+  `/* @__PURE__ */ Object.defineProperties(${value}, { name: { value: "${name}", configurable: true }, "~spar/at": { value: AT, configurable: true } })`
 
-const unchanged = (source: string) => expect(nameComponents("a.tsx", source)).toBe(source)
+const unchanged = (source: string) => expect(naming("a.tsx", source)).toBe(source)
 
 describe("naming components in a build, so a minifier cannot take their names away", () => {
   it("names the function of a Component.make, whichever kind it is", () => {
-    expect(
-      nameComponents("a.tsx", "export const A = Component.make({}, function* Built() {}, View)"),
-    ).toBe(
+    expect(naming("a.tsx", "export const A = Component.make({}, function* Built() {}, View)")).toBe(
       `${first}export const A = Component.make({}, ${call("Built", "function* Built() {}")}, View)`,
     )
     expect(
-      nameComponents(
-        "a.ts",
-        `import { Component } from "spar"\nComponent.make({}, function V() {})`,
-      ),
+      naming("a.ts", `import { Component } from "spar"\nComponent.make({}, function V() {})`),
     ).toBe(
       `${first}import { Component } from "spar"\nComponent.make({}, ${call("V", "function V() {}")})`,
     )
   })
 
   it("names a component that is an Effect after its constant", () => {
-    expect(
-      nameComponents("a.tsx", `const A = Effect.fn("A")(function* () {}, Effect.map(V))`),
-    ).toBe(`const A = ${says("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`)
-    expect(nameComponents("a.tsx", "const A = () => Effect.succeed(<p />)")).toBe(
+    expect(naming("a.tsx", `const A = Effect.fn("A")(function* () {}, Effect.map(V))`)).toBe(
+      `const A = ${says("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`,
+    )
+    expect(naming("a.tsx", "const A = () => Effect.succeed(<p />)")).toBe(
       `${first}const A = ${call("A", "() => Effect.succeed(<p />)")}`,
     )
-    expect(nameComponents("a.tsx", "const A = function () { return <p /> }")).toBe(
+    expect(naming("a.tsx", "const A = function () { return <p /> }")).toBe(
       `${first}const A = ${call("A", "function () { return <p /> }")}`,
     )
   })
@@ -43,39 +41,45 @@ describe("naming components in a build, so a minifier cannot take their names aw
   it("names an Effect component by what its Effect.fn says, wherever it is written", () => {
     const made = `Effect.fn("Thread")(function* () {}, Effect.map(V))`
 
-    expect(nameComponents("a.tsx", `const Loaded = ${made}`)).toBe(
-      `const Loaded = ${says("Thread", made)}`,
-    )
-    expect(nameComponents("a.tsx", `export const Thread = pipe(${made}, View.portal)`)).toBe(
+    expect(naming("a.tsx", `const Loaded = ${made}`)).toBe(`const Loaded = ${says("Thread", made)}`)
+    expect(naming("a.tsx", `export const Thread = pipe(${made}, View.portal)`)).toBe(
       `export const Thread = pipe(${says("Thread", made)}, View.portal)`,
     )
-    expect(nameComponents("a.tsx", `const make = () => ${made}`)).toBe(
+    expect(naming("a.tsx", `const make = () => ${made}`)).toBe(
       `const make = () => ${says("Thread", made)}`,
     )
-    expect(nameComponents("a.tsx", `pipe(Effect.fn("A", { kind: "client" })(load), run)`)).toBe(
+    expect(naming("a.tsx", `pipe(Effect.fn("A", { kind: "client" })(load), run)`)).toBe(
       `pipe(${says("A", `Effect.fn("A", { kind: "client" })(load)`)}, run)`,
     )
     unchanged(`const load = Effect.fn("Server.load")(function* () {})`)
     unchanged(`const load = Effect.fn("load")(function* () {})`)
   })
 
+  it("says where each was written, from where the build runs", () => {
+    const file = `${process.cwd()}/src/Cart.tsx`
+    const source = 'const a = 1\nexport const Cart = Effect.fn("Cart")(load)\nconst B = () => <p />'
+
+    expect(nameComponents(file, source)).toContain('"~spar/at": { value: "src/Cart.tsx:2:21"')
+    expect(nameComponents(file, source)).toContain('() => <p />, "src/Cart.tsx:3:11")')
+  })
+
   it("names each constant of a file once, innermost and all", () => {
-    expect(nameComponents("a.tsx", "const A = () => <p />\nconst B = () => <i />")).toBe(
+    expect(naming("a.tsx", "const A = () => <p />\nconst B = () => <i />")).toBe(
       `${first}const A = ${call("A", "() => <p />")}\nconst B = ${call("B", "() => <i />")}`,
     )
-    expect(nameComponents("a.tsx", "const A = () => { const B = () => <i />; return B }")).toBe(
+    expect(naming("a.tsx", "const A = () => { const B = () => <i />; return B }")).toBe(
       `${first}const A = ${call("A", `() => { const B = ${call("B", "() => <i />")}; return B }`)}`,
     )
   })
 
   it("names a declared function that draws, from the top of its file", () => {
-    expect(nameComponents("a.tsx", "export function Page() { return <p /> }")).toBe(
+    expect(naming("a.tsx", "export function Page() { return <p /> }")).toBe(
       `${first}__sparNamed("Page", Page); export function Page() { return <p /> }`,
     )
-    expect(nameComponents("a.tsx", "function Page() { return <>a</> }")).toBe(
+    expect(naming("a.tsx", "function Page() { return <>a</> }")).toBe(
       `${first}__sparNamed("Page", Page); function Page() { return <>a</> }`,
     )
-    expect(nameComponents("a.tsx", "export default function Page() { return <p /> }")).toBe(
+    expect(naming("a.tsx", "export default function Page() { return <p /> }")).toBe(
       `${first}__sparNamed("Page", Page); export default function Page() { return <p /> }`,
     )
   })
@@ -99,16 +103,16 @@ describe("naming components in a build, so a minifier cannot take their names aw
   })
 
   it("names a view with Schemas, and any Effect, after its constant", () => {
-    expect(nameComponents("a.tsx", "const A = Props.view({})(() => <p />)")).toBe(
+    expect(naming("a.tsx", "const A = Props.view({})(() => <p />)")).toBe(
       `${first}const A = ${call("A", "Props.view({})(() => <p />)")}`,
     )
-    expect(nameComponents("a.tsx", "const A = Effect.sync(() => 1)")).toBe(
+    expect(naming("a.tsx", "const A = Effect.sync(() => 1)")).toBe(
       `${first}const A = ${call("A", "Effect.sync(() => 1)")}`,
     )
-    expect(nameComponents("a.tsx", "const A = Effect.with(1)(2)")).toBe(
+    expect(naming("a.tsx", "const A = Effect.with(1)(2)")).toBe(
       `${first}const A = ${call("A", "Effect.with(1)(2)")}`,
     )
-    expect(nameComponents("a.tsx", "const A = async function () {}, b = 2")).toBe(
+    expect(naming("a.tsx", "const A = async function () {}, b = 2")).toBe(
       `${first}const A = ${call("A", "async function () {}")}, b = 2`,
     )
   })
@@ -133,22 +137,22 @@ describe("naming components in a build, so a minifier cannot take their names aw
   it("leaves an installed package as it is", () => {
     const source = "export const A = () => <p />"
 
-    expect(nameComponents("/app/node_modules/kit/A.tsx", source)).toBe(source)
+    expect(naming("/app/node_modules/kit/A.tsx", source)).toBe(source)
   })
 
   it("names what Effect.fn names in any file, an installed one included, with no import", () => {
     const source = `export const Load = Effect.fn("Load")(function* () {})`
     const loads = `export const Load = ${says("Load", `Effect.fn("Load")(function* () {})`)}`
 
-    expect(nameComponents("load.ts", source)).toBe(loads)
-    expect(nameComponents("/app/node_modules/kit/Load.ts", source)).toBe(loads)
+    expect(naming("load.ts", source)).toBe(loads)
+    expect(naming("/app/node_modules/kit/Load.ts", source)).toBe(loads)
   })
 
   it("leaves everything else in a plain file that does not use Spar as it is", () => {
     const source = `export const A = () => 1\nconst b = Effect.fn("b")(function* () {})`
 
-    expect(nameComponents("load.ts", source)).toBe(source)
-    expect(nameComponents("load.ts", `import { Query } from "spar"\n${source}`)).toContain(
+    expect(naming("load.ts", source)).toBe(source)
+    expect(naming("load.ts", `import { Query } from "spar"\n${source}`)).toContain(
       `__sparNamed("A", `,
     )
   })
