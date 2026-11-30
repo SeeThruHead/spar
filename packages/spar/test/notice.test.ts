@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Ref } from "effect"
 import { Timeline } from "spar"
-import { noticed } from "../src/internal/notice.ts"
-import { ViewScope } from "../src/internal/viewScope.ts"
+import { noticed } from "../src/render/internal/notice.ts"
+import { ViewScope } from "../src/render/internal/viewScope.ts"
 
 describe("something Spar noticed", () => {
   it.effect("is an entry in the log that names the component it happened in", () =>

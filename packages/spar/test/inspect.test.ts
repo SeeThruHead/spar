@@ -2,8 +2,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema, SubscriptionRef, pipe } from "effect"
 import { Component, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
-import { fragment } from "../src/internal/element.ts"
-import { allShown } from "../src/internal/props.ts"
+import { fragment } from "../src/render/internal/element.ts"
+import { allShown } from "../src/render/internal/props.ts"
 import {
   Inspecting,
   inspecting,
@@ -11,7 +11,7 @@ import {
   recovering,
   sourceOf,
   sourced,
-} from "../src/internal/inspect.ts"
+} from "../src/render/internal/inspect.ts"
 import { Toolbar } from "./components.tsx"
 import { BadgeView } from "./made.tsx"
 import { NoteView, TwiceView } from "./tree.tsx"

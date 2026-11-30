@@ -3,7 +3,7 @@ import { screen } from "@testing-library/dom"
 import { Effect, Option, Ref, Schema } from "effect"
 import { Component, State, Timeline, UiState } from "spar"
 import * as Testing from "spar/testing"
-import * as Dom from "../src/internal/dom.ts"
+import * as Dom from "../src/render/internal/dom.ts"
 import { DraftView } from "./typing.tsx"
 
 const Draft = Component.make(

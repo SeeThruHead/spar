@@ -6,9 +6,9 @@ import { BadgeView, GlossaryView, IconView, PairView, RowsView } from "./graphic
 import { eventually, find, findText, mount } from "spar/testing"
 import { ItemView } from "./views.tsx"
 import type { Item } from "./views.tsx"
-import * as Cell from "../src/internal/cell.ts"
-import { fromCell } from "../src/internal/reactive.ts"
-import type { Mountable } from "../src/View.ts"
+import * as Cell from "../src/render/internal/cell.ts"
+import { fromCell } from "../src/render/internal/reactive.ts"
+import type { Mountable } from "../src/render/View.ts"
 
 const items = (labels: ReadonlyArray<string>): ReadonlyArray<Item> =>
   labels.map((label) => ({ id: label.toLowerCase(), label }))

@@ -13,9 +13,9 @@ import {
   pipe,
 } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
-import { run } from "./internal/action.ts"
-import * as Cell from "./internal/cell.ts"
-import { fromCell, observed } from "./internal/reactive.ts"
+import { run } from "./render/internal/action.ts"
+import * as Cell from "./render/internal/cell.ts"
+import { fromCell, observed } from "./render/internal/reactive.ts"
 import {
   BarView,
   ChangeView,
@@ -40,24 +40,24 @@ import {
   TraceView,
   VeilView,
 } from "./devtools/PanelView.tsx"
-import * as Events from "./Events.ts"
+import * as Events from "./render/Events.ts"
 import * as Spans from "./devtools/spans.ts"
 import { backendPath } from "./devtools/paths.ts"
-import * as Dom from "./internal/dom.ts"
-import { starter } from "./internal/listen.ts"
-import { Inspecting, inspecting, mark, sourceOf } from "./internal/inspect.ts"
-import type { Placed, Seen } from "./internal/inspect.ts"
+import * as Dom from "./render/internal/dom.ts"
+import { starter } from "./render/internal/listen.ts"
+import { Inspecting, inspecting, mark, sourceOf } from "./render/internal/inspect.ts"
+import type { Placed, Seen } from "./render/internal/inspect.ts"
 import * as Outbox from "./Outbox.ts"
-import * as Reactive from "./Reactive.ts"
+import * as Reactive from "./render/Reactive.ts"
 import * as Store from "./Store.ts"
-import * as Timeline from "./Timeline.ts"
-import * as Shown from "./internal/props.ts"
+import * as Timeline from "./render/Timeline.ts"
+import * as Shown from "./render/internal/props.ts"
 import * as Props from "./Props.ts"
 import * as UiState from "./UiState.ts"
 import * as Trees from "./internal/uiTrees.ts"
-import * as View from "./View.ts"
-import { make } from "./Component.ts"
-import { child } from "./internal/viewParts.ts"
+import * as View from "./render/View.ts"
+import { make } from "./render/Component.ts"
+import { child } from "./render/internal/viewParts.ts"
 
 type OutboxService = Context.Service.Shape<typeof Outbox.Outbox>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { named } from "../src/named.ts"
+import { named } from "../src/render/named.ts"
 import { nameComponents } from "../src/transform/names.ts"
 
 const first = `import { named as __sparNamed } from "spar/named"; `

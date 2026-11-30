@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { traced } from "../src/internal/listen.ts"
+import { traced } from "../src/render/internal/listen.ts"
 
 describe("an event's action", () => {
   it("is left alone when there is nothing to do, and is given a span when there is", () => {

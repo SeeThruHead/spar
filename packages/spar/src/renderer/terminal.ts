@@ -1,6 +1,7 @@
-import { Effect, Layer } from "effect"
-import { starter } from "../internal/listen.ts"
-import { Renderer } from "../Renderer.ts"
+import { Effect, Layer, Schema } from "effect"
+import { PropertySymbol } from "happy-dom"
+import { starter } from "../render/internal/listen.ts"
+import { Renderer } from "../render/Renderer.ts"
 import { page } from "./memory.ts"
 
 const blocks = new Set([
@@ -51,6 +52,16 @@ export const frameOf = (target: Node): string =>
     .filter((line) => line.length > 0)
     .join("\n")
 
+const isListening = Schema.is(
+  Schema.Struct({ callback: Schema.declare((value) => value instanceof WeakRef) }),
+)
+
+const weaklyHeldBy = (target: Node): ReadonlyArray<unknown> => {
+  const listeners: ReadonlyArray<unknown> = Reflect.get(target, PropertySymbol.mutationListeners)
+
+  return listeners.filter(isListening).map((listener) => listener.callback.deref())
+}
+
 export const layer = <R>(print: (frame: string) => Effect.Effect<void, never, R>) =>
   Layer.effect(
     Renderer,
@@ -64,14 +75,16 @@ export const layer = <R>(print: (frame: string) => Effect.Effect<void, never, R>
       })
 
       yield* Effect.acquireRelease(
-        Effect.sync(() =>
+        Effect.sync(() => {
           observer.observe(target, {
             subtree: true,
             childList: true,
             characterData: true,
             attributes: true,
-          }),
-        ),
+          })
+
+          return weaklyHeldBy(target)
+        }),
         () => Effect.sync(() => observer.disconnect()),
       )
 

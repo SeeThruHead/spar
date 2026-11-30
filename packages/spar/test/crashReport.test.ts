@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Ref } from "effect"
 import { App } from "spar"
-import { report } from "../src/internal/crash.ts"
+import { report } from "../src/render/internal/crash.ts"
 
 describe("a crash report", () => {
   it.effect(

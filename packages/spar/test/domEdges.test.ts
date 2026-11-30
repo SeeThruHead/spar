@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent } from "@testing-library/dom"
 import { Option } from "effect"
-import { described, typingReplaced, watchTyping } from "../src/internal/dom.ts"
+import { described, typingReplaced, watchTyping } from "../src/render/internal/dom.ts"
 
 const typedInto = (type: string | null): HTMLElement => {
   const field = document.createElement(type === "textarea" ? "textarea" : "input")

@@ -5,7 +5,7 @@ import { Component, Store } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
 import * as State from "../src/State.ts"
-import * as Cell from "../src/internal/cell.ts"
+import * as Cell from "../src/render/internal/cell.ts"
 import { Tree, UiTree } from "../src/internal/uiTree.ts"
 
 const keepingLayer = Layer.sync(UiTree, () => {

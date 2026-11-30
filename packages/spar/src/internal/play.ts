@@ -2,11 +2,11 @@ import { fireEvent, within } from "@testing-library/dom"
 import { Effect, Layer, Option, Schema } from "effect"
 import type { Scope } from "effect"
 import * as App from "../App.ts"
-import * as Renderer from "../Renderer.ts"
+import * as Renderer from "../render/Renderer.ts"
 import { page } from "../renderer/memory.ts"
-import type * as View from "../View.ts"
-import * as Diagnostics from "./said.ts"
-import { OnBrowserScheduler } from "./soon.ts"
+import type * as View from "../render/View.ts"
+import * as Diagnostics from "../render/internal/said.ts"
+import { OnBrowserScheduler } from "../render/internal/soon.ts"
 
 export class NotSettled extends Schema.TaggedError<NotSettled, { readonly brand: unique symbol }>()(
   "NotSettled",
