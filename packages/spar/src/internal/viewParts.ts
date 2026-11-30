@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Layer, Option, Scope } from "effect"
 import { TypeId, isBuilt, isComponent, nameOf } from "./component.ts"
-import { drawingIn, drawnHere } from "./drawing.ts"
+import { drawingIn, writtenHere } from "./drawing.ts"
 import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
 import { drawn, placed } from "./inspect.ts"
@@ -21,7 +21,7 @@ export function component(
   mount: (props: Anything) => Effect.Effect<Element, Anything, Scope.Scope>,
 ): unknown {
   return Object.assign(
-    (props: Anything) => placedIn(drawnHere(), view.displayName, Effect.orDie(mount(props))),
+    (props: Anything) => placedIn(writtenHere(), view.displayName, Effect.orDie(mount(props))),
     { [TypeId]: TypeId, view, mount },
   )
 }

@@ -67,6 +67,22 @@ const Wrapper = Component.make({}, function Wrapper() {
   )
 })
 
+const Opened = Component.make(
+  {},
+  function* Opened() {
+    return { open: yield* UiState.make("open", Schema.String, "open") }
+  },
+  (props) => <output>{props.open}</output>,
+)
+
+const Mixed = () =>
+  Effect.sync(() => (
+    <div>
+      <Opened />
+      <Wrapper />
+    </div>
+  ))
+
 const inside = (amount: number) => (component: Effect.Effect<Element, never, Prices>) =>
   Effect.provide(component, prices(amount))
 
@@ -200,6 +216,13 @@ describe("a component that is an Effect returning its view", () => {
     Effect.gen(function* () {
       yield* Testing.mount(Wrapper)
       yield* shown(["5"])
+    }).pipe(Effect.scoped, Effect.provide(prices(5))),
+  )
+
+  it.live("has components made with Component.make written in its view", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Mixed)
+      yield* shown(["open", "5"])
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 

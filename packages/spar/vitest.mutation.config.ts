@@ -18,7 +18,7 @@ export default defineConfig({
     name: "spar-mutation",
     environment: "happy-dom",
     include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
-    exclude: ["test/bunBuild.test.ts"],
+    exclude: ["test/bunBuild.test.ts", "test/minified.test.ts"],
     coverage: { enabled: false },
   },
 })

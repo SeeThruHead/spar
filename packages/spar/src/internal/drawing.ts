@@ -42,11 +42,14 @@ export const drawingView = (): string | undefined =>
 
 const outside = () => new Error(Diagnostics.text("SPAR_COMPONENT_OUTSIDE_A_VIEW"))
 
-export const drawnHere = (): Context.Context<never> =>
-  Option.getOrThrowWith(current.read(), outside)
+const isInComponent = (context: Context.Context<never>): boolean =>
+  Option.isSome(Context.getOption(context, ViewScope))
 
 const runningHere = (): Option.Option<Context.Context<never>> =>
-  Option.map(Option.fromUndefinedOr(Fiber.getCurrent()), (fiber) => fiber.context)
+  Option.fromUndefinedOr(Fiber.getCurrent()).pipe(
+    Option.map((fiber) => fiber.context),
+    Option.filter(isInComponent),
+  )
 
 export const writtenHere = (): Context.Context<never> =>
   Option.getOrThrowWith(Option.orElse(current.read(), runningHere), outside)
