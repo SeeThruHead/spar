@@ -17,6 +17,12 @@ use over MCP or from a shell.
 If a thing can be done two ways, Spar picks one and refuses the other, at compile time or at
 build time. Do not look for the escape hatch. There is not meant to be one.
 
+Spar is two layers. `spar/render` draws: components, views, reactive values, events, `mount`, with
+no opinion about where data lives. `spar` is that with stores, UI state, queries, forms, the outbox,
+the router, `App`, `Server` and the devtools on top. Write an app on `spar` unless you are told to
+bring your own data flow; the rules below are for `spar`. "The render core" and "When you need a
+store" cover the other.
+
 ## Read this first
 
 "Routes, data and no waterfalls", the part right after this guide, is the one way to load data:

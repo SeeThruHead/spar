@@ -3,6 +3,15 @@
 Everything is imported from `spar` unless a line says otherwise. Each section names a file in this
 repo where the API is used and type-checked.
 
+## Which layer each is in
+
+| Layer                       | Sections                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| Render core (`spar/render`) | Component, View, Markup, Reactive, Events, Handle, Overlay, Renderer, Timeline                      |
+| Spar (`spar`), on the core  | Props, UiState, Store, State, Query, Form, Outbox, Tabs, Backend, Router, App, Server, the devtools |
+
+`spar` also gives everything in the core.
+
 ## Component
 
 A component is `Component.make(props, build, view)`: a Schema for each prop its parent passes, an

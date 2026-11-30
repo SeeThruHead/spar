@@ -101,23 +101,30 @@ const isSpecifier = Schema.is(
   }),
 )
 
+const appMount = Schema.Struct({
+  type: Schema.Literal("MemberExpression"),
+  object: Schema.Struct({ name: Schema.Literals(["App", "Server"]) }),
+  property: Schema.Struct({
+    name: Schema.Literals([
+      "mount",
+      "hydrate",
+      "render",
+      "renderToString",
+      "renderToStream",
+      "renderInPieces",
+    ]),
+  }),
+})
+
+const coreMount = Schema.Struct({
+  type: Schema.Literal("Identifier"),
+  name: Schema.Literal("mount"),
+})
+
 const isMount = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      type: Schema.Literal("MemberExpression"),
-      object: Schema.Struct({ name: Schema.Literals(["App", "Server"]) }),
-      property: Schema.Struct({
-        name: Schema.Literals([
-          "mount",
-          "hydrate",
-          "render",
-          "renderToString",
-          "renderToStream",
-          "renderInPieces",
-        ]),
-      }),
-    }),
+    callee: Schema.Union([appMount, coreMount]),
     arguments: Schema.Tuple([Named, Schema.Struct({ properties: Schema.Array(Schema.Unknown) })]),
   }),
 )

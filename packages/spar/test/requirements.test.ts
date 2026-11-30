@@ -225,16 +225,18 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
         "Server.renderToString",
         "Server.renderToStream",
         "Server.renderInPieces",
+        "mount",
       ].map((how) => mounted(`${how}(Page, { layer: Layer.empty })`)),
-    ).toEqual([1, 1, 1, 1, 1, 1])
+    ).toEqual([1, 1, 1, 1, 1, 1, 1])
     expect(
       [
         "Other.mount(Page, { layer: Layer.empty })",
         "App.start(Page, { layer: Layer.empty })",
+        "start(Page, { layer: Layer.empty })",
         "App.mount(Page, options)",
         "App.mount(pages.Page, { layer: Layer.empty })",
       ].map(mounted),
-    ).toEqual([0, 0, 0, 0])
+    ).toEqual([0, 0, 0, 0, 0])
   })
 
   it("walks into a component a store is shipped beside, with .with or .beside", () => {
