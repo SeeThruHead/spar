@@ -1,8 +1,8 @@
-import { describe, expect, it } from "@effect/vitest"
+import { describe, expect, it, vi } from "@effect/vitest"
 import { Context, Effect, Layer, Ref, Schema, Stream, SubscriptionRef } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { TestClock } from "effect/testing"
-import { Query, Reactive, State } from "spar"
+import { Events, Query, Reactive, State } from "spar"
 
 class Answers extends Context.Service<
   Answers,
@@ -106,6 +106,25 @@ describe("a query that polls while its value says so", () => {
 
       yield* TestClock.adjust("2 seconds")
       expect([yield* asked, yield* rowsOf(job).get]).toEqual([3, "failed: offline"])
+    }).pipe(Effect.scoped, Effect.provide(layer)),
+  )
+})
+
+describe("a query where there is no page", () => {
+  it.effect("loads and polls, as if the page were always shown and online", () =>
+    Effect.gen(function* () {
+      yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          ["document", "window", "navigator"].forEach((name) => vi.stubGlobal(name, undefined)),
+        ),
+        () => Effect.sync(() => vi.unstubAllGlobals()),
+      )
+
+      const job = yield* Job.ask("a")
+
+      yield* TestClock.adjust("1 second")
+      expect([yield* asked, yield* rowsOf(job).get]).toEqual([2, "running"])
+      expect(yield* Stream.runCollect(Events.fromWindow("resize"))).toEqual([])
     }).pipe(Effect.scoped, Effect.provide(layer)),
   )
 })

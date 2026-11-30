@@ -1,4 +1,4 @@
-import { Context, Effect, Function } from "effect"
+import { Context, Effect, Function, Predicate } from "effect"
 import { Stream } from "effect"
 import type { Scope } from "effect"
 import { modify } from "./internal/action.ts"
@@ -12,16 +12,21 @@ import { observed } from "./internal/reactive.ts"
 import { fromStream, succeed } from "./Reactive.ts"
 import type { Reactive } from "./Reactive.ts"
 
-const onServer = Effect.map(Effect.context(), (context) => Context.get(context, OnServer))
+const hasNoPage = (): boolean => Predicate.isUndefined(Reflect.get(globalThis, "document"))
+
+const outsidePage = Effect.map(
+  Effect.context(),
+  (context) => Context.get(context, OnServer) || hasNoPage(),
+)
 
 const inBrowser = <A, R>(
   there: Effect.Effect<A, never, R>,
   otherwise: A,
 ): Effect.Effect<A, never, R> =>
-  Effect.flatMap(onServer, (server) => (server ? Effect.succeed(otherwise) : there))
+  Effect.flatMap(outsidePage, (outside) => (outside ? Effect.succeed(otherwise) : there))
 
 const streamInBrowser = <A>(there: Stream.Stream<A>): Stream.Stream<A> =>
-  Stream.unwrap(Effect.map(onServer, (server) => (server ? Stream.empty : there)))
+  Stream.unwrap(Effect.map(outsidePage, (outside) => (outside ? Stream.empty : there)))
 
 export const title = (text: Reactive<string>): Effect.Effect<void, never, Scope.Scope> =>
   inBrowser(

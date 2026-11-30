@@ -988,6 +988,25 @@ describe("server data in a store", () => {
     }),
   )
 
+  it.effect(
+    "invalidating it loads again only what is in use, and the rest when it is asked for",
+    () =>
+      Effect.gen(function* () {
+        const { built, whats, answer } = yield* opened
+
+        yield* Effect.scoped(Effect.provide(Users.ask(), built))
+        yield* Effect.yieldNow
+        yield* answer("users", [ada])
+        yield* Effect.provide(Users.invalidate, built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users"])
+
+        yield* Effect.provide(Users.ask(), built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users", "users"])
+      }),
+  )
+
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
     Effect.gen(function* () {
       const Shown = Stock.beside(
