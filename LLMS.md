@@ -2316,6 +2316,17 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `{ title, href, onClick }`, which a `router.link` gives.
 - `Pagination` (`label`, `page`, `pages`, `onPage`): Previous, Next, the ends, and the pages beside this
   one. A gap stands only for two pages or more.
+- `ContextMenu` (`label`, `items`, `content`): a `Menu`'s list where the pointer asked for it, or at the
+  content's corner when the keyboard did. Closing it gives focus back to the content.
+- `NavigationMenu` (`label`, `entries`): buttons that each open a list of links, one at a time. The
+  arrow keys move along the buttons, the down arrow opens, Escape closes and goes back.
+- `Toolbar` (`label`, `groups`): tools in groups, as one stop for Tab with the arrow keys inside it. A
+  tool's `pressed` is a `Reactive`, or `null` for one that only does something.
+- `ScrollArea` (`label`, `maxHeight`, `content`): a named place that scrolls and takes focus, so the
+  keyboard can scroll it.
+- `NumberField` (`id`, `label`, `min`, `max`, `step`, `field`): a number for one field of a form, with
+  buttons, the arrow keys, Page Up and Page Down (ten steps), Home and End. The field holds text, as a
+  form's fields do, so what is being typed is never changed.
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a
 handler that only sometimes takes a key over.
@@ -4674,9 +4685,10 @@ docs show.
 - **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
   (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
   VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 26: Button, SubmitButton, TextField, Checkbox, Switch, Select,
+  Spar's kit, `@spar/ui`, has 31: Button, SubmitButton, TextField, Checkbox, Switch, Select,
   Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup,
-  Accordion, AlertDialog, Slider, Toggle, ToggleGroup, Progress, Avatar, Breadcrumb and Pagination.
+  Accordion, AlertDialog, Slider, Toggle, ToggleGroup, Progress, Avatar, Breadcrumb, Pagination,
+  ContextMenu, NavigationMenu, Toolbar, ScrollArea and NumberField.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.

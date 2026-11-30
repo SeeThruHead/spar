@@ -7,7 +7,7 @@ export const Item = Schema.Struct({ label: Schema.String, onChoose: Props.Action
 
 export type Item = typeof Item.Type
 
-const List = pipe(
+export const MenuList = pipe(
   Effect.fn("MenuList")(
     function* ({
       label,
@@ -107,7 +107,7 @@ export const Menu = Effect.fn("Menu")(
           {props.text}
         </button>
         {props.open ? (
-          <List
+          <MenuList
             label={props.label}
             items={props.items}
             anchor={props.trigger}
