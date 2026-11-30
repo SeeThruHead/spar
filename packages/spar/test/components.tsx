@@ -1,5 +1,5 @@
-import { Props, Events, Query, Reactive, Store, UiState } from "spar"
-import type { Action, Element } from "spar"
+import { Props, Events, Query, Reactive, Store, UiState, View } from "spar"
+import type { Action } from "spar"
 import { Context, Duration, Effect, FiberHandle, Ref, Schema, pipe } from "effect"
 import { valueOf } from "./results.ts"
 
@@ -71,24 +71,6 @@ export const ResetCounter = Effect.fn("ResetCounter")(
   )),
 )
 
-const MenuItem = ({
-  item,
-  onPick,
-}: {
-  readonly item: Reactive.Reactive<string>
-  readonly onPick: Action
-}) => (
-  <li role="menuitem" onClick={onPick}>
-    {item}
-  </li>
-)
-
-const Menu = ({ label, items }: { readonly label: string; readonly items: Element }) => (
-  <ul role="menu" aria-label={label}>
-    {items}
-  </ul>
-)
-
 const dropdownProps = {
   label: Schema.String,
   items: Schema.Array(Schema.String),
@@ -107,25 +89,32 @@ export const Dropdown = Effect.fn("Dropdown")(
 
     yield* onKey("Escape", UiState.set(open, false))
 
-    const rows = yield* pipe(
-      Reactive.succeed(items),
-      Reactive.mapBy(
-        (item: string) => item,
-        MenuItem,
-        (item, key) => ({ item, onPick: [onPick(key), UiState.set(open, false)] }),
-      ),
-    )
-
-    return { label, open, menu: yield* pipe(open, Reactive.when(Menu, { label, items: rows })) }
+    return {
+      label,
+      items,
+      open: UiState.value(open),
+      onToggle: UiState.update(open, (now) => !now),
+      onPick: (item: string) => [onPick(item), UiState.set(open, false)],
+    }
   },
-  Effect.map((props) => (
-    <div class="dropdown">
-      <button aria-expanded={props.open} onClick={UiState.update(props.open, (open) => !open)}>
-        {props.label}
-      </button>
-      {props.menu}
-    </div>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <div class="dropdown">
+        <button aria-expanded={props.open} onClick={props.onToggle}>
+          {props.label}
+        </button>
+        {props.open ? (
+          <ul role="menu" aria-label={props.label}>
+            {props.items.map((item) => (
+              <li key={item} role="menuitem" onClick={() => props.onPick(item)}>
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    )),
+  ),
   Props.of(dropdownProps),
 )
 
@@ -181,13 +170,11 @@ export class SessionStore extends Store.Tag<SessionStore>()("components/Session"
 
 export const Orders = Effect.fn("Orders")(
   function* ({ userId }: { readonly userId: Reactive.Reactive<string> }) {
-    return { orders: yield* OrdersQuery.ask(userId) }
+    const orders = yield* OrdersQuery.ask(userId)
+
+    return { found: valueOf(orders) }
   },
-  Effect.map((props) => (
-    <p aria-label="Orders">
-      {Reactive.map(valueOf(props.orders), (found) => `${found?.length ?? 0} orders`)}
-    </p>
-  )),
+  Effect.map(View.of((props) => <p aria-label="Orders">{`${props.found?.length ?? 0} orders`}</p>)),
 )
 
 export const Account = Effect.fn("Account")(
@@ -206,7 +193,7 @@ export const Account = Effect.fn("Account")(
 )
 
 export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false), (hovered) => ({
-  hovered,
+  hovered: UiState.value(hovered),
   onEnter: UiState.set(hovered, true),
   onLeave: UiState.set(hovered, false),
 }))
@@ -231,14 +218,14 @@ export const Avatar = Effect.fn("Avatar")(
   function* ({ name }: { readonly name: string }) {
     return { name, initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
   },
-  Effect.map((props) => (
-    <figure aria-label={props.name} onPointerenter={props.onEnter} onPointerleave={props.onLeave}>
-      <span>{props.initials}</span>
-      <figcaption hidden={Reactive.map(props.hovered, (hovered) => !hovered)}>
-        {props.name}
-      </figcaption>
-    </figure>
-  )),
+  Effect.map(
+    View.of((props) => (
+      <figure aria-label={props.name} onPointerenter={props.onEnter} onPointerleave={props.onLeave}>
+        <span>{props.initials}</span>
+        <figcaption hidden={!props.hovered}>{props.name}</figcaption>
+      </figure>
+    )),
+  ),
 )
 
 const ticking = Effect.fn("ticking")(function* (ticks: UiState.UiState<number>) {

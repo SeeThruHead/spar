@@ -51,17 +51,19 @@ src/
   api.ts            the RPC contract shared with the backend: groups, payloads, errors
   routes.ts         Router.route(path, Schema) values
   SomeStore.ts      Store.Tag: state Schema, actions, selectors
-  Some.tsx          components: Effect.fn("Some")(function* () { ... }, Effect.map((props) => <jsx />))
+  Some.tsx          components: Effect.fn("Some")(function* () { ... }, Effect.map(View.of((props) => <jsx />)))
   main.ts           App.mount with the layers
   server/           what runs on the server, or stands in for it
 server/             the backend's handlers
 ```
 
-A component is `Effect.fn("Name")(generator, Effect.map(view))`. The generator takes the parent's props
+A component is `Effect.fn("Name")(generator, Effect.map(View.of(view)))`. The generator takes the parent's props
 as its one argument, yields stores, UI state, queries and Effects of your own, and returns the props
 for the view. The view comes last, gets what the generator returned and nothing else (return a
 parent's prop the view draws), and only draws. The view never runs an Effect; the generator returns
-data and handlers, not markup. Child components are written in JSX inside the view. Behaviour shared
+data and handlers, not markup. Child components are written in JSX inside the view. The view runs
+once and reads its props as plain values in its JSX; the build follows them. `View.of` is only for
+handing a view to `Effect.map`: a function used as a tag needs nothing around it. Behaviour shared
 between components is a plain Effect that returns props, yielded and spread:
 `return { ...(yield* hovering), title }`.
 
@@ -82,7 +84,7 @@ Three other errors to avoid:
 
 | You want to                               | Do this                                                                                                                                                    | Not this                                                                 |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Make a component                          | `Effect.fn("Name")(function* (props) { ... return { ... } }, Effect.map((props) => <jsx />))` in a `.tsx` file                                             | JSX made in the generator; an Effect with no name                        |
+| Make a component                          | `Effect.fn("Name")(function* (props) { ... return { ... } }, Effect.map(View.of((props) => <jsx />)))` in a `.tsx` file                                    | JSX made in the generator; an Effect with no name                        |
 | Draw something with nothing to build      | A plain function of its props that returns JSX, named by its constant                                                                                      | An Effect that yields nothing                                            |
 | Take props from the parent                | The generator's argument, with its type written: `function* ({ label }: { readonly label: string })`; `Props.of({ ... })` as a last step for the inspector | Untyped props                                                            |
 | Read a store                              | `const store = yield* TheStore`, then return `store.select.count` and `store.commands.added()`                                                             | Reading a store inside the view                                          |
@@ -94,9 +96,10 @@ Three other errors to avoid:
 | Share a store across the app              | `SomeStore.layer` in the layers given to `App.mount`                                                                                                       | A global                                                                 |
 | Change app state                          | `store.commands.<action>(payload)`                                                                                                                         | Writing to state anywhere else                                           |
 | Change UI state                           | `UiState.set` or `UiState.update` in a handler                                                                                                             | Writing UI state from a command, a stream or a service                   |
-| Show a list                               | `yield* pipe(items, Reactive.mapBy((item) => item.id, Row, (item) => ({ item })))`, placed in the view (the row's item is a `Reactive`)                    | `.map` inside JSX, or `item.name` on the row                             |
+| Show a value that changes                 | Type the prop as the value and read it in the JSX: `{count + 1}`; return `UiState.value(open)` for UI state                                                | `Reactive.map` made only for the view                                    |
+| Show a list                               | `{items.map((item) => <li key={item.id}>{item.name}</li>)}` in the view; a component row takes `<Row key={item.id} item={View.live(item)} />`              | No `key`, the index, or statements in the row                            |
 | Show a tree (a component inside itself)   | `const Row: View.Mountable<Props> = Effect.fn("Row")(...)`, with `Reactive.mapBy(key, Row, ...)` inside, a `Schema.suspend` Schema                         | Flattening the tree by hand; leaving the type off                        |
-| Show one thing or another                 | `yield* pipe(open, Reactive.when(Panel, props))`, placed in the view                                                                                       | A ternary inside JSX                                                     |
+| Show one thing or another                 | `{open ? <Panel /> : null}` or `{open && <Panel />}` in the view                                                                                           | `\|\|`, or JSX inside another call                                       |
 | Load data from the server                 | A `Query.Tag`, and `yield* TheQuery.ask(input)` in the component that needs it                                                                             | Fetching in a component and passing the result down                      |
 | Use loaded data in an action              | An Effect that reads `TheQuery.read(input)` and then sends a command with the result                                                                       | Props or arguments that carry server data                                |
 | Stop a second run while one is going      | A `Store.task` that lists itself in `refuses`                                                                                                              | Disabling the button and hoping nothing else starts it                   |
@@ -143,7 +146,13 @@ compile):
 
 Build errors (the Vite plugin stops the build and names the file, line and rule):
 
-- `jsx-only-in-views`: JSX inside an expression or a call, such as `.map` or a ternary in a hole.
+- `jsx-only-in-views`: JSX inside a call, or in an expression that is not a ternary, `&&` or a `.map`
+  of a view.
+- `row-without-a-key`, `row-not-followed`: a row of `.map` with no `key`, or that is not one element made
+  from the item alone.
+- `prop-read-once`: a prop of a view read outside its JSX, or taken with a default, rest or nested
+  pattern. `effect-in-a-hole`: an expression in a view that changes something.
+- `handle-read-as-value`: UI state or a `Reactive` tested as if it were its value.
 - `no-effect-run-in-views`: `Effect.run*` in a view file.
 - `state-only-through-spar`: `Ref.make`, `SubscriptionRef.make`, `SynchronizedRef.make`,
   `MutableRef.make`, `TxRef.make`, `let`, `var`. State the framework did not make is state the
