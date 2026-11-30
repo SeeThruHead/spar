@@ -13,6 +13,16 @@ const atBuild = {
     what: "An expression in a view changes something. It runs again whenever what it reads changes.",
     fix: "Change state in a handler or the component's Effect. To order or filter a list use toSorted, toReversed, toSpliced or filter, which make a new one.",
   },
+  SPAR_ROW_WITHOUT_A_KEY: {
+    kind: "build",
+    what: "A row of a list has no key, so it could not be told apart from the others when the list changes.",
+    fix: "Give the row's element a key from the item: items.map((item) => <li key={item.id}>{item.name}</li>).",
+  },
+  SPAR_ROW_NOT_FOLLOWED: {
+    kind: "build",
+    what: "A row of a list is not one element made from the item, so the build cannot follow it.",
+    fix: "Take the item alone (whole, or its fields by name) and return one element: no index, defaults, rest, statements or fragment. Put a choice inside the element, and filter the list before mapping it.",
+  },
   SPAR_VIEW_OF_NEEDS_A_FUNCTION: {
     kind: "build",
     what: "View.of was given something other than a function written in place, so the build cannot see what it reads.",

@@ -38,7 +38,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 const session = await page.context().newCDPSession(page)
 
-await page.goto(`http://127.0.0.1:${server.port}/spar/`)
+await page.goto(`http://127.0.0.1:${server.port}/${Bun.argv[2] ?? "spar"}/`)
 await session.send("HeapProfiler.enable")
 await session.send("HeapProfiler.startSampling", { samplingInterval: 256 })
 await page.click("#runlots")
@@ -60,7 +60,7 @@ console.log(`live after creating 10,000 rows: ${(total / 1_048_576).toFixed(1)} 
 console.log(
   [...totals]
     .toSorted((left, right) => right[1] - left[1])
-    .slice(0, Number(Bun.argv[2] ?? 45))
+    .slice(0, Number(Bun.argv[3] ?? 45))
     .map(([label, bytes]) => `${(bytes / 1024).toFixed(0).padStart(7)} kB  ${label}`)
     .join("\n"),
 )

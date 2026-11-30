@@ -40,6 +40,7 @@ const repo = new URL("../../..", import.meta.url).pathname
 const frameworks = [
   "spar",
   "spar-composed",
+  "spar-plain",
   "solid",
   "solid2",
   "react",
@@ -432,6 +433,7 @@ type Metric = {
 const colours: Readonly<Record<string, string>> = {
   spar: "#1d5fd6",
   "spar-composed": "#5c8fe6",
+  "spar-plain": "#8fb3f0",
   solid: "#3f6b3a",
   solid2: "#0f766e",
   react: "#8a4a00",

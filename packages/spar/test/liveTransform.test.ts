@@ -154,6 +154,69 @@ describe("what the build writes for a view with plain props", () => {
     expect(props("<p>{[props.a && <b />]}</p>")).toContain("{[__sparLive.choose(")
   })
 
+  it("draws a list as rows with keys", () => {
+    expect(props("<p>{props.a.map((b) => <i key={b.id} title={b.c}>{b.d + 1}</i>)}</p>")).toBe(
+      "<p>{__sparLive.each(props.a, (b) => (b.id), (b, __sparKey60) => (<i  title={__sparLive.hole([b], (__spar0) => (__spar0.c))}>{__sparLive.hole([b], (__spar0) => (__spar0.d + 1))}</i>))}</p>",
+    )
+    expect(
+      props("<p>{props.a.filter((b) => b > props.c).map((b) => <i key={b} />)}</p>"),
+    ).toContain(
+      "__sparLive.each(__sparLive.hole([props.a, props.c], (__spar0, __spar1) => (__spar0.filter((b) => b > __spar1))), (b) => (b), (b, ",
+    )
+    expect(props("<p>{names.map((b) => (<i key={b} />))}</p>")).toContain("__sparLive.each(names, ")
+    expect(props("<p>{props.a?.map((b) => { return <i key={b.id}>{b.c}</i> })}</p>")).toContain(
+      "__sparLive.each(props.a, (b) => (b.id), ",
+    )
+    expect(props("<p>{props.a.map(function (b) { return <i key={b.id} /> })}</p>")).toContain(
+      "__sparLive.each(props.a, (b) => (b.id), ",
+    )
+    expect(props("<Row rows={props.a.map((b) => <i key={b.id} />)} />")).toContain(
+      "rows={__sparLive.each(props.a, ",
+    )
+  })
+
+  it("reads a row's fields by name", () => {
+    expect(props("<p>{props.a.map(({ id, b: c }) => <i key={id}>{c + 1}{id}</i>)}</p>")).toMatch(
+      /each\(props\.a, \(\{ id, b: c \}\) => \(id\), \(__sparItem, (__sparKey\d+)\) => \{ const c = __sparLive\.field\(__sparItem, "b"\); return \(<i >\{__sparLive\.hole\(\[c\], \(__spar0\) => \(__spar0 \+ 1\)\)\}\{\1\}<\/i>\) \}\)/,
+    )
+  })
+
+  it("takes what the key reads as fixed in its row, and only there", () => {
+    const row = (body: string, key = "b.id") =>
+      props(`<p>{props.a.map((b) => <i key={${key}}>{${body}}</i>)}</p>`).replace(
+        /__sparKey\d+/g,
+        "KEY",
+      )
+
+    expect(row("b.id")).toContain("<i >{KEY}</i>")
+    expect(row("b.id === props.c")).toContain(
+      "{__sparLive.hole([props.c], (__spar0) => (KEY === __spar0))}",
+    )
+    expect(row("f(b.id)")).toContain("{f(KEY)}")
+    expect(row("b.id.length")).toContain("{KEY.length}")
+    expect(row("b.idea + 1")).toContain("{__sparLive.hole([b], (__spar0) => (__spar0.idea + 1))}")
+    expect(row("f({ b })")).toContain("(f({ b: __spar0 }))")
+    expect(row("b + 1", "b")).toContain("{KEY + 1}")
+    expect(row("f({ b })", "b")).toContain("{f({ b: KEY })}")
+    expect(row("!b", "b")).toContain("{!KEY}")
+    expect(row("c.map((b) => b.id)")).toContain("{c.map((b) => b.id)}")
+    expect(row("b.id + 1", "String(b.id)")).toContain(
+      "__sparLive.hole([b], (__spar0) => (__spar0.id + 1))",
+    )
+    expect(row("b[id] + 1", "b[id]")).toContain("__sparLive.hole([b], ")
+    expect(row("c.id", "c.id")).toContain("<i >{c.id}</i>")
+    expect(
+      props(
+        "<p>{props.a.map((b) => <Row key={b.id} id={b.id} on={() => f(b.id, b.c)} />)}</p>",
+      ).replace(/__sparKey\d+/g, "KEY"),
+    ).toContain("<Row  id={KEY} on={() => f(KEY, __sparLive.now(b).c)} />")
+    expect(
+      props(
+        "<p>{props.a.map((b) => <i key={b.id}>{b.c.map((d) => <u key={d}>{d}{b.id}</u>)}</i>)}</p>",
+      ),
+    ).toMatch(/<u >\{(__sparKey\d+)\}\{(?!\1)__sparKey\d+\}<\/u>/)
+  })
+
   it("leaves a choice with no JSX an expression like any other", () => {
     expect(props("<p>{props.a ? 1 : 2}</p>")).toBe(
       "<p>{__sparLive.hole([props.a], (__spar0) => (__sparLive.plain(__spar0) ? 1 : 2))}</p>",
@@ -262,6 +325,40 @@ describe("what the build refuses in a view with plain props", () => {
     )
   })
 
+  it("a row with no key, or one it cannot follow", () => {
+    const rows = (row: string) => refusedIn(`<p>{props.a.map(${row})}</p>`)
+
+    expect(rows("(b) => <i key={b.id} />")).toEqual([])
+    expect(rows("() => <i key={1} />")).toEqual(["row-not-followed"])
+    expect(rows("(b) => <i />")).toEqual(["row-without-a-key"])
+    expect(rows('(b) => <i key="b" />')).toEqual(["row-without-a-key"])
+    expect(rows("(b) => <i title={b.id} />")).toEqual(["row-without-a-key"])
+    expect(rows("(b, index) => <i key={index} />")).toEqual(["row-not-followed"])
+    expect(rows("(b) => <><i key={b.id} /></>")).toEqual(["row-not-followed"])
+    expect(rows("(b) => b.c ? <i key={b.id} /> : <u key={b.id} />")).toEqual(["row-not-followed"])
+    expect(rows("(b) => { const c = b; return <i key={b.id} /> }")).toEqual(["row-not-followed"])
+    expect(rows("({ b = 1 }) => <i key={b} />")).toEqual(["row-not-followed"])
+    expect(rows("({ ...b }) => <i key={b.id} />")).toEqual(["row-not-followed"])
+    expect(rows("({ [b]: c }) => <i key={c} />")).toEqual(["row-not-followed"])
+    expect(rows('({ "b": c }) => <i key={c} />')).toEqual(["row-not-followed"])
+    expect(rows("([b]) => <i key={b} />")).toEqual(["row-not-followed"])
+    expect(rows("(b) => <i key={props.c} />")).toEqual(["prop-read-once"])
+    expect(rows("(b) => <i key={b.id}>{f(props)}</i>")).toEqual(["prop-read-once"])
+    expect(rows("(b) => <i key={b.id}>{b.c.sort().length}</i>")).toEqual(["effect-in-a-hole"])
+    expect(rows("(b) => <i key={b.id}>{b.c.map((d) => <u />)}</i>")).toEqual(["row-without-a-key"])
+    expect(rows("(b) => <i key={b.id} />, 1")).toEqual(["jsx-only-in-views"])
+    expect(refusedIn("<p>{props.a.sort().map((b) => <i key={b.id} />)}</p>")).toEqual([
+      "effect-in-a-hole",
+    ])
+    expect(refusedIn("<p>{props[a].map((b) => <i key={b.id} />)}</p>")).toEqual(["prop-read-once"])
+    expect(refusedIn('<p>{props.a["map"]((b) => <i key={b.id} />)}</p>')).toEqual([
+      "jsx-only-in-views",
+    ])
+    expect(refused("const A = (props) => <p>{props.a.map((b) => <i key={b.id} />)}</p>")).toEqual([
+      "jsx-only-in-views",
+    ])
+  })
+
   it("JSX in an expression it does not know how to follow", () => {
     expect(refusedIn("<p>{props.a ? <b /> : <i />}</p>")).toEqual([])
     expect(refusedIn("<p>{props.a && <b />}</p>")).toEqual([])
@@ -269,7 +366,7 @@ describe("what the build refuses in a view with plain props", () => {
     expect(refusedIn("<p>{f(<b />)}</p>")).toEqual(["jsx-only-in-views"])
     expect(refusedIn("<p>{<b /> ? 1 : 2}</p>")).toEqual(["jsx-only-in-views"])
     expect(refusedIn("<p>{props.a ? f(<b />) : <i />}</p>")).toEqual(["jsx-only-in-views"])
-    expect(refusedIn("<p>{props.a ? <b>{c.map(() => <i />)}</b> : 1}</p>")).toEqual([
+    expect(refusedIn("<p>{props.a ? <b>{c.flatMap(() => <i />)}</b> : 1}</p>")).toEqual([
       "jsx-only-in-views",
     ])
     expect(refused("const A = (props) => <p>{props.a ? <b /> : <i />}</p>")).toEqual([

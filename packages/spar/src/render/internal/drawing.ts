@@ -1,7 +1,7 @@
 import { Context, Effect, Fiber, Option } from "effect"
 import * as Diagnostics from "./said.ts"
 import * as Cell from "./cell.ts"
-import { ViewScope } from "./viewScope.ts"
+import { RowKey, ViewScope } from "./viewScope.ts"
 
 const current = Cell.make<Option.Option<Context.Context<never>>>(Option.none())
 
@@ -53,10 +53,14 @@ export const drawingView = (): string | undefined =>
     ),
   )
 
-export const drawnHere = (): (<A>(draw: () => A) => A) => {
+export const drawnHere = (): (<A>(draw: () => A, row?: string) => A) => {
   const context = Option.orElse(current.read(), runningHere)
 
-  return (draw) => Option.match(context, { onNone: draw, onSome: (here) => drawingNow(here, draw) })
+  return (draw, row) =>
+    Option.match(context, {
+      onNone: draw,
+      onSome: (here) => drawingNow(row === undefined ? here : Context.add(here, RowKey, row), draw),
+    })
 }
 
 export const writtenHere = (): Context.Context<never> =>

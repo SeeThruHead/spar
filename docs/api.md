@@ -84,7 +84,14 @@ It is used as a tag, or as the last step of a component, inline or on its own:
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
 - UI state is a handle, so testing it would always hold. That is refused when it is drawn
   (`SPAR_HANDLE_READ_AS_VALUE`).
-- A list is still made in the Effect, with `Reactive.mapBy`.
+- Draw a list with `.map` and a key:
+  `{props.items.filter(isOpen).map((item) => <li key={item.id}>{item.name}</li>)}`. A row is followed
+  as the view is: it runs once for each key, and only what reads a changed item changes. It can take
+  the item's fields by name, hold lists and conditions of its own, and read the view's props. What
+  the key reads (`item.id`) is fixed in its row, so a component can take it as a prop; anything else of
+  the item is given as `View.live(item)`. A row with no key (`SPAR_ROW_WITHOUT_A_KEY`), and one that
+  takes its index or is not one element (`SPAR_ROW_NOT_FOLLOWED`), is refused.
+- `Reactive.mapBy` and `Reactive.when` make a list or a choice in the Effect, as before.
 
 ### Services and layers
 

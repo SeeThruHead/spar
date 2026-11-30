@@ -3,7 +3,12 @@ import { childrenOf, everyNode, isNode } from "./services.ts"
 
 export type Edit = { readonly at: number; readonly end?: number; readonly text: string }
 
-export type Rule = "prop-read-once" | "effect-in-a-hole" | "view-of-needs-a-function"
+export type Rule =
+  | "prop-read-once"
+  | "effect-in-a-hole"
+  | "view-of-needs-a-function"
+  | "row-without-a-key"
+  | "row-not-followed"
 
 export type Problem = readonly [Rule, number]
 
@@ -18,6 +23,7 @@ type Read = {
   readonly end: number
   readonly shorthand: boolean
   readonly isTested: boolean
+  readonly constant?: string
 }
 
 const nothing: Found = { edits: [], problems: [], drawn: [] }
@@ -154,8 +160,19 @@ const isElement = Schema.is(
       attributes: Schema.Array(Schema.Unknown),
     }),
     children: Schema.Array(Schema.Unknown),
+    ...Placed,
   }),
 )
+
+const ElementOf = Schema.Struct({
+  type: Schema.Literal("JSXElement"),
+  openingElement: Schema.Struct({
+    name: Schema.Struct({ ...Placed }),
+    attributes: Schema.Array(Schema.Unknown),
+  }),
+  children: Schema.Array(Schema.Unknown),
+  ...Placed,
+})
 
 const isFragment = Schema.is(
   Schema.Struct({ type: Schema.Literal("JSXFragment"), children: Schema.Array(Schema.Unknown) }),
@@ -231,7 +248,13 @@ const isTyped = ofType("TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpr
 const isAnyType = (node: unknown): boolean =>
   isNode(node) && node.type.startsWith("TS") && !isTyped(node)
 
-type Props = { readonly whole: Option.Option<string>; readonly locals: ReadonlySet<string> }
+type Constant = { readonly root: string; readonly path: string; readonly name: string }
+
+type Props = {
+  readonly whole: Option.Option<string>
+  readonly locals: ReadonlySet<string>
+  readonly constants: ReadonlyArray<Constant>
+}
 
 type Reads = {
   readonly reads: ReadonlyArray<Read>
@@ -260,13 +283,14 @@ const boundIn = (params: ReadonlyArray<unknown>, body: unknown): ReadonlyArray<s
 const without = (props: Props, names: ReadonlyArray<string>): Props => ({
   whole: Option.filter(props.whole, (name) => !names.includes(name)),
   locals: new Set([...props.locals].filter((name) => !names.includes(name))),
+  constants: props.constants.filter(({ root }) => !names.includes(root)),
 })
 
 const isWhole = (props: Props, node: unknown): boolean =>
   isIdentifier(node) && Option.contains(props.whole, node.name)
 
-const readOf = (start: number, end: number, shorthand = false): Reads => ({
-  reads: [{ start, end, shorthand, isTested: false }],
+const readOf = (start: number, end: number): Reads => ({
+  reads: [{ start, end, shorthand: false, isTested: false }],
   problems: [],
 })
 
@@ -290,8 +314,13 @@ const Member = Schema.Struct({
 const isLocal = (props: Props, node: unknown): node is typeof Identifier.Type =>
   isIdentifier(node) && props.locals.has(node.name)
 
+const shortened = ({ reads, problems }: Reads): Reads => ({
+  reads: reads.map((read) => ({ ...read, shorthand: true })),
+  problems,
+})
+
 const readsOfProperty = (props: Props, node: Schema.Schema.Type<typeof Property>): Reads => {
-  if (node.shorthand && isLocal(props, node.value)) return readOf(node.start, node.end, true)
+  if (node.shorthand) return shortened(readsIn(props, node.value))
 
   return readsAll([node.computed ? readsIn(props, node.key) : unread, readsIn(props, node.value)])
 }
@@ -305,8 +334,39 @@ const Property = Schema.Struct({
   ...Placed,
 })
 
+const pathOf = (node: unknown): string => {
+  if (isIdentifier(node)) return node.name
+  if (!isMember(node) || node.computed || !isIdentifier(node.property)) return ""
+
+  const object = pathOf(node.object)
+
+  return object === "" ? "" : `${object}.${node.property.name}`
+}
+
+const constantAt = (props: Props, node: unknown): Option.Option<Reads> => {
+  if (props.constants.length === 0 || !isSpan(node)) return Option.none()
+
+  const path = pathOf(node)
+
+  return Option.map(
+    Array.findFirst(props.constants, (constant) => constant.path === path),
+    ({ name }) => ({
+      reads: [
+        { start: node.start, end: endOf(node), shorthand: false, isTested: false, constant: name },
+      ],
+      problems: [],
+    }),
+  )
+}
+
+const endOf = (node: typeof Span.Type): number =>
+  isIdentifier(node) ? node.start + node.name.length : node.end
+
 const readsIn = (props: Props, node: unknown): Reads => {
   if (!isNode(node) || isAnyType(node)) return unread
+
+  const constant = constantAt(props, node)
+  if (Option.isSome(constant)) return constant.value
   if (isMember(node)) return readsOfMember(props, node)
   if (isProperty(node)) return readsOfProperty(props, node)
   if (isWhole(props, node)) return { reads: [], problems: [["prop-read-once", node.start]] }
@@ -336,6 +396,11 @@ const tested = (node: unknown, { reads, problems }: Reads): Reads => {
   }
 }
 
+const testedAs = ({ isTested }: Read, text: string): string =>
+  isTested ? `${runtime}.plain(${text})` : text
+
+const isLive = ({ constant }: Read): boolean => constant === undefined
+
 const replaced = (
   source: string,
   span: { readonly start: number; readonly end: number },
@@ -347,7 +412,7 @@ const replaced = (
     .reduce(
       (text, read) => {
         const name = source.slice(read.start, read.end)
-        const value = read.isTested ? `${runtime}.plain(${as(name)})` : as(name)
+        const value = read.constant ?? testedAs(read, as(name))
         const next = read.shorthand ? `${name}: ${value}` : value
 
         return text.slice(0, read.start - span.start) + next + text.slice(read.end - span.start)
@@ -378,7 +443,9 @@ const holeOf = (
   reads: ReadonlyArray<Read>,
   bodyWith: (local: (name: string) => string) => string,
 ): string => {
-  const names = Array.dedupe(reads.map(({ start, end }) => view.source.slice(start, end)))
+  const names = Array.dedupe(
+    reads.filter(isLive).map(({ start, end }) => view.source.slice(start, end)),
+  )
   const local = (name: string): string => `__spar${names.indexOf(name)}`
 
   return `${runtime}.hole([${names.join(", ")}], (${names.map(local).join(", ")}) => (${bodyWith(local)}))`
@@ -387,6 +454,8 @@ const holeOf = (
 const computed = (view: View, node: Spanned & { readonly type: string }): Text => {
   const { reads, problems } = readsIn(view.props, node)
   if (reads.length === 0) return { text: Option.none(), problems }
+  if (!reads.some(isLive))
+    return { text: Option.some(replaced(view.source, node, reads, String)), problems }
   if (isBare(reads, node)) return { text: Option.none(), problems }
 
   return {
@@ -489,7 +558,8 @@ const chosen = (view: View, span: Spanned, choice: Choice): Found => {
 
 const atTheTime = (view: View, node: Spanned & { readonly type: string }): Text => {
   const { reads, problems } = readsIn(view.props, node)
-  if (reads.length === 0 || isBare(reads, node)) return { text: Option.none(), problems }
+  if (reads.length === 0 || isBare(reads.filter(isLive), node))
+    return { text: Option.none(), problems }
 
   return {
     text: Option.some(replaced(view.source, node, reads, (name) => `${runtime}.now(${name})`)),
@@ -531,15 +601,206 @@ const valueOf = (view: View, node: Spanned & { readonly type: string }): Text =>
     isFunction(node) ? atTheTime(view, node) : computed(view, node),
   )
 
+const jsxIn = (view: View, node: Spanned & { readonly type: string }): Option.Option<Found> =>
+  Option.orElse(
+    Option.map(listedIn(node), (list) => listed(view, node, list)),
+    () => Option.map(choiceOf(node), (choice) => chosen(view, node, choice)),
+  )
+
 const childOf = (view: View, node: Spanned & { readonly type: string }): Found => {
-  const choice = choiceOf(node)
-  if (Option.isSome(choice)) return chosen(view, node, choice.value)
+  const drawn = jsxIn(view, node)
+  if (Option.isSome(drawn)) return drawn.value
   if (!isArray(node)) return found(node, valueOf(view, node))
 
   return all(node.elements.filter(isSpan).map((element) => childOf(view, element)))
 }
 
 const isSpan = Schema.is(Span)
+
+const isChain = Schema.is(
+  Schema.Struct({ type: Schema.Literal("ChainExpression"), expression: Schema.Unknown }),
+)
+
+const isMapped = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("MemberExpression"),
+      object: Span,
+      property: Schema.Struct({ name: Schema.Literal("map") }),
+      computed: Schema.Literal(false),
+    }),
+    arguments: Schema.Tuple([Schema.Unknown]),
+    ...Placed,
+  }),
+)
+
+type Listed = {
+  readonly list: Spanned & { readonly type: string }
+  readonly row: typeof FunctionOf.Type
+}
+
+const FunctionOf = Schema.Struct({
+  type: Schema.Literals(["ArrowFunctionExpression", "FunctionExpression"]),
+  params: Schema.Array(Schema.Unknown),
+  body: Schema.Unknown,
+  ...Placed,
+})
+
+const unchained = (given: unknown): unknown => {
+  const node = unwrapped(given)
+
+  return isChain(node) ? unwrapped(node.expression) : node
+}
+
+const listedIn = (given: unknown): Option.Option<Listed> => {
+  const node = unchained(given)
+  if (!isMapped(node)) return Option.none()
+
+  const [row] = node.arguments
+  if (!isFunction(row) || !hasJsx(row.body) || hasJsx(node.callee.object)) return Option.none()
+
+  return Option.some({ list: node.callee.object, row })
+}
+
+const rootOf = (body: unknown): unknown => {
+  if (!isBlock(body)) return unwrapped(body)
+
+  const [only, ...others] = body.body
+
+  return isReturn(only) && others.length === 0 ? unwrapped(only.argument) : undefined
+}
+
+const keyIn = (source: string, element: typeof ElementOf.Type): Option.Option<KeyGiven> =>
+  Array.findFirst(element.openingElement.attributes, Option.liftPredicate(isAttribute)).pipe(
+    Option.flatMap(() =>
+      Array.findFirst(element.openingElement.attributes, (attribute) =>
+        isAttribute(attribute) && source.slice(attribute.name.start, attribute.name.end) === "key"
+          ? Option.some(attribute)
+          : Option.none(),
+      ),
+    ),
+    Option.flatMap((attribute) =>
+      isContainer(attribute.value) && isSpan(attribute)
+        ? Option.some({ attribute, expression: attribute.value.expression })
+        : Option.none(),
+    ),
+  )
+
+type KeyGiven = {
+  readonly attribute: Spanned
+  readonly expression: Spanned & { readonly type: string }
+}
+
+type RowItem = {
+  readonly props: Props
+  readonly param: string
+  readonly names: ReadonlyArray<string>
+  readonly fields: ReadonlyArray<readonly [string, string]>
+  readonly key: string
+}
+
+const fieldIn = (property: unknown): ReadonlyArray<readonly [string, string]> => {
+  if (!isProperty(property) || property.computed || !isIdentifier(property.value)) return []
+
+  return isIdentifier(property.key) ? [[property.value.name, property.key.name]] : []
+}
+
+const itemOf = (view: View, params: ReadonlyArray<unknown>): Option.Option<RowItem> => {
+  const [param, ...others] = params
+  if (others.length > 0) return Option.none()
+  if (isIdentifier(param)) return Option.some(itemNamed(view, param.name, [param.name], []))
+  if (!isPattern(param)) return Option.none()
+
+  const fields = param.properties.flatMap(fieldIn)
+  const names = fields.map(([name]) => name)
+
+  return fields.length === param.properties.length
+    ? Option.some(itemNamed(view, "__sparItem", names, fields))
+    : Option.none()
+}
+
+const itemNamed = (
+  view: View,
+  param: string,
+  names: ReadonlyArray<string>,
+  fields: RowItem["fields"],
+): RowItem => {
+  const outer = without(view.props, names)
+
+  return {
+    props: { ...outer, locals: new Set([...outer.locals, ...names]) },
+    param,
+    names,
+    fields,
+    key: "__sparKey",
+  }
+}
+
+const keptIn = (item: RowItem, key: KeyGiven): RowItem => {
+  const path = pathOf(key.expression)
+  const root = path.replace(/\..*$/, "")
+  if (!item.names.includes(root)) return item
+
+  const name = `__sparKey${key.expression.start}`
+
+  return {
+    ...item,
+    key: name,
+    props: { ...item.props, constants: [...item.props.constants, { root, path, name }] },
+    fields: item.fields.filter(([field]) => field !== path),
+  }
+}
+
+const listText = (view: View, list: Listed["list"]): string =>
+  Option.getOrElse(valueOf(view, list).text, () => view.source.slice(list.start, list.end))
+
+const unfollowed = (rule: Rule, row: Listed["row"], at: number): Found => ({
+  ...problem(rule, at),
+  drawn: everyNode(row.body).flatMap((node) => (isJsx(node) && isSpan(node) ? [node.start] : [])),
+})
+
+const listed = (view: View, span: Spanned, { list, row }: Listed): Found => {
+  const element = rootOf(row.body)
+  const item = itemOf(view, row.params)
+  if (!isElement(element) || Option.isNone(item))
+    return unfollowed("row-not-followed", row, row.start)
+
+  const key = keyIn(view.source, element)
+  if (Option.isNone(key)) return unfollowed("row-without-a-key", row, element.start)
+
+  const { attribute, expression } = key.value
+  const kept = keptIn(item.value, key.value)
+  const inside = drawnIn({ ...view, props: kept.props }, element)
+  const edits = [
+    ...inside.edits.filter(({ at }) => at < attribute.start || at >= attribute.end),
+    { at: attribute.start, end: attribute.end, text: "" },
+  ]
+  const fields = kept.fields.map(
+    ([name, field]) => `const ${name} = ${runtime}.field(${kept.param}, "${field}"); `,
+  )
+  const body = applied(view.source, element, edits)
+  const drawn = fields.length === 0 ? `(${body})` : `{ ${fields.join("")}return (${body}) }`
+  const source = listText(view, list)
+  const taken = row.params.filter(isSpan).map(({ start, end }) => view.source.slice(start, end))
+  const keyed = view.source.slice(expression.start, expression.end)
+
+  return {
+    edits: [
+      {
+        at: span.start,
+        end: span.end,
+        text: `${runtime}.each(${source}, (${taken.join("")}) => (${keyed}), (${kept.param}, ${kept.key}) => ${drawn})`,
+      },
+    ],
+    problems: [
+      ...valueOf(view, list).problems,
+      ...inside.problems,
+      ...outside({ ...view, props: without(view.props, item.value.names) }, expression).problems,
+    ],
+    drawn: [...inside.drawn, element.start],
+  }
+}
 
 const isComponentTag = (tag: string): boolean => /^[A-Z]|\./.test(tag)
 
@@ -548,7 +809,7 @@ const givenTo = (view: View, tag: string, node: Spanned & { readonly type: strin
 
   const value = computed(view, node)
   const { reads } = readsIn(view.props, node)
-  if (reads.length === 0) return value
+  if (!reads.some(isLive)) return value
 
   const text = Option.getOrElse(value.text, () => view.source.slice(node.start, node.end))
 
@@ -575,8 +836,8 @@ const attributeIn = (view: View, tag: string, attribute: unknown): Found => {
   const name = view.source.slice(attribute.name.start, attribute.name.end)
   const node = attribute.value.expression
   if (/^on[A-Z]/.test(name)) return found(node, handledAt(view, node))
-  const choice = choiceOf(node)
-  if (Option.isSome(choice)) return chosen(view, node, choice.value)
+  const drawn = jsxIn(view, node)
+  if (Option.isSome(drawn)) return drawn.value
   if (isComponentTag(tag) && name !== "key") return found(node, givenTo(view, tag, node))
   if (isObject(node) && canBeEach(node)) return eachValue(view, node.properties)
 
@@ -620,7 +881,10 @@ const outside = (view: View, node: unknown): Found => {
 
   return {
     ...nothing,
-    problems: [...reads.map(({ start }) => ["prop-read-once", start] as const), ...problems],
+    problems: [
+      ...reads.filter(isLive).map(({ start }) => ["prop-read-once", start] as const),
+      ...problems,
+    ],
   }
 }
 
@@ -642,14 +906,16 @@ const simple = (property: unknown): ReadonlyArray<string> =>
   isProperty(property) && isIdentifier(property.value) ? [property.value.name] : []
 
 const propsOf = (param: unknown): Option.Option<Props> => {
-  if (param === undefined) return Option.some({ whole: Option.none(), locals: new Set() })
-  if (isIdentifier(param)) return Option.some({ whole: Option.some(param.name), locals: new Set() })
+  if (param === undefined)
+    return Option.some({ whole: Option.none(), locals: new Set(), constants: [] })
+  if (isIdentifier(param))
+    return Option.some({ whole: Option.some(param.name), locals: new Set(), constants: [] })
   if (!isPattern(param)) return Option.none()
 
   const names = param.properties.flatMap(simple)
 
   return names.length === param.properties.length
-    ? Option.some({ whole: Option.none(), locals: new Set(names) })
+    ? Option.some({ whole: Option.none(), locals: new Set(names), constants: [] })
     : Option.none()
 }
 

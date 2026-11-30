@@ -1287,7 +1287,14 @@ It is used as a tag, or as the last step of a component, inline or on its own:
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
 - UI state is a handle, so testing it would always hold. That is refused when it is drawn
   (`SPAR_HANDLE_READ_AS_VALUE`).
-- A list is still made in the Effect, with `Reactive.mapBy`.
+- Draw a list with `.map` and a key:
+  `{props.items.filter(isOpen).map((item) => <li key={item.id}>{item.name}</li>)}`. A row is followed
+  as the view is: it runs once for each key, and only what reads a changed item changes. It can take
+  the item's fields by name, hold lists and conditions of its own, and read the view's props. What
+  the key reads (`item.id`) is fixed in its row, so a component can take it as a prop; anything else of
+  the item is given as `View.live(item)`. A row with no key (`SPAR_ROW_WITHOUT_A_KEY`), and one that
+  takes its index or is not one element (`SPAR_ROW_NOT_FOLLOWED`), is refused.
+- `Reactive.mapBy` and `Reactive.when` make a list or a choice in the Effect, as before.
 
 #### Services and layers
 
@@ -4823,6 +4830,22 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 An expression in a view changes something. It runs again whenever what it reads changes.
 
 Fix: Change state in a handler or the component's Effect. To order or filter a list use toSorted, toReversed, toSpliced or filter, which make a new one.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_ROW_WITHOUT_A_KEY
+
+A row of a list has no key, so it could not be told apart from the others when the list changes.
+
+Fix: Give the row's element a key from the item: items.map((item) => <li key={item.id}>{item.name}</li>).
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_ROW_NOT_FOLLOWED
+
+A row of a list is not one element made from the item, so the build cannot follow it.
+
+Fix: Take the item alone (whole, or its fields by name) and return one element: no index, defaults, rest, statements or fragment. Put a choice inside the element, and filter the list before mapping it.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 

@@ -3,7 +3,7 @@ import type { Browser } from "playwright"
 
 const root = new URL("..", import.meta.url).pathname
 
-const frameworks = ["spar", "solid", "foldkit"] as const
+const frameworks = ["spar", "spar-plain", "solid", "foldkit"] as const
 
 const rows = 10_000
 

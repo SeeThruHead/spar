@@ -120,6 +120,30 @@ export const hole = (values: Values, draw: Draw): unknown => {
 
 export const now = readNow
 
+const rowsIn = (list: unknown): ReadonlyArray<unknown> => (Array.isArray(list) ? list : [])
+
+export const field = (item: unknown, name: string): unknown =>
+  hole([item], (current) => fieldOf(current, name))
+
+const fieldOf = (item: unknown, name: string): unknown => Reflect.get(Object(item), name)
+
+export const each = (
+  list: unknown,
+  key: (item: unknown) => unknown,
+  row: (item: unknown, key: unknown) => Element,
+): Element => {
+  if (!isLive(list)) return fragment(rowsIn(list).map((item) => row(item, key(item))))
+
+  const inPlace = drawnHere()
+
+  return keyed({
+    kind: "drawn",
+    items: map(list, rowsIn),
+    key: (item) => String(key(item)),
+    draw: (id, item, first) => inPlace(() => row(item, key(first)), id),
+  })
+}
+
 export const plain = (read: unknown): unknown => {
   if (isReactive(read)) throw refused("SPAR_HANDLE_READ_AS_VALUE")
 

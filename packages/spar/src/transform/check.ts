@@ -55,6 +55,8 @@ const codes = {
   "prop-read-once": "SPAR_PROP_READ_ONCE",
   "effect-in-a-hole": "SPAR_EFFECT_IN_A_HOLE",
   "view-of-needs-a-function": "SPAR_VIEW_OF_NEEDS_A_FUNCTION",
+  "row-without-a-key": "SPAR_ROW_WITHOUT_A_KEY",
+  "row-not-followed": "SPAR_ROW_NOT_FOLLOWED",
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
   "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
