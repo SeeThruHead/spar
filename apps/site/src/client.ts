@@ -1,6 +1,6 @@
 import { Layer } from "effect"
 import { Backend, Router } from "spar"
-import * as Loads from "./Loads.ts"
+import * as Loads from "./Loads.tsx"
 import { Shelves, queries } from "./Shelves.ts"
 
 export const layer = Layer.merge(

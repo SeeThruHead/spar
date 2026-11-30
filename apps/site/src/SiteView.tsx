@@ -124,12 +124,11 @@ export const HomeView = Component.make(
     after: Props.Reactive(Markup.Markup),
     loads: Props.Element,
     store: Props.Element,
-    ask: Props.Element,
     start: Router.Link,
     principles: Router.Link,
     onLink: Props.Handler("click"),
   },
-  function HomeView({ before, between, after, loads, store, ask, start, principles, onLink }) {
+  function HomeView({ before, between, after, loads, store, start, principles, onLink }) {
     return (
       <main class="home">
         <header class="lead">
@@ -173,7 +172,6 @@ export const HomeView = Component.make(
           />
           <figcaption>Spar in under two minutes (1:48, with sound).</figcaption>
         </figure>
-        {ask}
         <article class="prose" markup={before} onClick={onLink} />
         {loads}
         <article class="prose" markup={between} onClick={onLink} />

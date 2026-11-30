@@ -26,9 +26,7 @@ In the example below, two requests start together and the third waits for the fi
 <details class="figure-code">
 <summary>Show the code for this example</summary>
 
-<<< apps/site/src/Loads.ts#Loads
-
-<<< apps/site/src/LoadsView.tsx#LoadsView
+<<< apps/site/src/Loads.tsx#Loads
 
 </details>
 
@@ -43,16 +41,14 @@ pure actions and selectors over its part of that state. What takes time is a tas
 the reset below is one Effect that names what it refuses while it runs, so pressing Add 1 or
 Reset again does nothing until it is done.
 
-<<< apps/site/src/StoreDemo.ts#CounterStore
+<<< apps/site/src/StoreDemo.tsx#CounterStore
 
 [[demo:store]]
 
 <details class="figure-code">
 <summary>Show the code for this example</summary>
 
-<<< apps/site/src/StoreDemo.ts#Panel
-
-<<< apps/site/src/StoreDemoView.tsx#StoreDemoView
+<<< apps/site/src/StoreDemo.tsx#Panel
 
 </details>
 
