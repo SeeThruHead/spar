@@ -429,12 +429,13 @@ describe("devtools an app did not ask for", () => {
       Effect.gen(function* () {
         yield* mounted
         yield* Testing.click("button", "Devtools")
-        expect(screen.getByLabelText("Picked component").textContent).toBe("Nothing picked yet")
-        expect(
-          ["Where it is", "Services", "Failures it recovers from"].map(
-            (label) => screen.getByLabelText(label).textContent,
-          ),
-        ).toEqual(["", "", ""])
+        yield* Testing.eventually(() =>
+          expect(
+            ["Picked component", "Where it is", "Services", "Failures it recovers from"].map(
+              (label) => screen.getByLabelText(label).textContent,
+            ),
+          ).toEqual(["Nothing picked yet", "", "", ""]),
+        )
         expect([facts("Props"), facts("UI state")]).toEqual([[], []])
 
         const draft = yield* Testing.find("textbox", "Draft")

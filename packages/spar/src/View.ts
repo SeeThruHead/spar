@@ -9,7 +9,7 @@ import { Frame, OverlayLayer } from "./internal/frame.ts"
 import { fromCell, map } from "./internal/reactive.ts"
 import { Hydrating, OnServer } from "./internal/server.ts"
 import { recovering } from "./internal/inspect.ts"
-import type { Fields } from "./Props.ts"
+import type { Fields } from "./internal/props.ts"
 import { SlowAfter, child, component, viewOf } from "./internal/viewParts.ts"
 
 export type View<Props> = (props: Props) => Element

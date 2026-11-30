@@ -3,9 +3,10 @@ import type { Context } from "effect"
 import * as Cell from "./internal/cell.ts"
 import { Text, stateId } from "./internal/dehydrated.ts"
 import type { Dehydrated } from "./internal/dehydrated.ts"
-import { Hydrating, OnServer, Seed } from "./internal/server.ts"
+import { clearedAfter, drawnOn, pageIn, runOn } from "./internal/mounting.ts"
+import { Seed } from "./internal/seed.ts"
+import { OnServer } from "./internal/server.ts"
 import { Tree, UiTree } from "./internal/uiTree.ts"
-import { ActionScope } from "./internal/actionScope.ts"
 import { OnBrowserScheduler, browserScheduler } from "./internal/soon.ts"
 import * as Dom from "./internal/dom.ts"
 import { Frame, noPage } from "./internal/frame.ts"
@@ -15,7 +16,6 @@ import { installed } from "./internal/hook.ts"
 import { starter } from "./internal/listen.ts"
 import * as Pieces from "./internal/pieces.ts"
 import { fromCell } from "./internal/reactive.ts"
-import { renderInto } from "./internal/render.ts"
 import { live } from "./internal/rendererIn.ts"
 import * as Renderer from "./Renderer.ts"
 import { Inspector } from "./Store.ts"
@@ -142,23 +142,13 @@ const started = <R, LayerError>(
       ),
     ),
     Effect.flatMap(({ scope, renderer, context }) => {
-      const { target, overlays } = renderer
-      const claim = existing(target)
-      const hydrating = Cell.make(claim !== undefined)
+      const page = pageIn(renderer, scope, existing(renderer.target))
 
       return Effect.andThen(
         Effect.map(Effect.service(UiTree), (tree) => tree.restore(state.ui)),
         child(component, {}),
       ).pipe(
-        Effect.flatMap((element) =>
-          renderInto(element, { parent: target, before: null, namespace: "html" }, claim),
-        ),
-        Effect.andThen(
-          Effect.sync(() => {
-            hydrating.write(false)
-            Option.map(Option.fromNullishOr(claim), (cursor) => Dom.dropRest(cursor, null))
-          }),
-        ),
+        drawnOn(page),
         (mounted) =>
           Effect.withSpan(mounted, name, { captureStackTrace: false, ...continued(state) }),
         Effect.andThen(options.shown ?? Effect.void),
@@ -169,10 +159,8 @@ const started = <R, LayerError>(
             onSome: (hook) => hook.attach,
           }),
         ),
-        Effect.andThen(Effect.addFinalizer(() => Effect.sync(() => Dom.clear(target)))),
-        Effect.provideService(Hydrating, hydrating),
-        Effect.provideService(ActionScope, scope),
-        Effect.provideService(Frame, { target, overlays }),
+        Effect.andThen(clearedAfter(page)),
+        runOn(page),
         Effect.provideService(Preload, rehearsal(component, context)),
       )
     }),

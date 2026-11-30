@@ -7,7 +7,7 @@ import { drawn } from "./internal/inspect.ts"
 import * as Diagnostics from "./internal/said.ts"
 import { Uses, component, mountedAt } from "./internal/viewParts.ts"
 import type { Outside } from "./internal/viewParts.ts"
-import type { Fields } from "./Props.ts"
+import type { Fields } from "./internal/props.ts"
 import type { Component, Declared, Mountable, View } from "./View.ts"
 import { isComponent, nameOf } from "./internal/component.ts"
 
