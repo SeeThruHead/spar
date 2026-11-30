@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "effect-tsgo tsrs -p tsconfig.json",
-    "typecheck:forbidden": "effect-tsgo tsrs -p forbidden/tsconfig.json",
+    "typecheck:forbidden": "effect-tsgo tsrs -p forbidden/tsconfig.json --pretty false",
     "lint": "effect-tsgo --tsrs-lint oxlint -c ../../packages/lint/oxlintrc.json src scripts",
     "proofs": "bun scripts/proofs.ts",
     "build": "bun scripts/build.ts",
