@@ -18,14 +18,15 @@ import type { NoProps } from "./App.ts"
 import { Inspector } from "./Store.ts"
 import type { Inspected } from "./Store.ts"
 import type { Mountable } from "./render/View.ts"
-import { child } from "./render/build/component.ts"
+import { child, rooted } from "./render/build/component.ts"
+import type { AtRoot } from "./render/build/component.ts"
 
 export { Dehydrated }
 
 export type Rendered = { readonly html: string; readonly state: Dehydrated }
 
 type Options<R, LayerError> = {
-  readonly layer: Layer.Layer<NoInfer<Exclude<R, Frame>> | Renderer, LayerError>
+  readonly layer: Layer.Layer<NoInfer<AtRoot<R>> | Renderer, LayerError>
 }
 
 const encodedOf = (store: Inspected) =>
@@ -130,7 +131,7 @@ export const render = <R = never, LayerError = never>(
     }
   }).pipe(
     Effect.provideService(Frame, noPage),
-    Effect.provide(options.layer),
+    Effect.provide(rooted<R, Renderer, LayerError>(options.layer)),
     Effect.provideService(OnServer, true),
     Effect.provideService(UiTree, tree),
     Effect.provideService(Inspector, {
@@ -284,7 +285,7 @@ export const renderInPieces = <R = never, LayerError = never>(
       yield* Queue.end(queue)
     }).pipe(
       Effect.provideService(Frame, noPage),
-      Effect.provide(options.layer),
+      Effect.provide(rooted<R, Renderer, LayerError>(options.layer)),
       Effect.provideService(OnServer, true),
       Effect.provideService(UiTree, tree),
       Effect.provideService(Inspector, {

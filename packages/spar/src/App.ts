@@ -21,7 +21,8 @@ import * as Renderer from "./render/Renderer.ts"
 import { Inspector } from "./Store.ts"
 import type { Router } from "./Router.ts"
 import type { Mountable } from "./render/View.ts"
-import { child } from "./render/build/component.ts"
+import { child, rooted } from "./render/build/component.ts"
+import type { AtRoot } from "./render/build/component.ts"
 
 export { CrashReporter } from "./render/host/crash.ts"
 export type { Where as CrashWhere } from "./render/host/crash.ts"
@@ -31,12 +32,12 @@ export type NoProps = Readonly<Record<string, never>>
 
 type Drawn<R, LayerError> = {
   readonly target: HTMLElement
-  readonly layer: Layer.Layer<NoInfer<Exclude<R, Frame>>, LayerError>
+  readonly layer: Layer.Layer<NoInfer<AtRoot<R>>, LayerError>
 }
 
 type Rendered<R, LayerError> = {
   readonly target?: undefined
-  readonly layer: Layer.Layer<NoInfer<Exclude<R, Frame>> | Renderer.Renderer, LayerError>
+  readonly layer: Layer.Layer<NoInfer<AtRoot<R>> | Renderer.Renderer, LayerError>
 }
 
 type Options<R, LayerError> = (Drawn<R, LayerError> | Rendered<R, LayerError>) & {
@@ -48,8 +49,11 @@ const provided = <R, LayerError, Rest>(
   options: Options<R, LayerError>,
 ): Effect.Effect<never, LayerError, Rest> =>
   options.target === undefined
-    ? Effect.provide(app, options.layer)
-    : Effect.provide(app, Layer.merge(options.layer, Renderer.dom(options.target)))
+    ? Effect.provide(app, rooted<R, Renderer.Renderer, LayerError>(options.layer))
+    : Effect.provide(
+        app,
+        Layer.merge(rooted<R, never, LayerError>(options.layer), Renderer.dom(options.target)),
+      )
 
 const sent = (): Option.Option<Dehydrated> =>
   Option.flatMap(Option.fromNullOr(Dom.textOf(stateId)), Schema.decodeUnknownOption(Text))

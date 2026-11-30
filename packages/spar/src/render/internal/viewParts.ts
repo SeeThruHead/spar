@@ -1,8 +1,10 @@
 import { Context, Duration, Effect, Scope } from "effect"
-import { TypeId, isBuilt, isComponent, nameOf } from "./component.ts"
+import type { Layer } from "effect"
+import { TypeId, isComponent, isPlainView, nameOf } from "./component.ts"
 import { drawingIn, writtenHere } from "./drawing.ts"
 import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
+import type { Frame } from "./frame.ts"
 import { drawn, placed } from "./inspect.ts"
 import { placedIn } from "./placed.ts"
 import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
@@ -29,7 +31,7 @@ export const viewOf = <Props, E, R, ViewProps>(
   mountable: Mountable<Props, E, R, ViewProps>,
 ): View<ViewProps> & Declared => {
   if (isComponent(mountable)) return mountable.view
-  if (!isBuilt(mountable)) return mountable
+  if (isPlainView(mountable)) return mountable
 
   return Object.assign(() => fragment([]), {
     displayName: nameOf(mountable),
@@ -38,17 +40,40 @@ export const viewOf = <Props, E, R, ViewProps>(
   })
 }
 
+const placedOnce = <E, R>(
+  name: string,
+  props: unknown,
+  made: Element | Effect.Effect<Element, E, R | Scope.Scope | ViewScope>,
+): Effect.Effect<Element, E, R | Scope.Scope> => {
+  if (!Effect.isEffect(made)) return Effect.succeed(made)
+
+  return mountedEffect(name, props, made)
+}
+
 export const child = <Props, E = never, R = never, ViewProps = never>(
   mountable: Mountable<Props, E, R, ViewProps>,
   props: Props,
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
   if (isComponent(mountable)) return mountable.mount(props)
-  if (isBuilt(mountable)) return mountedEffect(nameOf(mountable), props, mountable(props))
 
-  return Effect.flatMap(Effect.context(), (context) => drawingIn(context, () => mountable(props)))
+  return Effect.flatMap(Effect.context(), (context) =>
+    Effect.flatMap(
+      drawingIn(context, () => mountable(props)),
+      (made) => placedOnce(nameOf(mountable), props, made),
+    ),
+  )
 }
 
 export type Outside<Requirements> = Exclude<Exclude<Requirements, ViewScope>, Scope.Scope>
+
+export type AtRoot<R> = Exclude<Outside<R>, Frame>
+
+export function rooted<R, Rest, E>(
+  layer: Layer.Layer<NoInfer<AtRoot<R>> | Rest, E>,
+): Layer.Layer<Exclude<R, Frame> | Rest, E>
+export function rooted(layer: unknown): unknown {
+  return layer
+}
 
 export const inViewScope = <A, E, Requirements>(
   effect: Effect.Effect<A, E, Requirements>,

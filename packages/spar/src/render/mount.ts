@@ -1,14 +1,14 @@
 import { Effect, Layer } from "effect"
-import { Frame } from "./internal/frame.ts"
 import { clearedAfter, drawnOn, pageIn, runOn } from "./internal/mounting.ts"
 import { live } from "./internal/rendererIn.ts"
-import { child } from "./internal/viewParts.ts"
+import { child, rooted } from "./internal/viewParts.ts"
+import type { AtRoot } from "./internal/viewParts.ts"
 import * as Renderer from "./Renderer.ts"
 import type { Mountable } from "./View.ts"
 
 type Options<R, LayerError> = {
   readonly target: HTMLElement
-  readonly layer: Layer.Layer<NoInfer<Exclude<R, Frame>>, LayerError>
+  readonly layer: Layer.Layer<NoInfer<AtRoot<R>>, LayerError>
 }
 
 export const mount = <R = never, LayerError = never>(
@@ -29,5 +29,8 @@ export const mount = <R = never, LayerError = never>(
     },
   )
 
-  return app.pipe(Effect.provide(Layer.merge(layer, Renderer.dom(target))), Effect.scoped)
+  return app.pipe(
+    Effect.provide(Layer.merge(rooted<R, never, LayerError>(layer), Renderer.dom(target))),
+    Effect.scoped,
+  )
 }

@@ -34,6 +34,7 @@ export type Built<Props, E = never, R = never> = (
 
 export type Mountable<Props, E = never, R = never, ViewProps = never> =
   | (View<Props> & View<ViewProps> & Declared)
+  | View<Props>
   | Component<Props, E, R, ViewProps>
   | Built<Props, E, R>
 
@@ -109,7 +110,8 @@ export const pending =
         const settled = yield* waitsForContent
         if (settled) return yield* child(self, props)
 
-        const current = Cell.make<Shown>({ key: "pending", element: viewOf(placeholder)(props) })
+        const waiting = yield* child(placeholder, props)
+        const current = Cell.make<Shown>({ key: "pending", element: waiting })
 
         yield* Effect.forkScoped(
           child(self, props).pipe(
