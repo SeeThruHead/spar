@@ -526,8 +526,17 @@ const effectUiVersion = `snapshot ${benchManifest.dependencies["@effect/ui"]?.sp
 const mostLoad = Number(Bun.env["BENCH_MOST_LOAD"] ?? 3)
 const loadBefore = loadavg()[0] ?? 0
 
+const compared = (Bun.env["BENCH_ONLY"] ?? "").split(",").filter((name) => name !== "")
+const rounds = Number(Bun.env["BENCH_ROUNDS"] ?? 5)
+const order: ReadonlyArray<string> =
+  compared.length === 0
+    ? frameworks
+    : Array.from({ length: rounds }, (_, round) =>
+        compared.map((_name, index) => compared[(index + round) % compared.length] ?? ""),
+      ).flat()
+
 const browser = await chromium.launch()
-const results = await frameworks
+const results = await order
   .reduce<Promise<ReadonlyArray<Result>>>(
     (collected, framework) =>
       collected.then(async (all) => [...all, await measure(browser, framework)]),
@@ -541,6 +550,45 @@ const results = await frameworks
 const loadAfter = loadavg()[0] ?? 0
 const busiest = Math.max(loadBefore, loadAfter)
 const quiet = busiest <= mostLoad
+
+const numbersOf = (name: string, read: (result: Result) => number): ReadonlyArray<number> =>
+  results
+    .filter(({ framework }) => framework === name)
+    .map(read)
+    .toSorted((left, right) => left - right)
+
+const comparedRow = (label: string, read: (result: Result) => number): string => {
+  const [first = ""] = compared
+  const base = middle(numbersOf(first, read))
+  const cells = compared.map((name) => {
+    const numbers = numbersOf(name, read)
+    const percent = (middle(numbers) / base - 1) * 100
+
+    return `${middle(numbers).toFixed(2)} (${numbers[0]?.toFixed(2)} to ${numbers.at(-1)?.toFixed(2)}) ${percent.toFixed(1)}%`
+  })
+
+  return `| ${[label, ...cells].join(" | ")} |`
+}
+
+if (compared.length > 0) {
+  console.log(
+    [
+      `Load ${loadBefore.toFixed(1)} before and ${loadAfter.toFixed(1)} after, most allowed ${mostLoad}. ${rounds} rounds, each a median of its runs, in a changing order: the middle round (lowest to highest), against ${compared[0]}.`,
+      `| | ${compared.join(" | ")} |`,
+      ...operations.map(({ id, label }) =>
+        comparedRow(`${label}, ms`, ({ timings }) => timings[id]?.median ?? 0),
+      ),
+      ...operations.map(({ id, label }) =>
+        comparedRow(`${label}, fastest, ms`, ({ timings }) => timings[id]?.fastest ?? 0),
+      ),
+      comparedRow("Heap after 1,000 rows, MB", ({ heapAfter1k }) => heapAfter1k / 1_048_576),
+      comparedRow("Heap after 10,000 rows, MB", ({ heapAfter10k }) => heapAfter10k / 1_048_576),
+      comparedRow("JavaScript, kB", (result) => result.bundleBytes / 1024),
+      comparedRow("Startup, ms", ({ startup }) => startup),
+    ].join("\n"),
+  )
+  process.exit(0)
+}
 
 await Bun.write(`${root}artifacts/bench.json`, JSON.stringify(results, null, 2))
 await Promise.all(

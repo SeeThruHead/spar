@@ -1,6 +1,10 @@
 name: benchmarks
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these, against the first, comma separated; nothing is committed"
+        default: ""
   schedule:
     - cron: "0 10 * * 1"
 
@@ -30,4 +34,5 @@ jobs:
           GITEA_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
           REVISION: ${{ github.sha }}
           BRANCH: ${{ github.ref_name }}
+          BENCH_ONLY: ${{ inputs.only }}
         run: ./scripts/ci/benchmarks
