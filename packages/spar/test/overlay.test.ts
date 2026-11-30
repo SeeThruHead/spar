@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, pipe, Schema } from "effect"
 import { App, Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
-import { ConfirmView, DialogView, MenuView, PageView } from "./overlays.tsx"
+import { ConfirmView, DialogView, EnteredView, MenuView, PageView } from "./overlays.tsx"
 
 const Confirm = pipe(
   Component.make(
@@ -68,6 +68,23 @@ const LooseMenu = pipe(
       return { place: yield* Overlay.position(nowhere), onPick: [] }
     },
     MenuView,
+  ),
+  View.portal,
+)
+
+const Entered = pipe(
+  Component.make(
+    {},
+    function* Entered() {
+      const field = yield* Handle.make
+      const close = yield* Handle.make
+
+      yield* Effect.forkScoped(Handle.focus(field), { startImmediately: true })
+      yield* Overlay.modal({ onDismiss: [], initialFocus: close })
+
+      return { field, close }
+    },
+    EnteredView,
   ),
   View.portal,
 )
@@ -146,6 +163,17 @@ describe("overlays", () => {
       expect(document.documentElement.style.overflow).toBe("")
       expect(document.activeElement).toBe(trigger)
       expect(overlays()?.childElementCount).toBe(0)
+    }),
+  )
+
+  it.live("the first focus leaves a control inside alone, if someone is already in it", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Entered)
+
+      const field = yield* Testing.find("textbox", "Field")
+
+      yield* Effect.sleep("50 millis")
+      expect(document.activeElement).toBe(field)
     }),
   )
 

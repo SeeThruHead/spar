@@ -1,4 +1,4 @@
-import { Effect, pipe, Schema } from "effect"
+import { pipe, Schema } from "effect"
 import { Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { PopoverPanelView, PopoverView } from "./PopoverView.tsx"
 
@@ -15,7 +15,7 @@ const Panel = pipe(
       const place = yield* Overlay.position(anchor)
 
       yield* Overlay.dismissable({ onDismiss: onClose, anchor })
-      yield* Effect.forkScoped(Handle.focus(panel))
+      yield* Overlay.initialFocus(panel)
 
       return { label, place, panel, content }
     },

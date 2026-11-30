@@ -33,6 +33,18 @@ export const ConfirmView = Component.make(
   },
 )
 
+export const EnteredView = Component.make(
+  { field: Props.Handle, close: Props.Handle },
+  function EnteredView({ field, close }) {
+    return (
+      <div role="dialog" aria-label="Entered">
+        <button ref={close}>Close</button>
+        <input ref={field} aria-label="Field" />
+      </div>
+    )
+  },
+)
+
 export const MenuView = Component.make(
   { place: Overlay.Placement, onPick: Props.Action },
   function MenuView({ place, onPick }) {

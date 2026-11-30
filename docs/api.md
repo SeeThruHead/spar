@@ -332,7 +332,8 @@ and after back or forward it leaves the scroll position alone. Layers: `Router.R
 
 Inside a component wrapped in `View.portal`: `Overlay.modal({ onDismiss, initialFocus? })` makes
 everything beneath inert, locks scrolling, keeps Tab inside, dismisses on Escape and returns focus;
-`Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor)` gives styles
+`Overlay.initialFocus(handle)` focuses something once the layer is on the page, and leaves focus alone
+if it is already inside; `Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor)` gives styles
 that place the layer by its anchor: below it or above, whichever has more room, from the left edge
 or the right, never past the edge of the window, and no taller than the room there is.
 
