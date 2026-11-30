@@ -844,3 +844,88 @@
   padding-inline: 0.75rem;
   border-block-end: 1px solid var(--spar-line);
 }
+
+.spar-separator {
+  background: var(--spar-line);
+}
+
+.spar-separator[aria-orientation="horizontal"] {
+  block-size: 1px;
+  margin-block: 0.75rem;
+}
+
+.spar-separator[aria-orientation="vertical"] {
+  inline-size: 1px;
+  align-self: stretch;
+  margin-inline: 0.75rem;
+}
+
+.spar-meter {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.spar-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spar-gap);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.spar-meter .spar-progress,
+.spar-meter .spar-progress-bar {
+  display: block;
+}
+
+.spar-fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+}
+
+.spar-fieldset legend {
+  padding-inline: 0.25rem;
+  font-weight: 600;
+}
+
+.spar-field .spar-otp {
+  position: relative;
+  justify-self: start;
+}
+
+.spar-field .spar-otp input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  border-color: transparent;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  outline: none;
+}
+
+.spar-otp-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.spar-otp-slot {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+  background: var(--spar-surface);
+  font-size: 1.125rem;
+}
+
+.spar-otp-here {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 1px;
+}

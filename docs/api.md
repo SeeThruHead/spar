@@ -734,6 +734,21 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   does not allow is named and not given, dropped files too, which a browser lets through.
 - `DateRangePicker` (`label`, `name`, `value`, `onChange`): a first and a last day, `{ start, end }`, picked
   in either order from one month at a time. Two hidden inputs post them.
+- `Field` (`id`, `label`, `hint`, `problem`, `children`): a label, a hint and a problem around one control
+  with that `id`. `Input` (`id`, `name`, `type`, `value`, `placeholder`, `disabled`, `invalid`) is a text input
+  over UI state that points at them. `TextField` is the two together for a field of a form.
+- `Fieldset` (`legend`, `disabled`, `children`): a native group that disables all in it at once.
+- `FormRoot` (`label`, `busy`, `onSubmit`, `children`): a form that puts focus on the first control with
+  a problem after a submit, once the server has answered too. `busy` is the form's `submitting`.
+- `CheckboxGroup` (`id`, `label`, `all`, `choices`, `value`, `onChange`): checkboxes as one group, and with
+  `all` one that ticks them all, shows when only some are, and brings back what was ticked before.
+- `OTPField` (`id`, `label`, `name`, `length`, `kind`, `value`, `onComplete`): a one-time code drawn in slots
+  over one text input, so pasting, autofill and screen readers work as in any input.
+- `DateField` (`id`, `label`, `name`, `locale`, `value`, `onChange`): a date typed in its locale's order, or
+  as `YYYY-MM-DD`, kept when it is left or Enter is pressed.
+- `Autocomplete` (`label`, `name`, `suggestions`, `value`): a text input that suggests, and keeps whatever
+  was typed.
+- `Meter` (`label`, `value`, `min`, `max`, `text`): a measurement within a range. `Separator` (`isVertical`).
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a
 handler that only sometimes takes a key over.
