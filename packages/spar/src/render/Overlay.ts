@@ -4,7 +4,7 @@ import * as Handle from "./Handle.ts"
 import type { Action } from "./internal/action.ts"
 import * as Dom from "./internal/dom.ts"
 import { Frame, OverlayLayer } from "./internal/frame.ts"
-import { HandleTypeId } from "./internal/handle.ts"
+import { HandleTypeId, withNode } from "./internal/handle.ts"
 import { events, listen } from "./internal/listen.ts"
 import type { Source } from "./internal/listen.ts"
 import { fromStream, map } from "./internal/reactive.ts"
@@ -23,6 +23,20 @@ const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Action) 
 
     return onDismiss
   })
+
+const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
+  if (Dom.holds(layer, document.activeElement)) return
+
+  Dom.focus(node)
+}
+
+export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) {
+  yield* ViewScope
+
+  const layer = yield* OverlayLayer
+
+  yield* Effect.forkScoped(withNode(handle, (node) => takeFocus(layer.element, node)))
+})
 
 export const modal = Effect.fnUntraced(function* (options: {
   readonly onDismiss: Action
@@ -43,12 +57,10 @@ export const modal = Effect.fnUntraced(function* (options: {
 
     return []
   })
-  yield* Effect.forkScoped(
-    Option.match(Option.fromNullishOr(options.initialFocus), {
-      onNone: () => Effect.sync(() => Dom.focus(layer.element)),
-      onSome: Handle.focus,
-    }),
-  )
+  yield* Option.match(Option.fromNullishOr(options.initialFocus), {
+    onNone: () => Effect.forkScoped(Effect.sync(() => takeFocus(layer.element, layer.element))),
+    onSome: initialFocus,
+  })
 })
 
 const anchorNodes = (anchor: Handle.Handle | undefined): ReadonlyArray<Node> =>
