@@ -7,7 +7,8 @@ import {
   testsOf,
   unwrapped,
   viewOf,
-} from "./live.ts"
+  viewsIn,
+} from "./syntax.ts"
 import { childrenOf, everyNode, isNode } from "./services.ts"
 
 const Named = Schema.Struct({ name: Schema.String })
@@ -217,19 +218,61 @@ const testedIn = (known: Known, node: unknown): ReadonlyArray<number> => {
   return [...here, ...childrenOf(node).flatMap((child) => testedIn(known, child))]
 }
 
+const isState = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Props") }),
+      property: Schema.Struct({ name: Schema.Literal("State") }),
+    }),
+  }),
+)
+
+const isFields = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("ObjectExpression"),
+    properties: Schema.Array(Schema.Unknown),
+  }),
+)
+
+const stated = (fields: unknown): ReadonlyArray<string> =>
+  isFields(fields)
+    ? fields.properties.flatMap((property) =>
+        isProperty(property) && isNamed(property.key) && isState(property.value)
+          ? [property.key.name]
+          : [],
+      )
+    : []
+
+const pathsOf = ({ whole, names, locals }: Known): ReadonlySet<string> =>
+  new Set([
+    ...locals,
+    ...Option.match(whole, {
+      onNone: () => [],
+      onSome: (name) => [...names].map((prop) => `${name}.${prop}`),
+    }),
+  ])
+
+const knownOf = (
+  program: unknown,
+  node: object,
+  built: ReadonlyArray<string>,
+): Option.Option<readonly [Known, unknown]> =>
+  Option.map(viewOf(node), ({ params, body, fields }) => {
+    const [param] = params
+    const handles = new Set([...built, ...annotated(program, param), ...fields.flatMap(stated)])
+
+    return [knownIn(param, handles), body] as const
+  })
+
 const inView = (
   program: unknown,
   node: object,
   built: ReadonlyArray<string>,
 ): ReadonlyArray<number> =>
-  Option.match(viewOf(node), {
+  Option.match(knownOf(program, node, built), {
     onNone: () => [],
-    onSome: ({ params, body }) => {
-      const [param] = params
-      const handles = new Set([...built, ...annotated(program, param)])
-
-      return handles.size === 0 ? [] : testedIn(knownIn(param, handles), body)
-    },
+    onSome: ([known, body]) => (known.names.size === 0 ? [] : testedIn(known, body)),
   })
 
 const inComponent = (program: unknown, node: object): ReadonlyArray<number> => {
@@ -241,8 +284,28 @@ const inComponent = (program: unknown, node: object): ReadonlyArray<number> => {
   return steps.flatMap((step) => everyNode(step).flatMap((inner) => inView(program, inner, built)))
 }
 
+const builtFor = (node: object): ReadonlyArray<readonly [object, ReadonlyArray<string>]> => {
+  if (!isMadeWith(node)) return []
+
+  const [build, ...steps] = node.arguments
+  const built = returned(build)
+
+  return steps.flatMap((step) => everyNode(step).map((inner) => [inner, built] as const))
+}
+
+export const handlesIn = (program: unknown): ((node: object) => ReadonlySet<string>) => {
+  const built = new Map(everyNode(program).flatMap(builtFor))
+
+  return (node) =>
+    new Set(
+      Option.toArray(knownOf(program, node, built.get(node) ?? [])).flatMap(([known]) => [
+        ...pathsOf(known),
+      ]),
+    )
+}
+
 export const handlesTested = (source: string, program: unknown): ReadonlyArray<number> => {
-  if (!source.includes("View.of(") || !source.includes("UiState")) return []
+  if (!viewsIn(source)) return []
 
   const nodes = everyNode(program)
 

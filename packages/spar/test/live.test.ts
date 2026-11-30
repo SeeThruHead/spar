@@ -1,12 +1,20 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Stream, SubscriptionRef } from "effect"
-import { Reactive } from "spar"
+import { Reactive, UiState } from "spar"
 import { eventually } from "spar/testing"
 import type { Kept } from "../src/internal/uiTree.ts"
 import * as Trees from "../src/internal/uiTrees.ts"
 import { Schema } from "effect"
 import * as Cell from "../src/render/internal/cell.ts"
-import { given, handed, handler, hole, now } from "../src/render/internal/live.ts"
+import {
+  argument,
+  given,
+  handed,
+  handler,
+  hole,
+  now,
+  valueOf,
+} from "../src/render/internal/live.ts"
 import { Observe, backedBy, fromCell, isReactive, typed } from "../src/render/internal/reactive.ts"
 
 const sum = (...values: ReadonlyArray<unknown>): number =>
@@ -108,6 +116,31 @@ describe("what an expression in a view reads", () => {
       expect(seen.read()).toEqual([12])
     }),
   )
+
+  it.effect("reads the value of a handle, and refuses one where either could be meant", () =>
+    Effect.gen(function* () {
+      const state = kept()
+      const seen = reactive(valueOf(state))
+
+      expect(seen).not.toBe(state)
+      expect(yield* seen.get).toBe("a")
+      expect(valueOf(1)).toBe(1)
+      expect(valueOf(seen)).toBe(seen)
+      expect(now(valueOf(state))).toBe("a")
+      expect(argument(1)).toBe(1)
+      expect(argument(seen)).toBe(seen)
+      expect(() => argument(state)).toThrow("SPAR_HANDLE_IN_A_CALL")
+      expect(yield* UiState.value(state).get).toBe("a")
+    }),
+  )
+
+  it("refuses an expression that follows a change and gives what would not be followed", () => {
+    const cell = fromCell(Cell.make(1))
+
+    expect(() => now(hole([cell], () => cell))).toThrow("SPAR_REACTIVE_IN_A_HOLE")
+    expect(() => now(hole([cell, cell], () => kept()))).toThrow("SPAR_REACTIVE_IN_A_HOLE")
+    expect(hole([1], () => cell)).toBe(cell)
+  })
 
   it("leaves UI state and a form's value as the handles they are", () => {
     const state = kept()

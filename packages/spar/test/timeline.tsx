@@ -4,7 +4,7 @@ import { Props, UiState } from "spar"
 const HintView = ({ text }: { readonly text: string }) => <p>{text}</p>
 
 export const DeskView = Props.view({
-  count: Props.Reactive(Schema.Finite),
+  count: Schema.Finite,
   draft: Props.State(Schema.String),
   onAdd: Props.Action,
   onGo: Props.Action,

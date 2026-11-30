@@ -119,7 +119,7 @@ describe("naming components in a build, so a minifier cannot take their names aw
 
   it("names a view with Schemas, and any Effect, after its constant", () => {
     expect(naming("a.tsx", "const A = Props.view({})(() => <p />)")).toBe(
-      `${first}const A = ${call("A", "Props.view({})(() => <p />)")}`,
+      `${first}const A = ${call("A", "Props.view({})(() => <p />, true)")}`,
     )
     expect(naming("a.tsx", "const A = Effect.sync(() => 1)")).toBe(
       `${first}const A = ${call("A", "Effect.sync(() => 1)")}`,

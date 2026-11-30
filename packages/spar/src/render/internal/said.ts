@@ -54,8 +54,8 @@ export const atRun = {
   },
   SPAR_VIEW_NOT_BUILT: {
     kind: "run",
-    what: "A view made with View.of was not built by Spar's plugin, so nothing in it would follow a change.",
-    fix: "Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of, under that name.",
+    what: "A view made with View.of or Props.view was not built by Spar's plugin, so nothing in it would follow a change.",
+    fix: "Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of or Props.view, under those names.",
   },
   SPAR_REACTIVE_GIVEN_ONCE: {
     kind: "run",
@@ -64,8 +64,18 @@ export const atRun = {
   },
   SPAR_HANDLE_READ_AS_VALUE: {
     kind: "build",
-    what: "A view tested UI state or a form's value as if it were the value. It is a handle, so the test would always hold.",
-    fix: "Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.",
+    what: "A view tests UI state as if it were its value. It is a handle, so the test would always hold.",
+    fix: "Give the view the value from the component's Effect, UiState.value(open), and type the prop as the value.",
+  },
+  SPAR_HANDLE_IN_A_CALL: {
+    kind: "run",
+    what: "A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.",
+    fix: "Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.",
+  },
+  SPAR_REACTIVE_IN_A_HOLE: {
+    kind: "run",
+    what: "An expression in a view follows a prop that changes and gives a Reactive or UI state, which would not be followed in turn.",
+    fix: "Make that Reactive in the component's Effect, from the same source, and give the view its value.",
   },
   SPAR_NO_VALUE_NOW: {
     kind: "run",

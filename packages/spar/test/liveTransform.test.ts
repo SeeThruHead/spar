@@ -4,7 +4,10 @@ import { nameComponents } from "../src/transform/names.ts"
 
 const view = (param: string, body: string) => `const A = View.of((${param}) => ${body})`
 
-const written = (param: string, body: string): string => {
+const written = (param: string, body: string): string =>
+  read(param, body).replace(/__sparLive\.(?:value|argument)\(([\w.]+)\)/g, "$1")
+
+const read = (param: string, body: string): string => {
   const [, text = ""] =
     /View\.of\(\([^)]*\) => ([\s\S]*), true\)/.exec(
       nameComponents("a.tsx", view(param, body), { locations: false }),
@@ -12,6 +15,15 @@ const written = (param: string, body: string): string => {
 
   return text
 }
+
+const exact = (param: string, body: string) => read(param, body)
+
+const uses = (body: string, param = "props") =>
+  [...exact(param, body).matchAll(/__sparLive\.(value|argument)\(([\w.]+)\)/g)].map(
+    ([, use, name]) => `${use} ${name}`,
+  )
+
+const code = (source: string) => nameComponents("a.tsx", source, { locations: false })
 
 const props = (body: string) => written("props", body)
 
@@ -101,7 +113,7 @@ describe("what the build writes for a view with plain props", () => {
       "<p onClick={() => __sparLive.now(props.save)(__sparLive.now(props.a))} />",
     )
     expect(props("<p onClick={props.on ? props.a : []} />")).toBe(
-      "<p onClick={__sparLive.handler(() => (__sparLive.plain(__sparLive.now(props.on)) ? __sparLive.now(props.a) : []))} />",
+      "<p onClick={__sparLive.handler(() => (__sparLive.now(props.on) ? __sparLive.now(props.a) : []))} />",
     )
     expect(props("<p onClick={props.save} onInput={save} />")).toBe(
       "<p onClick={props.save} onInput={save} />",
@@ -126,7 +138,7 @@ describe("what the build writes for a view with plain props", () => {
 
   it("chooses between JSX by which arm holds", () => {
     expect(props("<p>{props.a ? <b /> : <i />}</p>")).toBe(
-      "<p>{__sparLive.choose(__sparLive.hole([props.a], (__spar0) => ((__sparLive.plain(__spar0)) ? 0 : 1)), [() => (<b />), () => (<i />)])}</p>",
+      "<p>{__sparLive.choose(__sparLive.hole([props.a], (__spar0) => ((__spar0) ? 0 : 1)), [() => (<b />), () => (<i />)])}</p>",
     )
     expect(props("<p>{props.a > 1 && <b>{props.c + 1}</b>}</p>")).toBe(
       "<p>{__sparLive.choose(__sparLive.hole([props.a], (__spar0) => ((__spar0 > 1) ? 0 : -1)), [() => (<b>{__sparLive.hole([props.c], (__spar0) => (__spar0 + 1))}</b>)])}</p>",
@@ -219,14 +231,62 @@ describe("what the build writes for a view with plain props", () => {
 
   it("leaves a choice with no JSX an expression like any other", () => {
     expect(props("<p>{props.a ? 1 : 2}</p>")).toBe(
-      "<p>{__sparLive.hole([props.a], (__spar0) => (__sparLive.plain(__spar0) ? 1 : 2))}</p>",
+      "<p>{__sparLive.hole([props.a], (__spar0) => (__spar0 ? 1 : 2))}</p>",
     )
-    expect(props("<p title={`${props.a} ${!props.b}`} />")).toContain(
-      "${__sparLive.plain(__spar0)} ${!__sparLive.plain(__spar1)}",
+    expect(props("<p title={`${props.a} ${!props.b}`} />")).toContain("${__spar0} ${!__spar1}")
+    expect(props("<p>{(props.a) || props.b}</p>")).toContain("((__spar0) || __spar1)")
+  })
+
+  it("reads a value where only a value can be meant, and asks where either could be", () => {
+    expect(uses("<p>{props.a + 1}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{-props.a}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{props.a.b}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{names[props.a]}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{(props.a) ? 1 : 2}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{props.a && <b />}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{props.a && props.b ? <b /> : 1}</p>")).toEqual([
+      "value props.a",
+      "value props.b",
+    ])
+    expect(uses("<p title={`${props.a}`} />")).toEqual(["value props.a"])
+    expect(uses("<p>{props.a.map((b) => <i key={b} />)}</p>")).toEqual(["value props.a"])
+    expect(uses("<p>{f(props.a)}</p>")).toEqual(["argument props.a"])
+    expect(uses("<p>{f({ b: props.a })}</p>")).toEqual(["argument props.a"])
+    expect(uses("<p>{[...props.a].length}</p>")).toEqual(["argument props.a"])
+    expect(uses("<p>{b ? props.a : 1}</p>")).toEqual(["argument props.a"])
+    expect(uses("<p>{f(props.a) + props.a}</p>")).toEqual(["argument props.a"])
+    expect(uses("<p onClick={() => f(props.a, props.b.c)} />")).toEqual([
+      "argument props.a",
+      "value props.b",
+    ])
+    expect(uses("<p onInput={() => UiState.set(props.a, 1)} />")).toEqual([])
+    expect(uses("<p onInput={() => UiState.set(props.a, props.b + 1)} />")).toEqual([
+      "value props.b",
+    ])
+    expect(uses("<p title={props.a}>{props.b}</p>")).toEqual([])
+    expect(uses("<Row a={props.a} />")).toEqual([])
+    expect(uses("<p>{list.map((b) => <i key={b.id}>{b.c + f(b)}</i>)}</p>")).toEqual([])
+    expect(uses("<p>{f(a) + b}</p>", "{ a, b }: { a: UiState<x>; b: number }")).toEqual(["value b"])
+    expect(uses("<p>{f(props.a, props.b)}</p>", "props: { a: UiState.UiState<x> }")).toEqual([
+      "argument props.b",
+    ])
+  })
+
+  it("is the same for a view with Schemas, whose state fields are handles", () => {
+    expect(code("const A = Props.view({ a: S })(({ a }) => <p>{a + 1}</p>)")).toContain(
+      "Props.view({ a: S })(({ a }) => <p>{__sparLive.hole([__sparLive.value(a)], (__spar0) => (__spar0 + 1))}</p>, true)",
     )
-    expect(props("<p>{(props.a) || props.b}</p>")).toContain(
-      "((__sparLive.plain(__spar0)) || __spar1)",
+    expect(code("const A = Props.view({ a: Props.State(S) })(({ a }) => <p>{f(a)}</p>)")).toContain(
+      "__sparLive.hole([a], ",
     )
+    expect(code("const A = Props.view(fields)(({ a }) => <p>{f(a)}</p>)")).toContain(
+      "__sparLive.hole([__sparLive.argument(a)], ",
+    )
+    expect(code("const A = Props.other({})(({ a }) => <p>{a + 1}</p>)")).not.toContain("__sparLive")
+    expect(refused("const A = Props.view({})(Drawn)")).toEqual(["view-of-needs-a-function"])
+    expect(refused("const A = Props.view({})((props) => { f(props.a); return <p /> })")).toEqual([
+      "prop-read-once",
+    ])
   })
 
   it("reads what a block returns", () => {
@@ -237,9 +297,9 @@ describe("what the build writes for a view with plain props", () => {
 
   it("imports what it uses, once, and marks the view as built", () => {
     const source = view("props", "<p>{props.a + 1}</p>")
-    const code = nameComponents("a.tsx", source)
+    const whole = nameComponents("a.tsx", source)
 
-    expect(code.split('import * as __sparLive from "spar/live"')).toHaveLength(2)
+    expect(whole.split('import * as __sparLive from "spar/live"')).toHaveLength(2)
     expect(nameComponents("a.tsx", view("props", "<p />"))).not.toContain("spar/live")
     expect(nameComponents("a.tsx", "Effect.map(View.of((p) => <i>{p.a + 1}</i>))")).toContain(
       'import * as __sparLive from "spar/live"; Effect.map(View.of(',

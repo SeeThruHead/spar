@@ -26,7 +26,7 @@ The same list is in `packages/spar/diagnostics.json` for tools.
 
 ### SPAR_PROP_READ_ONCE
 
-A prop of a View.of view is read outside its JSX, where it would be read once and never follow a change.
+A prop of a View.of or Props.view view is read outside its JSX, where it would be read once and never follow a change.
 
 Fix: Read it in the JSX, as {props.count + 1}, or make the value in the component's Effect. Take the props whole, or name them plainly: no defaults, rest or nested patterns.
 
@@ -58,7 +58,7 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 ### SPAR_VIEW_OF_NEEDS_A_FUNCTION
 
-View.of was given something other than a function written in place, so the build cannot see what it reads.
+View.of or Props.view was given something other than a function written in place, so the build cannot see what it reads.
 
 Fix: Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).
 
@@ -194,9 +194,9 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 ### SPAR_VIEW_NOT_BUILT
 
-A view made with View.of was not built by Spar's plugin, so nothing in it would follow a change.
+A view made with View.of or Props.view was not built by Spar's plugin, so nothing in it would follow a change.
 
-Fix: Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of, under that name.
+Fix: Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of or Props.view, under those names.
 
 Reported by: The running app: an error's message, or an entry in the log.
 
@@ -210,11 +210,27 @@ Reported by: The running app: an error's message, or an entry in the log.
 
 ### SPAR_HANDLE_READ_AS_VALUE
 
-A view tested UI state or a form's value as if it were the value. It is a handle, so the test would always hold.
+A view tests UI state as if it were its value. It is a handle, so the test would always hold.
 
-Fix: Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.
+Fix: Give the view the value from the component's Effect, UiState.value(open), and type the prop as the value.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+### SPAR_HANDLE_IN_A_CALL
+
+A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.
+
+Fix: Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+### SPAR_REACTIVE_IN_A_HOLE
+
+An expression in a view follows a prop that changes and gives a Reactive or UI state, which would not be followed in turn.
+
+Fix: Make that Reactive in the component's Effect, from the same source, and give the view its value.
+
+Reported by: The running app: an error's message, or an entry in the log.
 
 ### SPAR_NO_VALUE_NOW
 

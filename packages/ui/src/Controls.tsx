@@ -1,5 +1,4 @@
 import { Form, Props } from "spar"
-import type { Element } from "spar"
 import { Schema } from "effect"
 
 export const Tone = Schema.Literals(["primary", "quiet", "danger"])
@@ -9,7 +8,7 @@ export type Tone = typeof Tone.Type
 export const Button = Props.view({
   label: Schema.String,
   tone: Tone,
-  disabled: Props.Reactive(Schema.Boolean),
+  disabled: Schema.Boolean,
   onPress: Props.Action,
 })(({ label, tone, disabled, onPress }) => (
   <button type="button" class={`spar-button spar-${tone}`} disabled={disabled} onClick={onPress}>
@@ -19,7 +18,7 @@ export const Button = Props.view({
 
 export const SubmitButton = Props.view({
   label: Schema.String,
-  busy: Props.Reactive(Schema.Boolean),
+  busy: Schema.Boolean,
 })(({ label, busy }) => (
   <button type="submit" class="spar-button spar-primary" disabled={busy} aria-busy={busy}>
     {label}
@@ -50,35 +49,26 @@ export const TextField = Props.view({
   </div>
 ))
 
-export const OptionView = ({
-  value,
-  label,
-}: {
-  readonly value: string
-  readonly label: string
-}) => <option value={value}>{label}</option>
-
-export const SelectView = ({
-  id,
-  label,
-  field,
-  options,
-}: {
-  readonly id: string
-  readonly label: string
-  readonly field: Form.Field<string>
-  readonly options: ReadonlyArray<Element>
-}) => (
+export const Select = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  field: Form.Field(Schema.String),
+  options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+})(({ id, label, field, options }) => (
   <div class="spar-field">
     <label for={id}>{label}</label>
     <select id={id} aria-describedby={`${id}-problem`} {...Form.text(field)}>
-      {options}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </select>
     <p id={`${id}-problem`} class="spar-problem" role="alert">
       {field.error}
     </p>
   </div>
-)
+))
 
 export const Checkbox = Props.view({
   id: Schema.String,
@@ -98,7 +88,7 @@ export const Checkbox = Props.view({
 
 export const Switch = Props.view({
   label: Schema.String,
-  on: Props.Reactive(Schema.Boolean),
+  on: Schema.Boolean,
   onToggle: Props.Action,
 })(({ label, on, onToggle }) => (
   <button type="button" role="switch" class="spar-switch" aria-checked={on} onClick={onToggle}>

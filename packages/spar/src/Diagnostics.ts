@@ -5,7 +5,7 @@ export type { Diagnostic, Kind } from "./render/build/diagnostics.ts"
 const atBuild = {
   SPAR_PROP_READ_ONCE: {
     kind: "build",
-    what: "A prop of a View.of view is read outside its JSX, where it would be read once and never follow a change.",
+    what: "A prop of a View.of or Props.view view is read outside its JSX, where it would be read once and never follow a change.",
     fix: "Read it in the JSX, as {props.count + 1}, or make the value in the component's Effect. Take the props whole, or name them plainly: no defaults, rest or nested patterns.",
   },
   SPAR_EFFECT_IN_A_HOLE: {
@@ -25,7 +25,7 @@ const atBuild = {
   },
   SPAR_VIEW_OF_NEEDS_A_FUNCTION: {
     kind: "build",
-    what: "View.of was given something other than a function written in place, so the build cannot see what it reads.",
+    what: "View.of or Props.view was given something other than a function written in place, so the build cannot see what it reads.",
     fix: "Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).",
   },
   SPAR_JSX_OUTSIDE_VIEW: {

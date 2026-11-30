@@ -84,6 +84,10 @@ describe("a view made from a Schema of its props", () => {
         tone: "loud",
       })
       expect(allShown(badgeProps, { text: 4 })).toEqual({ tone: null })
+      expect(allShown(badgeProps, { text: Reactive.succeed("now"), tone: "calm" })).toEqual({
+        text: "now",
+        tone: "calm",
+      })
       expect(allShown(badgeProps, null)).toEqual({ tone: null })
       expect(Option.isNone(shown(Props.Reactive(Schema.String), "plain"))).toBe(true)
       expect(

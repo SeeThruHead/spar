@@ -11,7 +11,7 @@ export const BadgeView = Props.view(badgeProps)(({ text, tone }) => (
 ))
 
 export const cardProps = {
-  title: Props.Reactive(Schema.String),
+  title: Schema.String,
   draft: Props.State(Schema.String),
   count: Schema.Int,
   body: Props.Element,
