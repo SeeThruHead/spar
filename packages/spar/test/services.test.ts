@@ -56,6 +56,21 @@ export const B = Component.make({}, function* B() { const store = yield* TwoStor
     expect(described).toContain(`uses(["TwoStore"], Component.make({}, function* B`)
   })
 
+  it("adds a step to each Effect component that uses any", () => {
+    const source = `import { Effect } from "effect"
+export const Counter = Effect.fn("Counter")(function* () {
+  const store = yield* CounterStore
+  return { store }
+}, Effect.map(View),)
+const Plain = Effect.fn("Plain")(() => Effect.succeed({}), Effect.map(View))
+const helper = Effect.fn("helper")(function* () { yield* Other })`
+    const described = describeServices("Counter.tsx", source)
+
+    expect(described).toContain('Effect.map(View), __sparComponent.using(["CounterStore"]),)')
+    expect(described.split("__sparComponent.using")).toHaveLength(2)
+    expect(sparDevtools().transform(source, "/app/src/Counter.tsx")?.code).toBe(described)
+  })
+
   it("the dev plugin only rewrites the app's own files that make components", () => {
     expect(sparDevtools().enforce).toBe("pre")
     expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.code).toContain(

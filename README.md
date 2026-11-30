@@ -8,8 +8,9 @@ purpose: where a thing could be done two ways, one is refused. A component is a 
 Effect runs once when the component mounts; reactive values update single DOM nodes; errors and
 required services are part of a component's type and are settled where the app is mounted.
 
-Everything declared has a Schema: props, UI state, store state, commands, selectors, route params
-and errors. A click and the backend work it causes are one trace. The same components run on a
+Everything that crosses a boundary has a Schema: store state, UI state, commands, selectors, query
+answers, route params and errors. A component's props never leave the page, so a Schema for them is
+optional. A click and the backend work it causes are one trace. The same components run on a
 server and in the browser, by the layers they are given. In development a Vite plugin adds the
 devtools: an inspector for the component under the pointer, one log of everything that happened
 with rewind, step and fork, and a trace waterfall across the page and the backend; an agent gets

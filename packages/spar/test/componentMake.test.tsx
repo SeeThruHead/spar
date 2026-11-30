@@ -152,7 +152,7 @@ describe("a component made from one Effect", () => {
         const section = yield* Testing.find("region", "Ada")
         const seen = Option.getOrThrow(inspector.find(Number(section.getAttribute(mark))))
 
-        expect([seen.name, Object.keys(seen.fields), seen.placed]).toEqual([
+        expect([seen.name, Object.keys(seen.fields ?? {}), seen.placed]).toEqual([
           "Counter",
           ["name", "label"],
           Option.some({ path: ["Page", "Counter"], services: [] }),

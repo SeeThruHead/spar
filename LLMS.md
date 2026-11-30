@@ -123,7 +123,9 @@ Compile errors (the proofs are the files in `apps/demo/forbidden`, each of which
 compile):
 
 - The props of a `Component.make`, UI state, a store, a selector or route params without a Schema.
-  Everything declared has a Schema so the devtools and agents can read it as data.
+  What is saved, sent by a server and taken up by a page, or put in an address has a Schema, so it
+  can be decoded there and the devtools and agents can read it as data. An Effect component's props
+  stay in the page, so their Schema is optional: `Props.of({ ... })` as a last step.
 - A component whose Effect needs a service nobody provided, or can fail with an error nobody
   recovers, mounted anyway. Needs and failures are settled at mount.
 - A backend error from the shared contract that the component does not handle.
@@ -1504,6 +1506,32 @@ not data has a Schema of its own kind:
 | `Props.Callback(schema)`                                         | a function from a value to an action                                                                        |
 | `Props.Element`, `Props.Handle`                                  | an element to place, a handle to an element                                                                 |
 | `Form.Field(schema)`, `Router.Link`, `Overlay.Placement`         | a form field, a link, where an overlay sits                                                                 |
+
+On an Effect component the props are a TypeScript type, and `Props.of` adds their Schemas as a step
+of `Effect.fn`. It is optional. With it the inspector and the MCP tools show each prop by its Schema;
+without it, the props that are plain JSON as they are. A Schema that is not of the props does not
+compile. What crosses a boundary always has one: store and UI state, query answers, route params.
+
+```tsx
+const Typed = Effect.fn("Typed")(
+  function* (props: {
+    readonly at: number
+    readonly item: Live.Reactive<string>
+    readonly onPick: Effect.Effect<void>
+  }) {
+    return yield* Effect.succeed(props)
+  },
+  Effect.map(({ item, onPick }) => <button onClick={onPick}>{item}</button>),
+  Props.of({
+    at: Schema.FiniteFromString,
+    item: Props.Reactive(Schema.String),
+    onPick: Props.Action,
+  }),
+  Component.using(["Clock"]),
+)
+```
+
+(`packages/spar/test/inspectEffect.test.tsx`)
 
 For a type of your own, `Schema.declare(guard)` is a prop kind like any other. The inspector and
 the MCP tools show each prop as plain JSON where its Schema can encode it.

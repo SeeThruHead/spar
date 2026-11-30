@@ -1,10 +1,11 @@
 import { Effect, Predicate } from "effect"
 import type { Handler } from "./internal/action.ts"
-import { nameOf } from "./internal/component.ts"
+import { TypeId, nameOf } from "./internal/component.ts"
 import { drawingView, writtenHere } from "./internal/drawing.ts"
 import { fragment, intrinsic } from "./internal/element.ts"
 import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
+import { drawn as inspected } from "./internal/inspect.ts"
 import { placedIn } from "./internal/placed.ts"
 import type { Reactive, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
@@ -170,6 +171,12 @@ export declare namespace JSX {
   type IntrinsicElements = HtmlElements & SvgElements
 }
 
+const isBare = (tag: View<never> | Built<never>): boolean => {
+  if (tag === Fragment || Predicate.hasProperty(tag, TypeId)) return false
+
+  return !Predicate.hasProperty(tag, "displayName")
+}
+
 export const jsx = <Props extends Readonly<Record<string, unknown>>>(
   tag: string | View<Props> | Built<Props>,
   props: Props,
@@ -177,7 +184,8 @@ export const jsx = <Props extends Readonly<Record<string, unknown>>>(
   if (Predicate.isString(tag)) return intrinsic(tag, props, drawingView())
 
   const drawn = tag(props)
-  if (!Effect.isEffect(drawn)) return drawn
+  if (!Effect.isEffect(drawn))
+    return isBare(tag) ? inspected(nameOf(tag), undefined, props, drawn) : drawn
 
   const name = nameOf(tag)
 

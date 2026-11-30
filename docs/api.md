@@ -148,6 +148,13 @@ not data has a Schema of its own kind:
 | `Props.Element`, `Props.Handle`                                  | an element to place, a handle to an element                                                                 |
 | `Form.Field(schema)`, `Router.Link`, `Overlay.Placement`         | a form field, a link, where an overlay sits                                                                 |
 
+On an Effect component the props are a TypeScript type, and `Props.of` adds their Schemas as a step
+of `Effect.fn`. It is optional. With it the inspector and the MCP tools show each prop by its Schema;
+without it, the props that are plain JSON as they are. A Schema that is not of the props does not
+compile. What crosses a boundary always has one: store and UI state, query answers, route params.
+
+<<< packages/spar/test/inspectEffect.test.tsx#Typed
+
 For a type of your own, `Schema.declare(guard)` is a prop kind like any other. The inspector and
 the MCP tools show each prop as plain JSON where its Schema can encode it.
 

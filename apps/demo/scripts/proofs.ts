@@ -17,6 +17,12 @@ const root = new URL("..", import.meta.url).pathname
 
 const expectations: ReadonlyArray<Expectation> = [
   {
+    file: "props-schema-of-another-type.tsx",
+    rule: "Giving a component a props Schema that is not of its props",
+    by: "types",
+    expect: "No overload matches this call",
+  },
+  {
     file: "route-missing-param.ts",
     rule: "Navigating to a route without the params its path needs",
     by: "types",

@@ -123,7 +123,9 @@ Compile errors (the proofs are the files in `apps/demo/forbidden`, each of which
 compile):
 
 - The props of a `Component.make`, UI state, a store, a selector or route params without a Schema.
-  Everything declared has a Schema so the devtools and agents can read it as data.
+  What is saved, sent by a server and taken up by a page, or put in an address has a Schema, so it
+  can be decoded there and the devtools and agents can read it as data. An Effect component's props
+  stay in the page, so their Schema is optional: `Props.of({ ... })` as a last step.
 - A component whose Effect needs a service nobody provided, or can fail with an error nobody
   recovers, mounted anyway. Needs and failures are settled at mount.
 - A backend error from the shared contract that the component does not handle.

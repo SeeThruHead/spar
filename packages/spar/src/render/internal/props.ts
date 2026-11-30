@@ -31,7 +31,23 @@ export const encoded =
 export const shown = (field: Field, value: unknown): Option.Option<Schema.Json> =>
   (shows.get(field) ?? encoded(field))(value)
 
-export const allShown = (fields: Fields, props: unknown): Readonly<Record<string, Schema.Json>> =>
+const asJson = (value: unknown): Option.Option<Schema.Json> =>
+  Option.flatten(Option.liftThrowable(() => Schema.decodeUnknownOption(Schema.Json)(value))())
+
+const undeclaredShown = (props: unknown): Readonly<Record<string, Schema.Json>> =>
+  Object.fromEntries(
+    Object.entries(Object(props)).flatMap(([name, value]) =>
+      Option.toArray(Option.map(asJson(value), (json) => [name, json] as const)),
+    ),
+  )
+
+export const allShown = (
+  fields: Fields | undefined,
+  props: unknown,
+): Readonly<Record<string, Schema.Json>> =>
+  fields === undefined ? undeclaredShown(props) : declaredShown(fields, props)
+
+const declaredShown = (fields: Fields, props: unknown): Readonly<Record<string, Schema.Json>> =>
   Object.fromEntries(
     Object.entries(fields).flatMap(([name, field]) =>
       Option.toArray(

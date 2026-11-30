@@ -6,8 +6,10 @@ import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
 import type { Frame } from "./frame.ts"
 import { drawn, placed } from "./inspect.ts"
+import { knownOf } from "./known.ts"
 import { placedIn } from "./placed.ts"
 import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
+import type { Mounted } from "./viewScope.ts"
 import * as Timeline from "../Timeline.ts"
 import type { Component, Declared, Mountable, View } from "../View.ts"
 
@@ -45,7 +47,7 @@ const placedOnce = <E, R>(
   props: unknown,
   made: Element | Effect.Effect<Element, E, R | Scope.Scope | ViewScope>,
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
-  if (!Effect.isEffect(made)) return Effect.succeed(made)
+  if (!Effect.isEffect(made)) return Effect.succeed(drawn(name, undefined, props, made))
 
   return mountedEffect(name, props, made)
 }
@@ -132,7 +134,7 @@ export const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Use
 export const mountedAt = <E, R>(
   name: string,
   at: string,
-  mark: (element: Element) => Element,
+  mark: (element: Element, mounted: Mounted) => Element,
   drawnBy: Effect.Effect<Element, E, R>,
 ): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
   inViewScope(
@@ -140,9 +142,9 @@ export const mountedAt = <E, R>(
       Effect.flatMap(noticed(name, at, Effect.provideService(drawnBy, Uses, [])), (element) =>
         ViewScope.use((scope) =>
           Effect.sync(() => {
-            const marked = mark(element)
+            const marked = mark(element, scope)
 
-            placed(() => pathOf(scope), services)
+            placed(() => pathOf(scope), [...services, ...(knownOf(scope).services ?? [])])
 
             return marked
           }),
@@ -158,4 +160,9 @@ export const mountedEffect = <E, R>(
   props: unknown,
   built: Effect.Effect<Element, E, R>,
 ): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
-  mountedAt(name, "", (element) => drawn(name, {}, props, element), built)
+  mountedAt(
+    name,
+    "",
+    (element, mounted) => drawn(name, knownOf(mounted).fields, props, element),
+    built,
+  )
