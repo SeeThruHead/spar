@@ -175,9 +175,16 @@
     "reportedBy": "The running app: an error's message, or an entry in the log."
   },
   {
+    "code": "SPAR_CHILD_NOT_DRAWN",
+    "kind": "run",
+    "what": "A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.",
+    "fix": "Give it text, a number, JSX, a list of these, or a Reactive of them: the record's field, Reactive.fromStream for a Stream, or a component for an Effect.",
+    "reportedBy": "The running app: an error's message, or an entry in the log."
+  },
+  {
     "code": "SPAR_ELEMENT_AFTER_TEXT",
     "kind": "run",
-    "what": "Something that was shown as text, or as nothing, became an element, which a place for text cannot show.",
+    "what": "Something that was shown as text, or as nothing, became an element or a list, which a place for text cannot show.",
     "fix": "Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.",
     "reportedBy": "The running app: an error's message, or an entry in the log."
   },

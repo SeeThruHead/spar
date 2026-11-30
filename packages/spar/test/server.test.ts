@@ -65,7 +65,7 @@ describe("rendering on a server", () => {
           onClick: [],
           class: { " first ": true, second: true, third: false },
           tabIndex: 2,
-          children: ["go", true, "now"],
+          children: ["go", false, "now"],
         }),
       )
       const styled = yield* toHtml(intrinsic("p", { style: "color: red", class: "plain" }))

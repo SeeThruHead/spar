@@ -72,9 +72,14 @@ export const atRun = {
     what: "A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.",
     fix: "Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.",
   },
+  SPAR_CHILD_NOT_DRAWN: {
+    kind: "run",
+    what: "A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.",
+    fix: "Give it text, a number, JSX, a list of these, or a Reactive of them: the record's field, Reactive.fromStream for a Stream, or a component for an Effect.",
+  },
   SPAR_ELEMENT_AFTER_TEXT: {
     kind: "run",
-    what: "Something that was shown as text, or as nothing, became an element, which a place for text cannot show.",
+    what: "Something that was shown as text, or as nothing, became an element or a list, which a place for text cannot show.",
     fix: "Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.",
   },
   SPAR_REACTIVE_IN_A_HOLE: {

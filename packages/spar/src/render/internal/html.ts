@@ -1,11 +1,13 @@
 import { Context, Effect, Predicate } from "effect"
 import type { Scope } from "effect"
 import * as Cell from "./cell.ts"
+import * as Child from "./child.ts"
 import * as Dom from "./dom.ts"
-import { TypeId, isElement, toldBy } from "./element.ts"
+import { TypeId, toldBy } from "./element.ts"
 import type { Element, Intrinsic, Rows } from "./element.ts"
 import { isHandle } from "./handle.ts"
 import { fromCell, isReactive } from "./reactive.ts"
+import type { Reactive } from "./reactive.ts"
 import { rowsOf } from "./swapped.ts"
 import * as Markup from "../Markup.ts"
 
@@ -92,7 +94,7 @@ const joined = (pieces: ReadonlyArray<Piece>): string =>
     )
     .join("")
 
-const textPiece = (value: unknown): Piece => ({ text: true, html: escaped(Dom.toText(value)) })
+const textPiece = (value: unknown): Piece => ({ text: true, html: escaped(Child.textOf(value)) })
 
 const solid = (html: string): ReadonlyArray<Piece> => [{ text: false, html }]
 
@@ -155,18 +157,21 @@ const ofElement = (element: Element): Pieces => {
   return element.open(list)
 }
 
-const pieces = (child: unknown): Pieces => {
-  if (Predicate.isString(child) || Predicate.isNumber(child))
-    return Effect.succeed([textPiece(child)])
-  if (isReactive(child))
-    return Effect.flatMap(child.get, (value) =>
-      isElement(value) ? list(rowsOf(child)) : Effect.succeed([textPiece(value)]),
-    )
-  if (Array.isArray(child)) return Effect.map(Effect.forEach(child, pieces), (all) => all.flat())
-  if (isElement(child)) return ofElement(child)
+const reactive = (source: Reactive<unknown>): Pieces =>
+  Effect.flatMap(source.get, (value) =>
+    Child.isText(value) ? Effect.succeed([textPiece(value)]) : list(rowsOf(source)),
+  )
 
-  return Effect.succeed([])
+const written: Child.Kinds<void, Pieces> = {
+  text: (text) => Effect.succeed([textPiece(text)]),
+  nothing: () => Effect.succeed([]),
+  reactive,
+  many: (children) => Effect.map(Effect.forEach(children, pieces), (all) => all.flat()),
+  element: ofElement,
 }
+
+const pieces = (child: unknown): Pieces =>
+  Effect.suspend(() => Child.draw(child, undefined, written))
 
 export const toHtml = (child: unknown): Effect.Effect<string, never, Scope.Scope> =>
   Effect.map(pieces(child), joined)

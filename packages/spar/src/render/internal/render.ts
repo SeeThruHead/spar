@@ -15,11 +15,12 @@ import {
 import { toAction } from "./action.ts"
 import type { Action } from "./action.ts"
 import * as Cell from "./cell.ts"
+import * as Child from "./child.ts"
 import { report } from "./crash.ts"
 import * as Dom from "./dom.ts"
 import { HandleTypeId, isHandle } from "./handle.ts"
 import type { Handle } from "./handle.ts"
-import { TypeId, isElement, toldBy } from "./element.ts"
+import { TypeId, toldBy } from "./element.ts"
 import type { Drawn, Element, Intrinsic, Mounted, Rows } from "./element.ts"
 import { causedAt, starter, starterIn, traced } from "./listen.ts"
 import { noticed } from "./notice.ts"
@@ -205,9 +206,7 @@ const applyProp = (node: Dom.Host, name: string, value: unknown, place: Place): 
 const writesText =
   (node: Text) =>
   (value: unknown): void => {
-    if (isElement(value)) throw new Error(Diagnostics.text("SPAR_ELEMENT_AFTER_TEXT"))
-
-    Dom.setText(node, value)
+    Dom.setText(node, Child.textOf(value))
   }
 
 const renderLater = (source: Reactive<unknown>, place: Place): void => {
@@ -217,9 +216,9 @@ const renderLater = (source: Reactive<unknown>, place: Place): void => {
   Cell.defer(
     place.later,
     Effect.flatMap(source.get, (initial) =>
-      isElement(initial)
-        ? fillRows(rowsOf(source), after, node, undefined)
-        : bindLater(source, writesText(node), place),
+      Child.isText(initial)
+        ? bindLater(source, writesText(node), place)
+        : fillRows(rowsOf(source), after, node, undefined),
     ),
   )
 }
@@ -229,7 +228,7 @@ const renderReactive = (source: Reactive<unknown>, place: Place): void => {
   if (direct === undefined) return renderLater(source, place)
 
   const first = direct.read()
-  if (isElement(first)) return renderRows(rowsOf(source), place)
+  if (!Child.isText(first)) return renderRows(rowsOf(source), place)
 
   bindFrom(direct, first, writesText(textNode(place)), place)
 }
@@ -666,13 +665,14 @@ const renderElement = (element: Element, place: Place): void => {
   renderIntrinsic(element, place)
 }
 
-const render = (child: unknown, place: Place): void => {
-  if (Predicate.isString(child) || Predicate.isNumber(child)) {
-    return Dom.setText(textNode(place), child)
-  }
-  if (isReactive(child)) return renderReactive(child, place)
-  if (Array.isArray(child)) return child.forEach((item) => render(item, place))
-  if (isElement(child)) return renderElement(child, place)
+const render = (child: unknown, place: Place): void => Child.draw(child, place, rendered)
+
+const rendered: Child.Kinds<Place, void> = {
+  text: (text, place) => Dom.setText(textNode(place), String(text)),
+  nothing: Function.constVoid,
+  reactive: renderReactive,
+  many: (children, place) => children.forEach((child) => render(child, place)),
+  element: renderElement,
 }
 
 export const renderInto = Effect.fnUntraced(function* (
