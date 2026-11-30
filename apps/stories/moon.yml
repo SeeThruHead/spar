@@ -7,6 +7,10 @@ fileGroups:
     - /packages/lint/house-rules.ts
     - /packages/spar/src/**/*
     - /packages/ui/src/**/*
+    - /packages/ui-pleat/package.json
+    - /packages/ui-pleat/src/**/*
+    - /packages/pleat/src/**/*
+    - /vendor/pleat/packages/core/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck

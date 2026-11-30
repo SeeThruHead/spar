@@ -65,6 +65,89 @@ const inked = (page: Page, x: number, expected: boolean): Promise<unknown> =>
     { timeout: 5000 },
   )
 
+const compared = [
+  "color",
+  "background-color",
+  "border-top-width",
+  "border-top-style",
+  "border-top-color",
+  "border-bottom-width",
+  "border-bottom-style",
+  "border-bottom-color",
+  "border-top-left-radius",
+  "border-bottom-right-radius",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "min-height",
+  "width",
+  "height",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "display",
+  "row-gap",
+  "column-gap",
+  "align-items",
+  "justify-content",
+  "justify-items",
+  "box-sizing",
+  "box-shadow",
+  "overflow-x",
+  "overflow-y",
+  "text-align",
+  "cursor",
+  "opacity",
+  "outline-width",
+  "outline-style",
+  "list-style-type",
+  "border-collapse",
+  "text-decoration-line",
+  "font-variant-numeric",
+  "pointer-events",
+]
+
+const twinsAgree = async (page: Page): Promise<void> => {
+  const differing = await page.evaluate((properties) => {
+    const looked = (node: Element) => {
+      const own = getComputedStyle(node)
+      const before = getComputedStyle(node, "::before")
+      const after = getComputedStyle(node, "::after")
+
+      return [
+        ...properties.map((name) => [name, own.getPropertyValue(name)]),
+        ["before", before.content],
+        ["after", after.content],
+      ]
+    }
+    const kits = [...document.querySelectorAll('[data-side-of="kit"]')]
+
+    return kits.flatMap((node) => {
+      const name = node.getAttribute("data-twin")
+      const twin = document.querySelector(`[data-side-of="pleat"][data-twin="${name}"]`)
+      if (twin === null) return [`${name} has no twin`]
+
+      const theirs = new Map(looked(twin).map(([key = "", value = ""]) => [key, value]))
+
+      return looked(node).flatMap(([key = "", value = ""]) =>
+        theirs.get(key) === value
+          ? []
+          : [`${name}: ${key} is ${value} in the kit, ${theirs.get(key)} in Pleat`],
+      )
+    })
+  }, compared)
+  const count = await page.locator('[data-side-of="kit"]').count()
+
+  if (count < 50) throw new Error(`Only ${count} twins were found`)
+  if (differing.length > 0) throw new Error(differing.join("\n"))
+}
+
 const putBack = (
   control: Locator,
   property: "checked" | "value",
@@ -413,6 +496,31 @@ const stories: ReadonlyArray<Story> = [
       await page.getByRole("menuitemradio", { name: "Large", checked: true }).waitFor()
       await page.getByRole("menuitem", { name: "Share" }).click()
       await page.getByRole("menuitem", { name: "By link" }).waitFor()
+    },
+  },
+  {
+    path: "/pleat",
+    title: "Pleat",
+    play: async (page) => {
+      const notes = page.getByRole("button", { name: "Notes" })
+
+      await notes.click()
+      await page.getByRole("dialog", { name: "Notes" }).waitFor()
+      await staysOnScreen(page, "dialog")
+      await page.keyboard.press("Escape")
+      await page.getByRole("dialog").waitFor({ state: "detached" })
+      await notes.click()
+      await page.getByRole("dialog", { name: "Notes" }).waitFor()
+    },
+  },
+  {
+    path: "/twins",
+    title: "Twins",
+    play: async (page) => {
+      await twinsAgree(page)
+      await page.emulateMedia({ colorScheme: "dark" })
+      await twinsAgree(page)
+      await page.emulateMedia({ colorScheme: "light" })
     },
   },
   {

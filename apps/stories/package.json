@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@spar/ui": "workspace:*",
+    "@spar/ui-pleat": "workspace:*",
     "effect": "4.1.4",
     "spar": "workspace:*"
   },

@@ -1,38 +1,39 @@
 import { Style, When } from "@pleat/core"
+import { border, chosen, font, ring, small, tall } from "./shared.ts"
 import { tokens } from "./theme.ts"
 
-const ring = {
-  outline: "2px solid",
-  outlineColor: tokens.color.focus,
-  outlineOffset: "2px",
-} as const
-
 export const base = Style.make({
-  fontFamily: "inherit",
+  ...border,
+  ...font,
   fontWeight: 600,
-  fontSize: "0.875rem",
-  minHeight: "2.75rem",
+  fontSize: small,
+  minHeight: tall,
   paddingBlock: 0,
   paddingInline: "1.125rem",
-  borderWidth: "1px",
-  borderStyle: "solid",
-  borderColor: tokens.color.line,
-  borderRadius: tokens.radius.control,
   backgroundColor: tokens.color.surface,
-  color: tokens.color.text,
+  color: tokens.color.bright,
   cursor: "pointer",
 }).pipe(
   Style.when(When.hover, { backgroundColor: tokens.color.hover }),
-  Style.when(When.focusVisible, ring),
-  Style.when(When.disabled, { opacity: 0.6, cursor: "default" }),
+  Style.when(When.active, { transform: "translateY(1px)" }),
+  ring,
+  Style.when(When.disabled, {
+    opacity: 0.55,
+    cursor: "not-allowed",
+    transform: "none",
+  }),
 )
 
-export const primary = Style.make({
-  backgroundColor: tokens.color.accent,
-  borderColor: tokens.color.accent,
-  color: tokens.color.onAccent,
-}).pipe(Style.when(When.hover, { backgroundColor: tokens.color.accentHover }))
+export const primary = Style.make(chosen).pipe(
+  Style.when(When.hover, {
+    backgroundColor: tokens.color.accentHover,
+    borderColor: tokens.color.accentHover,
+  }),
+)
 
-export const quiet = Style.make({ backgroundColor: tokens.color.surface })
+export const quiet = Style.make({ backgroundColor: "transparent" })
 
-export const danger = Style.make({ color: tokens.color.danger })
+export const danger = Style.make({
+  borderColor: tokens.color.danger,
+  color: tokens.color.danger,
+})

@@ -65,6 +65,15 @@ variable bindings as a style:
 
 <<< packages/pleat/test/pleat.test.tsx#Card
 
+`@spar/ui-pleat` is the kit's look in Pleat, for an app's own elements with the kit's headless parts: a style
+for each part, by component (`Popover.trigger`, `Popover.popup`), that answers to what the part says, and
+the tokens with a light and a dark theme. Give `layer` to `App.mount`, and none of `@spar/ui`'s stylesheet:
+
+<<< apps/stories/src/PleatStories.tsx#PleatStory
+
+Pleat is a submodule, resolved from source by the condition `@pleat/source` in the bundler and in TypeScript's
+`customConditions`.
+
 On a server, `styleTag(rendered)` is the style element with only the rules that page uses; put it
 first in the head. For a page sent as a stream, call `styleTag()` for every rule. In the browser,
 provide `layer` to `App.mount` to insert themes and global rules before the first view.

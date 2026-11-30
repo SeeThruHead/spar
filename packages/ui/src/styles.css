@@ -234,6 +234,8 @@
   padding: 0;
 }
 
+.spar-field
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select)[aria-invalid="true"],
 .spar-field [aria-invalid="true"] {
   border-color: var(--spar-problem);
 }
