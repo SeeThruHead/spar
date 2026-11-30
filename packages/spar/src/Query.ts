@@ -100,12 +100,21 @@ export const shown = <A, E, B>(
   cases: {
     readonly loading: B
     readonly failed: (error: E) => B
+    readonly stale?: (value: A, error: E) => B
     readonly loaded: (value: A) => B
   },
 ): Reactive<B> =>
   map(handle.result, (result) =>
     Option.match(AsyncResult.error(result), {
-      onSome: cases.failed,
+      onSome: (error) =>
+        Option.getOrElse(
+          Option.zipWith(
+            AsyncResult.value(result),
+            Option.fromUndefinedOr(cases.stale),
+            (value, stale) => stale(value, error),
+          ),
+          () => cases.failed(error),
+        ),
       onNone: () =>
         Option.match(AsyncResult.value(result), {
           onSome: cases.loaded,
@@ -253,6 +262,7 @@ export const Tag =
       readonly dropAfter?: Duration.Input
       readonly keepAtMost?: number
       readonly refetchEvery?: Spoken
+      readonly refetchWhile?: (value: A) => boolean
       readonly debounce?: Spoken
     },
   ) => {
@@ -456,12 +466,14 @@ export const Tag =
         { discard: true },
       )
     })
+    const isWanted = (held: Entry<A, E>): boolean =>
+      held.value === null || (options.refetchWhile?.(held.value) ?? true)
     const pollOnce = (store: Held, name: string, visible: Reactive<boolean>) =>
       Effect.flatMap(Effect.all([visible.get, store.state.get]), ([onScreen, now]) => {
         if (!onScreen) return Effect.void
 
         return Effect.forEach(
-          Option.toArray(Option.fromUndefinedOr(now.entries[name])),
+          Option.toArray(Option.filter(Option.fromUndefinedOr(now.entries[name]), isWanted)),
           (held) => begun(store, { key: name, input: held.input }, null, untraced),
           { discard: true },
         )

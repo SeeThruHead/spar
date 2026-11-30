@@ -10,16 +10,16 @@ export type Held<A, E> = {
 
 const settledOf = <A, E>(entry: Held<A, E>, kept: A | null): AsyncResult.AsyncResult<A, E> => {
   const timestamp = entry.loadedAt ?? 0
-  const shown = entry.value ?? kept
-  const previous = Option.map(Option.fromNullishOr(shown), (value) =>
-    AsyncResult.success<A, E>(value, { timestamp }),
-  )
+  const successOf = (value: A | null) =>
+    Option.map(Option.fromNullishOr(value), (found) =>
+      AsyncResult.success<A, E>(found, { timestamp }),
+    )
 
   if (entry.error !== null) {
-    return AsyncResult.failure(Cause.fail(entry.error), { previousSuccess: previous })
+    return AsyncResult.failure(Cause.fail(entry.error), { previousSuccess: successOf(entry.value) })
   }
 
-  return Option.getOrElse(previous, () => AsyncResult.initial<A, E>())
+  return Option.getOrElse(successOf(entry.value ?? kept), () => AsyncResult.initial<A, E>())
 }
 
 export const resultOf = <A, E>(
