@@ -1,7 +1,7 @@
-import { Array, Effect, Option, Schema } from "effect"
-import { Events, Handle, Props, UiState, View } from "spar"
-import type { Action } from "spar"
-import { along, focusAt } from "./roving.ts"
+import { Effect, Schema } from "effect"
+import type { Array } from "effect"
+import { Held, Props, View } from "spar"
+import * as Headless from "./headless/NavigationMenu.ts"
 
 export const NavLink = Schema.Struct({
   title: Schema.String,
@@ -19,65 +19,30 @@ export const NavEntry = Schema.Struct({
 
 export type NavEntry = typeof NavEntry.Type
 
-const isOwn = (event: KeyboardEvent): boolean => !["ArrowUp", "ArrowDown"].includes(event.key)
-
 export const NavigationMenu = Effect.fn("NavigationMenu")(
   function* (props: {
     readonly label: string
     readonly entries: Array.NonEmptyReadonlyArray<NavEntry>
+    readonly open?: Held.Given<string>
   }) {
-    const open = yield* UiState.make("open", Schema.String, "")
-    const handles = yield* Effect.forEach(props.entries, () => Handle.make)
-    const close = UiState.set(open, "")
-    const target = yield* along
-    const go = (event: KeyboardEvent, index: number): Action =>
-      Option.toArray(target(event.key, index, props.entries.length)).map((next) => [
-        Events.cancel(event),
-        close,
-        focusAt(handles, next),
-      ])
-    const keyed = (event: KeyboardEvent, id: string, index: number): Action => {
-      if (event.key === "ArrowDown") return [Events.cancel(event), UiState.set(open, id)]
-
-      return isOwn(event) ? go(event, index) : []
-    }
-
-    yield* Events.onDocument("pointerdown", close)
-
-    return {
+    return yield* Headless.make({
       label: props.label,
-      open: UiState.value(open),
-      close,
-      entries: Array.zip(props.entries, handles).map(([entry, handle], index) => ({
-        ...entry,
-        handle,
-        onToggle: UiState.update(open, (now) => (now === entry.id ? "" : entry.id)),
-        onKey: (event: KeyboardEvent) => keyed(event, entry.id, index),
-        onLeave: (event: KeyboardEvent) =>
-          event.key === "Escape" ? [close, Handle.focus(handle)] : [],
-      })),
-    }
+      entries: props.entries,
+      open: props.open ?? null,
+    })
   },
   Effect.map(
-    View.of(({ label, open, close, entries }) => (
-      <nav class="spar-nav" aria-label={label} onPointerdown={Events.stop([])}>
+    View.of((props) => (
+      <nav use={props.nav} class="spar-nav">
         <ul>
-          {entries.map((entry) => (
-            <li key={entry.id} onKeydown={entry.onLeave}>
-              <button
-                ref={entry.handle}
-                type="button"
-                class="spar-button spar-quiet"
-                aria-expanded={open === entry.id}
-                aria-controls={`${entry.id}-links`}
-                onClick={entry.onToggle}
-                onKeydown={entry.onKey}
-              >
+          {props.entries.map((entry) => (
+            <li key={entry.id} use={entry.item}>
+              <button use={entry.trigger} class="spar-button spar-quiet">
                 {entry.title}
               </button>
-              <ul id={`${entry.id}-links`} class="spar-nav-links" hidden={open !== entry.id}>
+              <ul use={entry.panel} class="spar-nav-links">
                 {entry.links.map((link) => (
-                  <li key={link.href} onClick={close}>
+                  <li key={link.href} use={props.link}>
                     <a href={link.href} onClick={link.onClick}>
                       {link.title}
                     </a>
@@ -90,5 +55,9 @@ export const NavigationMenu = Effect.fn("NavigationMenu")(
       </nav>
     )),
   ),
-  Props.of({ label: Schema.String, entries: Schema.NonEmptyArray(NavEntry) }),
+  Props.of({
+    label: Schema.String,
+    entries: Schema.NonEmptyArray(NavEntry),
+    open: Schema.optionalKey(Held.Given(Schema.String)),
+  }),
 )

@@ -2,7 +2,8 @@ import { Events, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import type { Action } from "spar"
 import { Array, Effect, Option, pipe, Schema } from "effect"
 import { Ids } from "./ids.ts"
-import { Choice, labelOf } from "./Listbox.tsx"
+import { Choice } from "./headless/Choice.ts"
+import { labelOf } from "./Listbox.tsx"
 import { target } from "./roving.ts"
 
 export const matching = (choices: ReadonlyArray<Choice>, typed: string): ReadonlyArray<Choice> =>

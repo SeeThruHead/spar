@@ -5,7 +5,7 @@ import * as Testing from "spar/testing"
 import { initialsOf } from "../src/Avatar.tsx"
 import { stepsOf } from "../src/Pagination.tsx"
 import { percentOf } from "../src/Progress.tsx"
-import { pressedAfter } from "../src/ToggleGroup.tsx"
+import { pressedAfter } from "../src/headless/Choice.ts"
 import { Loading, Pages, People, Toggles, Trail } from "./SmallKit.tsx"
 
 const pressed = () =>

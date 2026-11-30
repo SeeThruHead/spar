@@ -1,113 +1,56 @@
 import { Effect, Schema } from "effect"
-import { Props, UiState, View } from "spar"
+import { Held, Props, View } from "spar"
 import type { Reactive } from "spar"
+import * as Headless from "./headless/Table.ts"
 
-export const Column = Schema.Struct({
-  id: Schema.String,
-  title: Schema.String,
-  kind: Schema.Literals(["text", "number"]),
-})
+export { Column, Row, cellOf, sortAfter, sorted } from "./headless/Table.ts"
 
-export type Column = typeof Column.Type
-
-export const Row = Schema.Struct({
-  id: Schema.String,
-  cells: Schema.Record(Schema.String, Schema.String),
-})
-
-export type Row = typeof Row.Type
-
-const Sort = Schema.Struct({ column: Schema.String, isDown: Schema.Boolean })
-
-export type Sort = typeof Sort.Type
-
-const unsorted: Sort = { column: "", isDown: false }
-
-export const cellOf = (row: Row, column: Column): string => row.cells[column.id] ?? ""
-
-const compared = (column: Column, one: Row, other: Row): number => {
-  const [left, right] = [cellOf(one, column), cellOf(other, column)]
-
-  return column.kind === "number" ? Number(left) - Number(right) : left.localeCompare(right, "en")
-}
-
-export const sorted = (
-  rows: ReadonlyArray<Row>,
-  columns: ReadonlyArray<Column>,
-  sort: Sort,
-): ReadonlyArray<Row> => {
-  const column = columns.find(({ id }) => id === sort.column)
-  if (column === undefined) return rows
-
-  return rows.toSorted((one, other) =>
-    sort.isDown ? compared(column, other, one) : compared(column, one, other),
-  )
-}
-
-export const sortAfter = (sort: Sort, column: string): Sort => {
-  if (sort.column !== column) return { column, isDown: false }
-
-  return sort.isDown ? unsorted : { column, isDown: true }
-}
-
-const directionOf = (sort: Sort, column: string): "ascending" | "descending" | "none" => {
-  if (sort.column !== column) return "none"
-
-  return sort.isDown ? "descending" : "ascending"
-}
+export type Sort = Headless.Sort
 
 export const Table = Effect.fn("Table")(
   function* (props: {
     readonly label: string
-    readonly columns: ReadonlyArray<Column>
-    readonly rows: Reactive.Reactive<ReadonlyArray<Row>>
+    readonly columns: ReadonlyArray<Headless.Column>
+    readonly rows: Reactive.Reactive<ReadonlyArray<Headless.Row>>
     readonly empty: string
+    readonly sort?: Held.Given<Sort>
   }) {
-    const sort = yield* UiState.make("sort", Sort, unsorted)
-
-    return {
+    const parts = yield* Headless.make({
       label: props.label,
       columns: props.columns,
-      rows: UiState.value(props.rows),
-      empty: props.empty,
-      sort: UiState.value(sort),
-      onSort: (column: string) => UiState.update(sort, (now) => sortAfter(now, column)),
-    }
+      rows: props.rows,
+      sort: props.sort ?? null,
+    })
+
+    return { label: props.label, empty: props.empty, parts, rows: parts.rows }
   },
   Effect.map(
-    View.of(({ label, columns, rows, empty, sort, onSort }) => (
-      <div class="spar-table" role="region" aria-label={label} tabIndex={0}>
+    View.of(({ label, empty, parts, rows }) => (
+      <div use={parts.region} class="spar-table">
         <table>
           <caption>{label}</caption>
           <thead>
             <tr>
-              {columns.map((column) => (
-                <th
-                  key={column.id}
-                  scope="col"
-                  data-kind={column.kind}
-                  aria-sort={directionOf(sort, column.id)}
-                >
-                  <button type="button" onClick={() => onSort(column.id)}>
-                    {column.title}
-                  </button>
+              {parts.columns.map((column) => (
+                <th key={column.id} use={column.header} scope="col">
+                  <button use={column.button}>{column.title}</button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {sorted(rows, columns, sort).map((row) => (
+            {rows.map((row) => (
               <tr key={row.id}>
-                {columns.map((column) => (
+                {parts.columns.map((column) => (
                   <td key={column.id} data-kind={column.kind}>
-                    {cellOf(row, column)}
+                    {Headless.cellOf(row, column)}
                   </td>
                 ))}
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length}>{empty}</td>
+                <td colSpan={parts.columns.length}>{empty}</td>
               </tr>
             ) : null}
           </tbody>
@@ -117,8 +60,9 @@ export const Table = Effect.fn("Table")(
   ),
   Props.of({
     label: Schema.String,
-    columns: Schema.Array(Column),
-    rows: Props.Reactive(Schema.Array(Row)),
+    columns: Schema.Array(Headless.Column),
+    rows: Props.Reactive(Schema.Array(Headless.Row)),
     empty: Schema.String,
+    sort: Schema.optionalKey(Held.Given(Headless.Sort)),
   }),
 )

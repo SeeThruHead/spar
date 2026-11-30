@@ -1,19 +1,8 @@
 import { Effect, Schema } from "effect"
-import { Props, UiState, View } from "spar"
+import { Props, View } from "spar"
 import type { Action, Reactive } from "spar"
-import { Choice } from "./Listbox.tsx"
-import { pressedAfter } from "./ToggleGroup.tsx"
-
-type Values = ReadonlyArray<string>
-
-export const isSome = (value: Values, all: Values): boolean =>
-  value.length > 0 && value.length < all.length
-
-export const allAfter = (value: Values, all: Values, kept: Values): Values => {
-  if (value.length === 0) return isSome(kept, all) ? kept : all
-
-  return value.length === all.length ? [] : all
-}
+import * as Headless from "./headless/CheckboxGroup.ts"
+import { Choice, Values } from "./headless/Choice.ts"
 
 export const CheckboxGroup = Effect.fn("CheckboxGroup")(
   function* (props: {
@@ -24,58 +13,27 @@ export const CheckboxGroup = Effect.fn("CheckboxGroup")(
     readonly value: Reactive.Reactive<Values>
     readonly onChange: (value: Values) => Action
   }) {
-    const kept = yield* UiState.make("kept", Schema.Array(Schema.String), [])
-    const values = props.choices.map((choice) => choice.value)
-    const pressedAll = Effect.fnUntraced(function* () {
-      const now = yield* props.value.get
-      const before = yield* kept.get
-
-      return [
-        isSome(now, values) ? UiState.set(kept, now) : [],
-        props.onChange(allAfter(now, values, before)),
-      ]
+    const parts = yield* Headless.make({
+      id: props.id,
+      choices: props.choices,
+      value: { value: props.value, onAsk: props.onChange },
     })
 
-    return {
-      id: props.id,
-      label: props.label,
-      all: props.all,
-      choices: props.choices,
-      count: values.length,
-      controls: values.map((value) => `${props.id}-${value}`).join(" "),
-      value: UiState.value(props.value),
-      onAll: pressedAll(),
-      onToggle: (value: string) =>
-        Effect.map(props.value.get, (now) => props.onChange(pressedAfter(now, value, true))),
-    }
+    return { label: props.label, all: props.all, parts }
   },
   Effect.map(
     View.of((props) => (
-      <div class="spar-field" role="group" aria-labelledby={`${props.id}-label`}>
-        <span id={`${props.id}-label`}>{props.label}</span>
+      <div use={props.parts.group} class="spar-field">
+        <span use={props.parts.label}>{props.label}</span>
         {props.all === null ? null : (
-          <label class="spar-check" for={`${props.id}-all`}>
-            <input
-              id={`${props.id}-all`}
-              type="checkbox"
-              aria-controls={props.controls}
-              checked={props.value.length === props.count}
-              indeterminate={props.value.length > 0 && props.value.length < props.count}
-              onChange={props.onAll}
-            />
+          <label use={props.parts.allLabelled} class="spar-check">
+            <input use={props.parts.all} />
             {props.all}
           </label>
         )}
-        {props.choices.map((choice) => (
-          <label key={choice.value} class="spar-check" for={`${props.id}-${choice.value}`}>
-            <input
-              id={`${props.id}-${choice.value}`}
-              type="checkbox"
-              name={props.id}
-              value={choice.value}
-              checked={props.value.includes(choice.value)}
-              onChange={() => props.onToggle(choice.value)}
-            />
+        {props.parts.choices.map((choice) => (
+          <label key={choice.value} use={choice.labelled} class="spar-check">
+            <input use={choice.input} />
             {choice.label}
           </label>
         ))}
@@ -87,7 +45,7 @@ export const CheckboxGroup = Effect.fn("CheckboxGroup")(
     label: Schema.String,
     all: Schema.NullOr(Schema.String),
     choices: Schema.Array(Choice),
-    value: Props.Reactive(Schema.Array(Schema.String)),
-    onChange: Props.Callback(Schema.Array(Schema.String)),
+    value: Props.Reactive(Values),
+    onChange: Props.Callback(Values),
   }),
 )
