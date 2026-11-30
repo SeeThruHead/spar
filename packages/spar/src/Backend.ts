@@ -4,8 +4,8 @@ import type { HttpClientRequest } from "effect/http"
 import { RpcClient, RpcSerialization } from "effect/rpc"
 import type { Rpc, RpcGroup } from "effect/rpc"
 import { Socket } from "effect/socket"
-import * as Cell from "./render/internal/cell.ts"
-import { noticed } from "./render/internal/notice.ts"
+import * as Cell from "./render/build/cell.ts"
+import { noticed } from "./render/build/notice.ts"
 import * as Timeline from "./render/Timeline.ts"
 
 const pathOf = (request: HttpClientRequest.HttpClientRequest): string =>

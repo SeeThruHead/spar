@@ -95,6 +95,17 @@ component is an Effect of its view, reactive values come from a `SubscriptionRef
 Spar is built around it. With it alone nothing names a change, so there is no log, no replay and no
 devtools timeline.
 
+| Entry                 | Who it is for                                                                  |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `spar/render`         | An app: components, lists, events, `mount`.                                    |
+| `spar/render/build/*` | Something built on it, such as a store: cells, places, actions, what happened. |
+| `spar/render/host/*`  | What owns a page: the DOM, hydration, the inspector.                           |
+
+Spar's own stores, UI state, queries, forms and outbox use the first two and nothing else. A store
+of your own can do the same:
+
+<<< packages/spar/test/ownStore.test.tsx#Tallies
+
 ## View
 
 What a component can be wrapped in. Each takes a component and gives back one.

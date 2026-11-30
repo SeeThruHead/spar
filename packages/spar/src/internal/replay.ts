@@ -1,6 +1,6 @@
 import { Effect, Formatter, Schema } from "effect"
 import type { Actions, Recording, Selectors, Step, Tasks, UnknownAction } from "./journal.ts"
-import * as Diagnostics from "../render/internal/said.ts"
+import * as Diagnostics from "../render/build/diagnostics.ts"
 import { reducerOf, reducersOf } from "./store.ts"
 import type { Definition } from "./store.ts"
 

@@ -1,6 +1,6 @@
-import { atRun, described, type Diagnostic, type Where } from "./render/internal/said.ts"
+import { atRun, described, type Diagnostic, type Where } from "./render/build/diagnostics.ts"
 
-export type { Diagnostic, Kind } from "./render/internal/said.ts"
+export type { Diagnostic, Kind } from "./render/build/diagnostics.ts"
 
 const atBuild = {
   SPAR_JSX_OUTSIDE_VIEW: {

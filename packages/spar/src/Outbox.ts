@@ -19,9 +19,9 @@ import { SecureRandom } from "effect/crypto"
 import { KeyValueStore } from "effect/persistence"
 import * as Events from "./render/Events.ts"
 import { newIn } from "./internal/givenUp.ts"
-import { events, on } from "./render/internal/listen.ts"
-import { fromRef, succeed } from "./render/internal/reactive.ts"
-import type { Reactive } from "./render/internal/reactive.ts"
+import { events, on } from "./render/build/listen.ts"
+import { fromRef, succeed } from "./render/build/reactive.ts"
+import type { Reactive } from "./render/build/reactive.ts"
 
 const Trace = Schema.Struct({ traceId: Schema.String, spanId: Schema.String })
 

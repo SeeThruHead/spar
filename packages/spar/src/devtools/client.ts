@@ -1,13 +1,13 @@
 import { Effect, Layer, Option } from "effect"
 import * as Devtools from "../Devtools.ts"
-import * as Dom from "../render/internal/dom.ts"
-import { Frame } from "../render/internal/frame.ts"
+import * as Dom from "../render/host/dom.ts"
+import { Frame } from "../render/host/frame.ts"
 import { installed } from "../internal/hook.ts"
 import type { Hook } from "../internal/hook.ts"
-import { renderInto } from "../render/internal/render.ts"
+import { renderInto } from "../render/host/render.ts"
 import * as Timeline from "../render/Timeline.ts"
 import * as Trees from "../internal/uiTrees.ts"
-import { child } from "../render/internal/viewParts.ts"
+import { child } from "../render/build/component.ts"
 import * as Spans from "./spans.ts"
 
 const shown = Effect.fnUntraced(function* (

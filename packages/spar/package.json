@@ -12,6 +12,8 @@
     "./jsx-dev-runtime": "./src/render/jsx-runtime.ts",
     "./named": "./src/render/named.ts",
     "./render": "./src/render/index.ts",
+    "./render/build/*": "./src/render/build/*.ts",
+    "./render/host/*": "./src/render/host/*.ts",
     "./diagnostics": "./src/Diagnostics.ts",
     "./renderer/memory": "./src/renderer/memory.ts",
     "./renderer/terminal": "./src/renderer/terminal.ts",

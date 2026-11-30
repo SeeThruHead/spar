@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import * as Diagnostics from "../render/internal/said.ts"
+import * as Diagnostics from "../render/build/diagnostics.ts"
 
 export const StoredEntry = Schema.Struct({
   id: Schema.String,
