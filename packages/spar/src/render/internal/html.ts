@@ -6,6 +6,7 @@ import { TypeId, isElement, toldBy } from "./element.ts"
 import type { Element, Intrinsic, Rows } from "./element.ts"
 import { isHandle } from "./handle.ts"
 import { fromCell, isReactive } from "./reactive.ts"
+import { rowsOf } from "./swapped.ts"
 import * as Markup from "../Markup.ts"
 
 type Piece = { readonly text: boolean; readonly html: string }
@@ -157,7 +158,10 @@ const ofElement = (element: Element): Pieces => {
 const pieces = (child: unknown): Pieces => {
   if (Predicate.isString(child) || Predicate.isNumber(child))
     return Effect.succeed([textPiece(child)])
-  if (isReactive(child)) return Effect.map(child.get, (value) => [textPiece(value)])
+  if (isReactive(child))
+    return Effect.flatMap(child.get, (value) =>
+      isElement(value) ? list(rowsOf(child)) : Effect.succeed([textPiece(value)]),
+    )
   if (Array.isArray(child)) return Effect.map(Effect.forEach(child, pieces), (all) => all.flat())
   if (isElement(child)) return ofElement(child)
 

@@ -72,6 +72,11 @@ export const atRun = {
     what: "A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.",
     fix: "Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.",
   },
+  SPAR_ELEMENT_AFTER_TEXT: {
+    kind: "run",
+    what: "Something that was shown as text, or as nothing, became an element, which a place for text cannot show.",
+    fix: "Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.",
+  },
   SPAR_REACTIVE_IN_A_HOLE: {
     kind: "run",
     what: "An expression in a view follows a prop that changes and gives a Reactive or UI state, which would not be followed in turn.",
