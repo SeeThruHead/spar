@@ -336,6 +336,33 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
     expect(drawing("Reading")).toEqual(["Reading, drawn in Page, needs NotesStore"])
   })
 
+  it("keeps apart what two components of one file call by the same name", () => {
+    const two = {
+      file: "/app/src/main.tsx",
+      source: `
+const First = Component.make({}, function* First() {
+  const store = yield* NotesStore
+  return { notes: store.notes }
+}, (props) => <i />)
+const Second = Component.make({}, function* Second() {
+  const store = yield* OrdersStore
+  return { orders: store.orders }
+}, (props) => <b />)
+const OwnFirst = NotesStore.with(First)
+const OwnSecond = OrdersStore.with(Second)
+const Third = Effect.fn("Third")(function* () {
+  const store = yield* PricesStore
+  return store.prices
+}, Effect.map((prices) => <u />))
+const OwnThird = PricesStore.with(Third)
+const Page = Component.make({}, (props) => <main><OwnFirst /><OwnSecond /><OwnThird /></main>)
+App.mount(Page, { target: document.body, layer: Layer.empty })
+`,
+    }
+
+    expect(unprovided([two])).toEqual([])
+  })
+
   it("walks through a plain view, and does not take a component that is mapped as a service", () => {
     expect(drawing("Framed")).toEqual(["Yielding, drawn in Framed, needs NotesStore"])
     expect(drawing("Around")).toEqual(["Yielding, drawn in Around, needs NotesStore"])

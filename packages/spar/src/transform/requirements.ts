@@ -2,7 +2,7 @@ import { dirname, join } from "node:path"
 import { Array, Option, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
-import { componentNeeds, everyNode, isCapital, isDeclared } from "./services.ts"
+import { atTopLevel, componentNeeds, everyNode, isCapital, isDeclared } from "./services.ts"
 
 export type Source = { readonly file: string; readonly source: string }
 
@@ -175,7 +175,7 @@ const usesIn = (init: unknown, own: string): ReadonlyArray<Use> =>
 type Where = {
   readonly file: string
   readonly source: string
-  readonly declared: ReadonlyMap<string, unknown>
+  readonly topLevel: ReadonlyMap<string, unknown>
 }
 
 const isEffectBuilt = (init: unknown): boolean => {
@@ -239,8 +239,8 @@ const isProvided = Schema.is(
   }),
 )
 
-const behaviours = (declared: ReadonlyMap<string, unknown>): ReadonlyMap<string, unknown> =>
-  new Map([...declared].filter(([name]) => !isCapital(name)))
+const behaviours = (topLevel: ReadonlyMap<string, unknown>): ReadonlyMap<string, unknown> =>
+  new Map([...topLevel].filter(([name]) => !isCapital(name)))
 
 const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part> => {
   if (!isCapital(name)) return Option.none()
@@ -253,7 +253,7 @@ const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part>
     file: where.file,
     source: where.source,
     needs: Array.dedupe([
-      ...componentNeeds([init], behaviours(where.declared)),
+      ...componentNeeds([init], behaviours(where.topLevel)),
       ...inside.flatMap(serviceReadIn).filter(isCapital),
     ]),
     gives: [],
@@ -272,7 +272,7 @@ const madeOf = (where: Where, name: string, init: unknown): Option.Option<Part> 
     name,
     file: where.file,
     source: where.source,
-    needs: made.flatMap((node) => componentNeeds(node.arguments, where.declared)),
+    needs: made.flatMap((node) => componentNeeds(node.arguments, where.topLevel)),
     gives: beside,
     layers: [],
     uses: usesIn(init, name),
@@ -283,12 +283,14 @@ const partOf = (where: Where, name: string, init: unknown): Option.Option<Part> 
   Option.orElse(madeOf(where, name, init), () => builtOf(where, name, init))
 
 const factsOf = (file: string, source: string, known: ReadonlySet<string>): Facts => {
-  const nodes = everyNode(parseSync(file, source).program)
+  const { program } = parseSync(file, source)
+  const nodes = everyNode(program)
+  const topLevel = atTopLevel(program.body)
   const declarators = nodes.flatMap((node) => (isDeclared(node) ? [node] : []))
   const declared = new Map(declarators.map((node) => [node.id.name, node.init] as const))
   const parts = new Map(
     declarators.flatMap((node) =>
-      Option.toArray(partOf({ file, source, declared }, node.id.name, node.init)).map(
+      Option.toArray(partOf({ file, source, topLevel }, node.id.name, node.init)).map(
         (part) => [part.name, part] as const,
       ),
     ),
