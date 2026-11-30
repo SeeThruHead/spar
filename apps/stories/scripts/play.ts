@@ -385,6 +385,37 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/full-menu",
+    title: "Full menu",
+    play: async (page) => {
+      const file = page.getByRole("button", { name: "File" })
+
+      await file.click()
+      await focusIsOn(page, "Open")
+      await page.keyboard.type("sha")
+      await focusIsOn(page, "Share")
+      await page.keyboard.press("ArrowRight")
+      await focusIsOn(page, "By mail")
+      await page.getByRole("menu", { name: "Share" }).waitFor()
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await shows(page, "Last choice", "By link")
+      await page.getByRole("menu").waitFor({ state: "detached" })
+      await file.click()
+      await page.getByRole("menuitem", { name: "Share" }).hover()
+      await page.getByRole("menuitem", { name: "By mail" }).click()
+      await shows(page, "Last choice", "By mail")
+      await page.getByRole("menu").waitFor({ state: "detached" })
+      await file.click()
+      await page.getByRole("menuitemcheckbox", { name: "Wrap lines" }).click()
+      await page.getByRole("menuitemcheckbox", { name: "Wrap lines", checked: true }).waitFor()
+      await page.getByRole("menuitemradio", { name: "Large" }).click()
+      await page.getByRole("menuitemradio", { name: "Large", checked: true }).waitFor()
+      await page.getByRole("menuitem", { name: "Share" }).click()
+      await page.getByRole("menuitem", { name: "By link" }).waitFor()
+    },
+  },
+  {
     path: "/headless",
     title: "Headless",
     play: async (page) => {

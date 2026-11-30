@@ -449,9 +449,10 @@ Inside a component wrapped in `View.portal`: `Overlay.modal({ onDismiss, initial
 everything beneath inert, locks scrolling, keeps Tab inside, dismisses on Escape and returns focus;
 `onDismiss` is an action, or a function that is told `"escape"` or `"outside"`;
 `Overlay.initialFocus(handle)` focuses something once the layer is on the page, and leaves focus alone
-if it is already inside; `Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor)` gives styles
+if it is already inside; `Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor, side?)` gives styles
 that place the layer by its anchor: below it or above, whichever has more room, from the left edge
-or the right, never past the edge of the window, and no taller than the room there is.
+or the right, never past the edge of the window, and no taller than the room there is. With `"beside"` it is to the right of its anchor or the left, from the
+anchor's top down or its bottom up, by the same rule. A press in a layer above one is not outside it.
 
 ## On a server
 
@@ -751,6 +752,11 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   press outside does nothing.
 - `Slider` (`id`, `label`, `min`, `max`, `step`, `field`): a native range for one field of a form, with
   its value shown. The field holds text, as a form's fields do.
+- `Menu` (`label`, `text`, `items`): a button that opens a list of things to do. An item is
+  `{ label, onChoose, disabled? }`, or one with a `kind`: `check` (`checked`, `onChoose`), `radios` (`choices`,
+  `value`, `onChange`), `link` (`href`, `onClick`), `group` (`items`), `menu` (`items`, a menu of its own) and
+  `separator`. Typing finds an item. A check or a radio leaves the menu open. A menu in a menu opens by its
+  arrow key, a press, or the pointer over it. `ContextMenu` and `Menubar` take the same.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, a part for the button it describes (`use={tip.trigger}`), and `bubble`,
@@ -856,6 +862,8 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
   `NumberField`. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
+- `Menu.popup` gives `rows`, each a `leaf`, a `group` of them, a `separator` or a `menu`, whose trigger and popup
+  come from `Menu.submenu`.
 - `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for
   each element.
 - `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,

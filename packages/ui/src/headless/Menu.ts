@@ -1,18 +1,22 @@
-import { Array, Effect, Option, Schema } from "effect"
-import { Handle, Held, Overlay, Part, Props } from "spar"
+import { Array, Duration, Effect, FiberHandle, Option, Schema, Stream } from "effect"
+import { Events, Handle, Held, Overlay, Part, Props, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import { Direction, facing, focusAt, target } from "../roving.ts"
 import { opened } from "./disclosure.ts"
 import type { OpenOptions } from "./disclosure.ts"
+import { Entry, Item } from "./menuEntries.ts"
+import type { Leaf } from "./menuEntries.ts"
+import { typeahead } from "./typeahead.ts"
 
-export const Item = Schema.Struct({ label: Schema.String, onChoose: Props.Action })
-
-export type Item = typeof Item.Type
+export { Entry, Item }
 
 export const Opener = Schema.Struct({
   anchor: Props.Handle,
   onClose: Props.Callback(Held.Reason),
   onAcross: Schema.NullOr(Props.Callback(Schema.Int)),
+  side: Schema.Literals(["below", "beside"]),
+  focuses: Props.Reactive(Schema.Boolean),
+  onStay: Props.Action,
 })
 
 export type Opener = typeof Opener.Type
@@ -25,10 +29,17 @@ export const Menu = Schema.Struct({
 
 export type Menu = typeof Menu.Type
 
+export const below = {
+  side: "below",
+  focuses: Reactive.succeed(true),
+  onStay: Effect.void,
+} as const
+
 export const make = Effect.fnUntraced(function* (options: OpenOptions) {
   const { held, anchor, state, onClose, onToggle } = yield* opened(options)
 
   return {
+    ...below,
     open: held.value,
     anchor,
     onAcross: null,
@@ -44,6 +55,56 @@ export const make = Effect.fnUntraced(function* (options: OpenOptions) {
   }
 })
 
+export const SubRow = Schema.Struct({
+  kind: Schema.Literal("menu"),
+  key: Schema.String,
+  label: Schema.String,
+  part: Part.Part,
+  items: Schema.Array(Entry),
+  open: Held.Given(Schema.Boolean),
+  focuses: Props.Reactive(Schema.Boolean),
+  onEnter: Props.Action,
+  onStay: Props.Action,
+})
+
+export type SubRow = typeof SubRow.Type
+
+export type LeafRow = {
+  readonly kind: "leaf"
+  readonly key: string
+  readonly label: string
+  readonly isLink: boolean
+  readonly part: Part.Part
+}
+
+export type GroupRow = {
+  readonly kind: "group"
+  readonly key: string
+  readonly label: string
+  readonly part: Part.Part
+  readonly leaves: ReadonlyArray<LeafRow>
+}
+
+export type SeparatorRow = {
+  readonly kind: "separator"
+  readonly key: string
+  readonly part: Part.Part
+}
+
+export type Row = LeafRow | GroupRow | SeparatorRow | SubRow
+
+type Stop = { readonly key: string; readonly label: string }
+
+const stopsOf = (entry: Entry, key: string): ReadonlyArray<Stop> => {
+  if (entry.kind === "separator") return []
+  if (entry.kind === "group")
+    return entry.items.map(({ label }, index) => ({ key: `${key}-${index}`, label }))
+  if (entry.kind === "radios")
+    return entry.choices.map(({ label }, index) => ({ key: `${key}-${index}`, label }))
+
+  return [{ key, label: entry.label }]
+}
+
 const across: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 }
 
 const sideways = (onAcross: Opener["onAcross"], key: string): Option.Option<Action> =>
@@ -51,32 +112,168 @@ const sideways = (onAcross: Opener["onAcross"], key: string): Option.Option<Acti
     Option.map(Option.fromUndefinedOr(across[key]), move),
   )
 
-const stepped = (handles: ReadonlyArray<Handle.Handle>, index: number, key: string): Action =>
-  Option.match(target(key, index, handles.length), {
-    onNone: () => [],
-    onSome: (next) => focusAt(handles, next),
-  })
+const hovering = Duration.millis(120)
+
+const steps: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "Home", "End"])
 
 export const popup = Effect.fnUntraced(function* (
   opener: Opener,
-  options: { readonly label: string; readonly items: ReadonlyArray<Item> },
+  options: { readonly label: string; readonly items: ReadonlyArray<Entry> },
 ) {
   const direction = yield* Direction
-  const handles = yield* Effect.forEach(options.items, () => Handle.make)
-  const place = yield* Overlay.position(opener.anchor)
+  const stops = options.items.flatMap((entry, index) => stopsOf(entry, String(index)))
+  const handles = yield* Effect.forEach(stops, () => Handle.make)
+  const place = yield* Overlay.position(opener.anchor, opener.side)
+  const sub = yield* UiState.make("sub", Schema.String, "")
+  const byHover = yield* UiState.make("byHover", Schema.Boolean, false)
+  const waiting = yield* FiberHandle.make<void>()
+  const typed = yield* typeahead(
+    stops.map(({ label }) => label),
+    (index) => focusAt(handles, index),
+  )
+  const takesFocus = yield* opener.focuses.get
+  const [first] = handles
 
   yield* Overlay.dismissable({ onDismiss: opener.onClose, anchor: opener.anchor })
-  yield* Effect.forEach(Array.take(handles, 1), Overlay.initialFocus)
+  yield* takesFocus
+    ? Effect.forEach(Array.take(handles, 1), Overlay.initialFocus)
+    : Effect.forkScoped(
+        opener.focuses.changes.pipe(
+          Stream.filter((does) => does),
+          Stream.take(1),
+          Stream.runForEach(() => (first === undefined ? Effect.void : Handle.focus(first))),
+        ),
+      )
 
-  const onKey =
-    (index: number) =>
-    (event: KeyboardEvent): Action => {
-      if (event.key === "Tab") return opener.onClose("key")
+  const showing = Effect.fnUntraced(function* (key: string) {
+    yield* Effect.sleep(hovering)
+    yield* UiState.set(byHover, true)
+    yield* UiState.set(sub, key)
+  })
+  const hovered = (handle: Handle.Handle, key: string): Action => [
+    Handle.focusInPlace(handle),
+    Effect.asVoid(FiberHandle.run(waiting, showing(key))),
+  ]
+  const keyed = (event: KeyboardEvent, index: number, hasSub: boolean): Action => {
+    if (event.key === "Tab") return opener.onClose("key")
 
-      const key = facing(direction, event.key)
+    const key = facing(direction, event.key)
+    if (hasSub && key === "ArrowRight") return []
 
-      return Option.getOrElse(sideways(opener.onAcross, key), () => stepped(handles, index, key))
+    return Option.getOrElse(sideways(opener.onAcross, key), () =>
+      steps.has(key)
+        ? Option.toArray(target(key, index, handles.length)).map((next) => [
+            Events.cancel(event),
+            focusAt(handles, next),
+          ])
+        : typed(event, index),
+    )
+  }
+  const stopAt = (key: string, hasSub: boolean) => {
+    const index = stops.findIndex((stop) => stop.key === key)
+
+    return Array.take(Array.drop(handles, index), 1).map((handle) => ({
+      ref: handle,
+      tabIndex: -1,
+      onPointerenter: hovered(handle, hasSub ? key : ""),
+      onKeydown: (event: KeyboardEvent) => keyed(event, index, hasSub),
+    }))[0]
+  }
+  const chosen = (action: Action): Action => [action, opener.onClose("choose")]
+  const leafAt = (leaf: Leaf, key: string): LeafRow => {
+    const stop = stopAt(key, false)
+    const row = { kind: "leaf", key, label: leaf.label } as const
+    if (leaf.kind === "link") {
+      return {
+        ...row,
+        isLink: true,
+        part: Part.make({
+          ...stop,
+          role: "menuitem",
+          href: leaf.href,
+          onClick: leaf.onClick,
+        }),
+      }
     }
+
+    const isOff = leaf.disabled === true
+    const shared = { ...stop, type: "button", "aria-disabled": isOff ? true : null }
+    if (leaf.kind === "check") {
+      return {
+        ...row,
+        isLink: false,
+        part: Part.make({
+          ...shared,
+          role: "menuitemcheckbox",
+          "aria-checked": leaf.checked,
+          onClick: isOff ? [] : leaf.onChoose,
+        }),
+      }
+    }
+
+    return {
+      ...row,
+      isLink: false,
+      part: Part.make({
+        ...shared,
+        role: "menuitem",
+        onClick: isOff ? [] : chosen(leaf.onChoose),
+      }),
+    }
+  }
+  const rowAt = (entry: Entry, index: number): Row => {
+    const key = String(index)
+    if (entry.kind === "separator")
+      return { kind: "separator", key, part: Part.make({ role: "separator" }) }
+    if (entry.kind === "group") {
+      return {
+        kind: "group",
+        key,
+        label: entry.label,
+        part: Part.make({ role: "group", "aria-label": entry.label }),
+        leaves: entry.items.map((leaf, at) => leafAt(leaf, `${key}-${at}`)),
+      }
+    }
+    if (entry.kind === "radios") {
+      return {
+        kind: "group",
+        key,
+        label: entry.label,
+        part: Part.make({ role: "group", "aria-label": entry.label }),
+        leaves: entry.choices.map((choice, at) => ({
+          kind: "leaf",
+          key: `${key}-${at}`,
+          label: choice.label,
+          isLink: false,
+          part: Part.make({
+            ...stopAt(`${key}-${at}`, false),
+            type: "button",
+            role: "menuitemradio",
+            "aria-checked": Reactive.map(entry.value, (now) => now === choice.value),
+            onClick: entry.onChange(choice.value),
+          }),
+        })),
+      }
+    }
+    if (entry.kind === "menu") {
+      return {
+        kind: "menu",
+        key,
+        label: entry.label,
+        items: entry.items,
+        part: Part.make({ ...stopAt(key, true), type: "button", role: "menuitem" }),
+        open: {
+          value: Reactive.map(sub, (now) => now === key),
+          onAsk: (next) => UiState.set(sub, next ? key : ""),
+        },
+        focuses: Reactive.map(byHover, (is) => !is),
+        onEnter: [FiberHandle.clear(waiting), UiState.set(byHover, false)],
+        onStay: FiberHandle.clear(waiting),
+      }
+    }
+
+    return leafAt(entry, key)
+  }
 
   return {
     part: Part.make({
@@ -84,18 +281,49 @@ export const popup = Effect.fnUntraced(function* (
       "aria-label": options.label,
       "data-state": "open",
       style: place,
+      onPointerenter: opener.onStay,
     }),
-    items: Array.zip(options.items, handles).map(([item, handle], index) => ({
-      index,
-      label: item.label,
-      part: Part.make({
-        ref: handle,
-        type: "button",
-        role: "menuitem",
-        tabIndex: -1,
-        onClick: [item.onChoose, opener.onClose("choose")],
-        onKeydown: onKey(index),
-      }),
-    })),
+    rows: options.items.map(rowAt),
+  }
+})
+
+const closesAll: ReadonlySet<Held.Reason> = new Set(["choose", "key"])
+
+export const submenu = Effect.fnUntraced(function* (parent: Opener, row: SubRow) {
+  const direction = yield* Direction
+  const held = yield* Held.make("open", Schema.Boolean, false, row.open)
+  const anchor = yield* Handle.make
+  const back = Handle.focus(anchor)
+  const onClose = (reason: Held.Reason): Action => {
+    if (closesAll.has(reason)) return [held.ask(false, reason), parent.onClose(reason)]
+
+    return [held.ask(false, reason), reason === "escape" ? back : []]
+  }
+  const onAcross = (by: number): Action => {
+    if (by < 0) return [held.ask(false, "key"), back]
+
+    return parent.onAcross === null ? [] : parent.onAcross(by)
+  }
+  const onOpen = (reason: Held.Reason): Action => [row.onEnter, held.ask(true, reason)]
+  const opener: Opener = {
+    anchor,
+    onClose,
+    onAcross,
+    side: "beside",
+    focuses: row.focuses,
+    onStay: row.onStay,
+  }
+
+  return {
+    open: held.value,
+    opener,
+    trigger: Part.make({
+      ref: anchor,
+      "aria-haspopup": "menu",
+      "aria-expanded": held.value,
+      onClick: onOpen("press"),
+      onKeydown: (event) =>
+        facing(direction, event.key) === "ArrowRight" ? [Events.cancel(event), onOpen("key")] : [],
+    }),
   }
 })

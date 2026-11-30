@@ -2,12 +2,12 @@ import { Effect, Schema } from "effect"
 import { Held, Props, View } from "spar"
 import type { Element } from "spar"
 import * as Headless from "./headless/ContextMenu.ts"
-import { Item, MenuList } from "./Menu.tsx"
+import { Entry, MenuList } from "./Menu.tsx"
 
 export const ContextMenu = Effect.fn("ContextMenu")(
   function* (props: {
     readonly label: string
-    readonly items: ReadonlyArray<Item>
+    readonly items: ReadonlyArray<Entry>
     readonly content: Element
     readonly open?: Held.Given<boolean>
   }) {
@@ -28,7 +28,7 @@ export const ContextMenu = Effect.fn("ContextMenu")(
   ),
   Props.of({
     label: Schema.String,
-    items: Schema.Array(Item),
+    items: Schema.Array(Entry),
     content: Props.Element,
     open: Schema.optionalKey(Held.Given(Schema.Boolean)),
   }),

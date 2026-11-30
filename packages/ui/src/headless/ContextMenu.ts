@@ -3,8 +3,9 @@ import { Events, Handle, Part, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import { opened } from "./disclosure.ts"
 import type { OpenOptions } from "./disclosure.ts"
+import { below } from "./Menu.ts"
 
-export { Item, popup } from "./Menu.ts"
+export { Entry, Item, popup, submenu } from "./Menu.ts"
 
 const Point = Schema.Struct({ x: Schema.Finite, y: Schema.Finite })
 
@@ -36,6 +37,7 @@ export const make = Effect.fnUntraced(function* (
   ]
 
   return {
+    ...below,
     open: held.value,
     anchor,
     onAcross: null,

@@ -109,6 +109,12 @@ const anchorNodes = (anchor: Handle.Handle | undefined): ReadonlyArray<Node> =>
     Option.toArray(SubscriptionRef.getUnsafe(handle[HandleTypeId])),
   )
 
+const layersFrom = (overlays: HTMLElement, layer: HTMLElement): ReadonlyArray<Element> => {
+  const layers = [...overlays.children]
+
+  return layers.slice(layers.indexOf(layer))
+}
+
 export const dismissable = Effect.fnUntraced(function* (options: {
   readonly onDismiss: Dismiss
   readonly anchor?: Handle.Handle
@@ -120,7 +126,7 @@ export const dismissable = Effect.fnUntraced(function* (options: {
 
   yield* onEscape(frame.overlays, layer.element, options.onDismiss)
   yield* listen(document, "pointerdown", (event: Event): Action => {
-    const inside = [layer.element, ...anchorNodes(options.anchor)]
+    const inside = [...layersFrom(frame.overlays, layer.element), ...anchorNodes(options.anchor)]
     if (inside.some((node) => Dom.holds(node, event.target))) return []
 
     return told(options.onDismiss, "outside")
@@ -169,7 +175,38 @@ const spaceRight = (box: Dom.Box): number => window.innerWidth - (box.x + box.wi
 
 const startsLeft = (box: Dom.Box): boolean => box.x <= spaceRight(box)
 
-export const position = Effect.fnUntraced(function* (anchor: Handle.Handle) {
+export type Side = "below" | "beside"
+
+type Placing = Pick<Placement, "left" | "right" | "top" | "bottom" | "minWidth" | "maxHeight">
+
+const goesRight = (box: Dom.Box): boolean => spaceRight(box) >= box.x
+
+const goesDown = (box: Dom.Box): boolean => window.innerHeight - box.y >= box.y + box.height
+
+const heightBeside = (box: Dom.Box): number =>
+  goesDown(box) ? window.innerHeight - box.y : box.y + box.height
+
+const besideOf = (box: Reactive<Dom.Box>): Placing => ({
+  left: map(box, (now) => (goesRight(now) ? `${now.x + now.width}px` : null)),
+  right: map(box, (now) => (goesRight(now) ? null : `${window.innerWidth - now.x}px`)),
+  top: map(box, (now) => (goesDown(now) ? `${now.y}px` : null)),
+  bottom: map(box, (now) =>
+    goesDown(now) ? null : `${window.innerHeight - (now.y + now.height)}px`,
+  ),
+  minWidth: map(box, () => "0px"),
+  maxHeight: map(box, (now) => `${Math.max(heightBeside(now) - margin, 0)}px`),
+})
+
+const belowOf = (box: Reactive<Dom.Box>): Placing => ({
+  left: map(box, (now) => (startsLeft(now) ? `${Math.max(now.x, margin)}px` : null)),
+  right: map(box, (now) => (startsLeft(now) ? null : `${Math.max(spaceRight(now), margin)}px`)),
+  top: map(box, (now) => (fitsBelow(now) ? `${now.y + now.height}px` : null)),
+  bottom: map(box, (now) => (fitsBelow(now) ? null : `${window.innerHeight - now.y}px`)),
+  minWidth: map(box, (now) => `${now.width}px`),
+  maxHeight: map(box, (now) => `${Math.max(room(now) - margin, 0)}px`),
+})
+
+export const position = Effect.fnUntraced(function* (anchor: Handle.Handle, side: Side = "below") {
   const measured = Effect.map(
     Handle.measure(anchor),
     Option.getOrElse(() => corner),
@@ -181,13 +218,8 @@ export const position = Effect.fnUntraced(function* (anchor: Handle.Handle) {
   )
   const placement: Placement = {
     position: "fixed",
-    left: map(box, (now) => (startsLeft(now) ? `${Math.max(now.x, margin)}px` : null)),
-    right: map(box, (now) => (startsLeft(now) ? null : `${Math.max(spaceRight(now), margin)}px`)),
-    top: map(box, (now) => (fitsBelow(now) ? `${now.y + now.height}px` : null)),
-    bottom: map(box, (now) => (fitsBelow(now) ? null : `${window.innerHeight - now.y}px`)),
-    minWidth: map(box, (now) => `${now.width}px`),
+    ...(side === "beside" ? besideOf(box) : belowOf(box)),
     maxWidth: `calc(100vw - ${margin * 2}px)`,
-    maxHeight: map(box, (now) => `${Math.max(room(now) - margin, 0)}px`),
   }
 
   return placement
