@@ -30,25 +30,25 @@ What the generator yields is in the component's type: the services it needs and 
 can fail with. `App.mount` refuses a component whose needs its layer does not meet, or whose
 errors nothing handles.
 
-| In the generator                                     | What it gives                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `yield* TheStore`                                    | A store's selectors (`store.select`) and commands (`store.commands`).             |
-| `yield* UiState.make(name, Schema, initial)`         | One piece of UI state, kept in the UI tree and rewound with everything else.      |
-| `yield* TheQuery.ask(input)`                         | A query's handle. The input can be a reactive value made from the props.          |
-| `yield* Events.onWindow("keydown", handler)`         | A listener for as long as the component is mounted.                               |
-| `yield* Effect.forkScoped(effect)`                   | Work that runs for as long as the component is mounted.                           |
-| `yield* pipe(list, Reactive.mapBy(key, Row, props))` | A keyed list of rows, each its own component, as an element to place in the view. |
-| `yield* pipe(open, Reactive.when(Panel, props))`     | A component shown while a boolean is true, as an element.                         |
-| `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's.   |
-| `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
+| In the generator                                     | What it gives                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `yield* TheStore`                                    | A store's selectors (`store.select`) and commands (`store.commands`).           |
+| `yield* UiState.make(name, Schema, initial)`         | One piece of UI state, kept in the UI tree and rewound with everything else.    |
+| `yield* TheQuery.ask(input)`                         | A query's handle. The input can be a reactive value made from the props.        |
+| `yield* Events.onWindow("keydown", handler)`         | A listener for as long as the component is mounted.                             |
+| `yield* Effect.forkScoped(effect)`                   | Work that runs for as long as the component is mounted.                         |
+| `yield* pipe(list, Reactive.mapBy(key, Row, props))` | A keyed list made in the Effect, as an element. In a view, use `.map`.          |
+| `yield* pipe(open, Reactive.when(Panel, props))`     | A component shown while a boolean is true, as an element. In a view, a ternary. |
+| `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's. |
+| `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.     |
 
-| Form                                               | What it is                                                                                      |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Effect.fn("Name")(generator, Effect.map(view))`   | A component: the Effect that builds the props, the pure view last.                              |
-| `(props) => <jsx />`                               | A view, for what has nothing to build. Plain data in, markup out. Named by its constant.        |
-| `Props.of({ ... })`                                | A last step of an Effect component: a Schema for each of its props, for the inspector.          |
-| `Props.view({ ... })(view)`                        | A view with a Schema for each prop. Its props' types come from the Schemas.                     |
-| `Component.using([...])`, `Component.seeing(view)` | Tell the inspector what a component uses and what its view was given. The dev plugin adds them. |
+| Form                                                      | What it is                                                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Effect.fn("Name")(generator, Effect.map(View.of(view)))` | A component: the Effect that builds the props, the pure view last.                              |
+| `(props) => <jsx />`                                      | A view, for what has nothing to build. Plain data in, markup out. Named by its constant.        |
+| `Props.of({ ... })`                                       | A last step of an Effect component: a Schema for each of its props, for the inspector.          |
+| `Props.view({ ... })(view)`                               | A view with a Schema for each prop. Its props' types come from the Schemas.                     |
+| `Component.using([...])`, `Component.seeing(view)`        | Tell the inspector what a component uses and what its view was given. The dev plugin adds them. |
 
 A child component is written in JSX inside the view: `<Dropdown label="Sort by" onPick={pick} />`.
 It keeps its own UI state, and runs with the services of the component that draws it. What it

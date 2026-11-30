@@ -19,7 +19,7 @@ const written = (options: { readonly locations?: boolean }) => [
 describe("the JSX build check in a build", () => {
   it("prints each violation as file, line, column, rule and what to do instead", () => {
     expect(format(check("List.tsx", mapped))).toMatch(
-      /^\[SPAR_JSX_OUTSIDE_VIEW\] JSX can only be the body of a view.*\n {2}at List\.tsx:1:\d+\n {2}fix: Give it its own view.*\n {2}see: LLMS\.md, section "SPAR_JSX_OUTSIDE_VIEW"$/,
+      /^\[SPAR_JSX_OUTSIDE_VIEW\] JSX is in a place the build does not follow.*\n {2}at List\.tsx:1:\d+\n {2}fix: In a view, choose with a ternary.*\n {2}see: LLMS\.md, section "SPAR_JSX_OUTSIDE_VIEW"$/,
     )
   })
 

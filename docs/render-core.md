@@ -94,8 +94,8 @@ What a user types reaches an Effect the same way: a handler that takes the event
 
 <<< packages/spar/test/renderGuide.tsx#Names
 
-`Reactive.mapBy` keeps one row for each key. `Reactive.when` shows a component while a boolean is
-true. Plain `.map` and ternaries inside JSX are refused.
+A view draws a list with `.map` and a `key`, and chooses with a ternary or `&&`. `Reactive.mapBy` and
+`Reactive.when` make the same in an Effect, as an element to place in the view.
 
 ## Mount it
 

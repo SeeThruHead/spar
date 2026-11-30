@@ -98,8 +98,10 @@ describe("the JSX build check", () => {
     const list = "const rows = items.map((item) => <li />)"
     const page = `const Label = Effect.fn("Label")(function* () {\n  return { notes: yield* NotesStore }\n}, Effect.map((props) => <p />))\nconst Page = (props) => <main><Label /></main>\nApp.mount(Page, { layer: Layer.empty })`
 
-    expect(check("List.tsx", list)[0]?.message).toContain("JSX can only be the body of a view.")
-    expect(check("List.tsx", list)[0]?.message).toContain("use Reactive.when or Reactive.mapBy")
+    expect(check("List.tsx", list)[0]?.message).toContain(
+      "JSX is in a place the build does not follow",
+    )
+    expect(check("List.tsx", list)[0]?.message).toContain("draw a list with .map and a key")
     expect(rules(page)).toEqual(["child-needs-a-service"])
   })
 

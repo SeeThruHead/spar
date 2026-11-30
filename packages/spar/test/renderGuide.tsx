@@ -8,7 +8,6 @@ import {
   Schema,
   Stream,
   SubscriptionRef,
-  pipe,
 } from "effect"
 import { Atom, AtomRegistry } from "effect/reactivity"
 import { Reactive, View, mount } from "spar/render"
@@ -228,17 +227,16 @@ const Row = Effect.fn("Row")((props: { readonly name: string }) =>
 )
 
 export const Names = Effect.fn("Names")(
-  function* (props: { readonly names: Reactive.Reactive<ReadonlyArray<string>> }) {
-    return yield* pipe(
-      props.names,
-      Reactive.mapBy(
-        (name: string) => name,
-        Row,
-        (_, name) => ({ name }),
-      ),
-    )
-  },
-  Effect.map((rows) => <ul>{rows}</ul>),
+  (props: { readonly names: Reactive.Reactive<ReadonlyArray<string>> }) => Effect.succeed(props),
+  Effect.map(
+    View.of(({ names }) => (
+      <ul>
+        {names.map((name) => (
+          <Row key={name} name={name} />
+        ))}
+      </ul>
+    )),
+  ),
 )
 
 export const program = (target: HTMLElement) => mount(Page, { target, layer: Counts.layer })

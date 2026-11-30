@@ -45,12 +45,15 @@ with a Schema for each payload, and named selectors with a Schema for what each 
 
 A component is a function that returns an Effect, made and named with `Effect.fn`. The Effect is a
 generator: it yields a store, UI state, a query or any Effect of your own, and returns the props for
-the view. The view comes last, in `Effect.map`, and is a plain function of those props.
+the view. The view comes last, in `Effect.map`, and is a plain function of those props. `View.of` lets
+it be given values that change and read them as plain values.
 
 <<< apps/demo/src/counter/Counter.tsx
 
-The Effect and the view run once, when the component mounts. A reactive value in the markup
-updates the one text node or attribute it sits in; nothing runs again. The component is named
+The Effect and the view run once, when the component mounts. The build follows what each expression
+in the markup reads, so a change updates the one text node or attribute it is in; nothing runs again.
+`{open ? <Panel /> : <p>Closed</p>}` and `{items.map((item) => <li key={item.id}>{item.name}</li>)}` are
+written as in any JSX library. The component is named
 `Counter` in the devtools and the trace, as `Effect.fn` says. What the Effect needs and how it
 can fail are in the component's type, read from what it yields.
 
@@ -68,7 +71,8 @@ Shared behaviour is a plain Effect that returns props, yielded and spread wherev
 <<< packages/spar/test/components.tsx#Avatar
 
 A component with nothing to build is only its view:
-`const Title = ({ title }: { readonly title: string }) => <h1>{title}</h1>`.
+`const Title = ({ title }: { readonly title: string }) => <h1>{title}</h1>`. As a tag it takes a title, or
+a `Reactive` of one, and follows it.
 
 ## Mount it
 
