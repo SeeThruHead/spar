@@ -43,7 +43,7 @@ errors nothing handles.
 | `yield* Effect.forkScoped(effect)`                   | Work that runs for as long as the component is mounted.                           |
 | `yield* pipe(list, Reactive.mapBy(key, Row, props))` | A keyed list of rows, each its own component, as an element to place in the view. |
 | `yield* pipe(open, Reactive.when(Panel, props))`     | A component shown while a boolean is true, as an element.                         |
-| `yield* Child.mount(props)`                          | A child's element, when the child can still fail: its error joins the parent's.   |
+| `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's.   |
 | `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
 
 | Form                                          | What it is                                                                              |

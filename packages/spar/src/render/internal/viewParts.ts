@@ -163,6 +163,7 @@ export const mountedEffect = <E, R>(
   mountedAt(
     name,
     "",
-    (element, mounted) => drawn(name, knownOf(mounted).fields, props, element),
+    (element, mounted) =>
+      drawn(name, knownOf(mounted).fields, props, element, knownOf(mounted).built),
     built,
   )

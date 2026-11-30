@@ -1,7 +1,8 @@
-import { Effect, Option, Schema, pipe } from "effect"
+import { Effect, Option, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Props, Reactive } from "spar"
-import { User } from "./api.ts"
+import { Reactive } from "spar"
+import type { Action } from "spar"
+import type { User } from "./api.ts"
 import { PeopleStore, UsersQuery, exportCsv } from "./People.ts"
 
 const statusOf = <A, E>(result: AsyncResult.AsyncResult<A, E>): string =>
@@ -19,31 +20,30 @@ const exporting = Effect.fnUntraced(function* () {
   return { onExport: Effect.provideContext(exportCsv(), services) }
 })
 
-const Person = Component.make(
-  {
-    user: Props.Reactive(User),
-    id: Schema.String,
-    picked: Props.Reactive(Schema.Boolean),
-    onToggle: Props.Action,
-  },
-  function Person({ user, id, picked, onToggle }) {
-    return (
-      <tr data-selected={picked}>
-        <td>
-          <input type="checkbox" id={`person-${id}`} checked={picked} onChange={onToggle} />
-        </td>
-        <td>
-          <label for={`person-${id}`}>{Reactive.map(user, (now) => now.name)}</label>
-        </td>
-        <td>{Reactive.map(user, (now) => now.email)}</td>
-      </tr>
-    )
-  },
+const Person = (props: {
+  readonly user: Reactive.Reactive<User>
+  readonly id: string
+  readonly picked: Reactive.Reactive<boolean>
+  readonly onToggle: Action
+}) => (
+  <tr data-selected={props.picked}>
+    <td>
+      <input
+        type="checkbox"
+        id={`person-${props.id}`}
+        checked={props.picked}
+        onChange={props.onToggle}
+      />
+    </td>
+    <td>
+      <label for={`person-${props.id}`}>{Reactive.map(props.user, (now) => now.name)}</label>
+    </td>
+    <td>{Reactive.map(props.user, (now) => now.email)}</td>
+  </tr>
 )
 
-const PeoplePanel = Component.make(
-  {},
-  function* PeoplePanel() {
+const PeoplePanel = Effect.fn("PeoplePanel")(
+  function* () {
     const users = yield* UsersQuery.ask()
     const people = yield* PeopleStore
     const rows = yield* pipe(
@@ -70,7 +70,7 @@ const PeoplePanel = Component.make(
       ...(yield* exporting()),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section class="people" aria-label="People">
       <h2>People</h2>
       <p>
@@ -107,7 +107,7 @@ const PeoplePanel = Component.make(
         </a>
       </p>
     </section>
-  ),
+  )),
 )
 
 export const People = UsersQuery.beside(PeopleStore.with(PeoplePanel))

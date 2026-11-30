@@ -70,6 +70,19 @@ const Listed = Effect.fn("Listed")(
 
 const Owned = Tally.with(Counting)
 
+const Twice = Effect.fn("Twice")(
+  function* () {
+    return {
+      parts: [
+        yield* View.mount(OnlyUi, {}),
+        yield* View.mount(OnlyUi, {}),
+        yield* View.mount(Plain, { text: "plain" }),
+      ],
+    }
+  },
+  Effect.map(({ parts }) => <div>{parts}</div>),
+)
+
 const Floating = pipe(OnlyUi, View.provide(Layer.empty), View.portal)
 
 const Failing = Effect.fn("Failing")(
@@ -111,6 +124,13 @@ describe("an Effect component", () => {
       yield* Testing.mount(Owned)
       yield* Testing.click("button", "count 0")
       yield* Testing.find("button", "count 1")
+    }),
+  )
+
+  it.live("is placed by View.mount, with a place and UI state of its own", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Twice)
+      yield* reads("panelpanelplain")
     }),
   )
 

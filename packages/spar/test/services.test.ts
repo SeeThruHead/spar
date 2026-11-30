@@ -66,7 +66,12 @@ const Plain = Effect.fn("Plain")(() => Effect.succeed({}), Effect.map(View))
 const helper = Effect.fn("helper")(function* () { yield* Other })`
     const described = describeServices("Counter.tsx", source)
 
-    expect(described).toContain('Effect.map(View), __sparComponent.using(["CounterStore"]),)')
+    expect(described).toContain(
+      'Effect.map(__sparComponent.seeing(View)), __sparComponent.using(["CounterStore"]),)',
+    )
+    expect(described).toContain(
+      "Effect.succeed({}), Effect.map(__sparComponent.seeing(View)))\nconst helper",
+    )
     expect(described.split("__sparComponent.using")).toHaveLength(2)
     expect(sparDevtools().transform(source, "/app/src/Counter.tsx")?.code).toBe(described)
   })

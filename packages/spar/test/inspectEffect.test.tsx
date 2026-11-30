@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
-import { Component, Props, Reactive } from "spar"
+import { Component, Props, Reactive, UiState } from "spar"
 import type { Reactive as Live } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
@@ -32,6 +32,15 @@ const Untyped = Effect.fn("Untyped")(
   Effect.map(({ label }) => <p>{label}</p>),
 )
 
+const Building = Effect.fn("Building")(
+  function* (_props: { readonly label: string }) {
+    const text = yield* UiState.make("text", Schema.String, "now")
+
+    return { text, label: "built", onPick: Effect.void }
+  },
+  Effect.map(Component.seeing(({ text }) => <i>{text}</i>)),
+)
+
 const Plain = ({ text }: { readonly text: string }) => <b>{text}</b>
 
 const item = Reactive.succeed("rope")
@@ -43,6 +52,7 @@ const Page = Effect.fn("Page")(() =>
       <Untyped label="knot" sizes={[1, 2]} onPick={Effect.void} />
       <>
         <Plain text="plain" />
+        <Building label="given" />
       </>
     </main>
   )),
@@ -91,6 +101,19 @@ describe("what the inspector knows about an Effect component", () => {
 
         expect(untyped).toMatchObject({ props: { label: "knot", sizes: [1, 2] }, services: [] })
         expect(Object.keys(untyped?.props ?? {})).toEqual(["label", "sizes"])
+      }),
+    ),
+  )
+
+  it.live("what its view was given, with a reactive's value now, and its own props first", () =>
+    inspected(() =>
+      Effect.gen(function* () {
+        yield* Testing.mount(Page)
+        yield* Testing.find("button", "rope")
+
+        const building = Devtools.components([]).find(({ name }) => name === "Building")
+
+        expect(building?.props).toEqual({ text: "now", label: "given" })
       }),
     ),
   )

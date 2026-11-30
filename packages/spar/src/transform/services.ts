@@ -131,19 +131,44 @@ export const atTopLevel = (statements: ReadonlyArray<unknown>): ReadonlyMap<stri
       .flatMap((node) => (isDeclared(node) ? [[node.id.name, node.init] as const] : [])),
   )
 
-const usedBy = (
-  init: unknown,
-  declared: ReadonlyMap<string, unknown>,
-): ReadonlyArray<{ readonly at: number; readonly text: string }> =>
+const isEffectMap = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("MemberExpression"),
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({ name: Schema.Literal("map") }),
+    }),
+    arguments: Schema.Tuple([Node]),
+  }),
+)
+
+type Added = { readonly at: number; readonly text: string }
+
+const seenBy = (step: unknown): ReadonlyArray<Added> => {
+  if (!isEffectMap(step)) return []
+
+  const [view] = step.arguments
+
+  return [
+    { at: view.start, text: "__sparComponent.seeing(" },
+    { at: view.end, text: ")" },
+  ]
+}
+
+const usedBy = (init: unknown, declared: ReadonlyMap<string, unknown>): ReadonlyArray<Added> =>
   everyNode(init).flatMap((node) => {
     if (!isEffectFn(node)) return []
 
     const services = componentNeeds(node.arguments, declared)
     const last = node.arguments.at(-1)
 
-    return isNode(last) && services.length > 0
-      ? [{ at: last.end, text: `, __sparComponent.using([${listed(services)}])` }]
-      : []
+    const using =
+      isNode(last) && services.length > 0
+        ? [{ at: last.end, text: `, __sparComponent.using([${listed(services)}])` }]
+        : []
+
+    return [...node.arguments.flatMap(seenBy), ...using]
   })
 
 export const describeServices = (file: string, source: string): string => {
