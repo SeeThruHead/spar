@@ -86,12 +86,12 @@ const isEffectFn = Schema.is(
         object: Schema.Struct({ name: Schema.Literal("Effect") }),
         property: Schema.Struct({ name: Schema.Literal("fn") }),
       }),
-      arguments: Schema.Tuple([
-        Schema.Struct({
-          type: Schema.Literal("Literal"),
-          value: Schema.String.check(Schema.isPattern(/^[A-Z]\w*$/)),
-        }),
-      ]),
+      arguments: Schema.TupleWithRest(
+        Schema.Tuple([
+          Schema.Struct({ value: Schema.String.check(Schema.isPattern(/^[A-Z]\w*$/)) }),
+        ]),
+        [Schema.Unknown],
+      ),
     }),
   }),
 )
