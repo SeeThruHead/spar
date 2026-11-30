@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Layer, Ref, Schedule, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Component, Reactive, Router, Store, Timeline, UiState, View } from "spar"
+import { Reactive, Router, Store, Timeline, UiState, View } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
@@ -25,21 +25,17 @@ class Tally extends Store.Tag<Tally>()("test/ForkTally", {
 
 const next = Router.route("/next")
 
-const Desk = Component.make(
-  {},
-  function* Desk() {
-    const tally = yield* Tally
-    const router = yield* Router.Router
+const Desk = Effect.fn("Desk")(function* () {
+  const tally = yield* Tally
+  const router = yield* Router.Router
 
-    return {
-      count: tally.select.count,
-      draft: yield* UiState.make("draft", Schema.String, ""),
-      onAdd: tally.commands.added({ by: 1 }),
-      onGo: router.go(next, {}),
-    }
-  },
-  DeskView,
-)
+  return {
+    count: tally.select.count,
+    draft: yield* UiState.make("draft", Schema.String, ""),
+    onAdd: tally.commands.added({ by: 1 }),
+    onGo: router.go(next, {}),
+  }
+}, Effect.map(DeskView))
 
 const layer = Layer.mergeAll(Tally.layer, Router.Router.layerMemory("/")).pipe(
   Layer.provideMerge(Devtools.layer),

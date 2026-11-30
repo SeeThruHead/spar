@@ -1,6 +1,6 @@
+import { Form, Handle, Overlay, Props, Reactive, Router, UiState } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema, SubscriptionRef } from "effect"
-import { Component, Form, Handle, Overlay, Props, Reactive, Router, UiState } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
@@ -9,26 +9,22 @@ import * as Cell from "../src/render/internal/cell.ts"
 import { allShown, shown } from "../src/render/internal/props.ts"
 import { backedBy, fromCell } from "../src/render/internal/reactive.ts"
 import type { Kept } from "../src/internal/uiTree.ts"
-import { BadgeView, CardView } from "./made.tsx"
+import { BadgeView, CardView, badgeProps, cardProps } from "./made.tsx"
 
 const makeCard = (picked: SubscriptionRef.SubscriptionRef<string>) =>
-  Component.make(
-    {},
-    function* Card() {
-      const draft = yield* UiState.make("draft", Schema.String, "hello")
+  Effect.fn("Card")(function* () {
+    const draft = yield* UiState.make("draft", Schema.String, "hello")
 
-      return {
-        title: Reactive.fromRef(picked),
-        draft,
-        count: 2,
-        body: BadgeView({ text: "inside", tone: "loud" }),
-        field: yield* Handle.make,
-        onSave: SubscriptionRef.set(picked, "saved"),
-        onPick: (id: string) => SubscriptionRef.set(picked, id),
-      }
-    },
-    CardView,
-  )
+    return {
+      title: Reactive.fromRef(picked),
+      draft,
+      count: 2,
+      body: BadgeView({ text: "inside", tone: "loud" }),
+      field: yield* Handle.make,
+      onSave: SubscriptionRef.set(picked, "saved"),
+      onPick: (id: string) => SubscriptionRef.set(picked, id),
+    }
+  }, Effect.map(CardView))
 
 const kept = () => {
   const tree = Trees.makeTree()
@@ -66,9 +62,9 @@ describe("a view made from a Schema of its props", () => {
     Effect.gen(function* () {
       const live = yield* SubscriptionRef.make("later")
 
-      expect(CardView.displayName).toBe("Card")
+      expect(CardView.name).toBe("CardView")
       expect(
-        allShown(CardView.props, {
+        allShown(cardProps, {
           title: Reactive.succeed("Notes"),
           draft: Reactive.succeed("typed"),
           count: 2,
@@ -83,12 +79,12 @@ describe("a view made from a Schema of its props", () => {
         onSave: "action",
         onPick: "callback",
       })
-      expect(allShown(BadgeView.props, { text: "x", tone: "loud" })).toEqual({
+      expect(allShown(badgeProps, { text: "x", tone: "loud" })).toEqual({
         text: "x",
         tone: "loud",
       })
-      expect(allShown(BadgeView.props, { text: 4 })).toEqual({ tone: null })
-      expect(allShown(BadgeView.props, null)).toEqual({ tone: null })
+      expect(allShown(badgeProps, { text: 4 })).toEqual({ tone: null })
+      expect(allShown(badgeProps, null)).toEqual({ tone: null })
       expect(Option.isNone(shown(Props.Reactive(Schema.String), "plain"))).toBe(true)
       expect(
         allShown({ title: Props.Reactive(Schema.String) }, { title: Reactive.fromRef(live) }),
@@ -136,8 +132,8 @@ describe("a view made from a Schema of its props", () => {
     )
   })
 
-  it("the build check lets JSX be the body of Component.make and nowhere else in a call", () => {
-    const made = `const A = Component.make({ text: Schema.String }, function A({ text }) { return <p>{text}</p> })`
+  it("the build check lets JSX be the body of Props.view and not of a list", () => {
+    const made = `const A = Props.view({ text: Schema.String })(({ text }) => <p>{text}</p>)`
     const other = `const rows = items.map((item) => <li>{item}</li>)`
 
     expect(check("a.tsx", made)).toEqual([])

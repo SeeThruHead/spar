@@ -1,9 +1,9 @@
-import { Component, Reactive } from "spar"
+import { Effect } from "effect"
+import { Reactive } from "spar"
 import { CounterStore } from "../src/counter/CounterStore.ts"
 
-export const CountField = Component.make(
-  {},
-  function* CountField() {
+export const CountField = Effect.fn("CountField")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -11,11 +11,11 @@ export const CountField = Component.make(
       onCount: (typed: string) => store.commands.incremented({ by: Number(typed) }),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <input
       type="number"
       value={props.count}
       onInput={(event) => props.onCount(event.currentTarget.value)}
     />
-  ),
+  )),
 )

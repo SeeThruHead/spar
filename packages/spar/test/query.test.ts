@@ -1,3 +1,4 @@
+import { Query, Reactive, State, Store, Timeline, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import {
   Context,
@@ -17,9 +18,7 @@ import {
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult } from "effect/reactivity"
 import { TestClock } from "effect/testing"
-import { Component, Props, Query, Reactive, State, Store, Timeline } from "spar"
 import * as Spans from "spar/devtools/spans"
-import { jsx } from "spar/jsx-runtime"
 import * as Testing from "spar/testing"
 import { resultOf } from "../src/internal/queryResult.ts"
 import { errorIn, statusIn, statusOf, valueIn, valueOf } from "./results.ts"
@@ -336,24 +335,20 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list read a page at a time: the pages so far, whether there is more, and more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({
-            first: 1,
-            next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
-          })
-          const state = yield* Reactive.zip(feed.loading, feed.failed)
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({
+          first: 1,
+          next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
+        })
+        const state = yield* Reactive.zip(feed.loading, feed.failed)
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
       const answered = (count: number, exit: (waiting: Asked) => Effect.Effect<boolean>) =>
         Effect.flatMap(
@@ -395,20 +390,16 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list whose next page is one it already has says there is no more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(feed.loading, String),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(feed.loading, String),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
 
       yield* Testing.mount(Feed)
@@ -437,24 +428,22 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("in components: the parent passes a prop, the child declares its query with it", () =>
     Effect.gen(function* () {
-      const OrdersOf = Component.make(
-        { userId: Props.Reactive(Schema.Int) },
-        function* OrdersOf({ userId }) {
-          const orders = yield* Orders.ask(userId)
+      const OrdersOf = Effect.fn("OrdersOf")(function* ({
+        userId,
+      }: {
+        readonly userId: Reactive.Reactive<number>
+      }) {
+        const orders = yield* Orders.ask(userId)
 
-          return {
-            status: statusOf(orders),
-            count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
-          }
-        },
-        OrdersView,
-      )
+        return {
+          status: statusOf(orders),
+          count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
+        }
+      }, Effect.map(OrdersView))
       const selected = yield* SubscriptionRef.make(1)
-      const Shelf = Component.make({}, function Shelf() {
-        return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
-        })
-      })
+      const Shelf = Effect.fn("Shelf")(function* () {
+        return { orders: yield* View.mount(OrdersOf, { userId: Reactive.fromRef(selected) }) }
+      }, Effect.map(ShelfView))
 
       yield* Testing.mount(Shelf)
       yield* Testing.eventually(() =>
@@ -1010,18 +999,14 @@ describe("server data in a store", () => {
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
     Effect.gen(function* () {
       const Shown = Stock.beside(
-        Component.make(
-          {},
-          function* Shown() {
-            const stock = yield* Stock.ask()
+        Effect.fn("Shown")(function* () {
+          const stock = yield* Stock.ask()
 
-            return {
-              status: statusOf(stock),
-              count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
-            }
-          },
-          OrdersView,
-        ),
+          return {
+            status: statusOf(stock),
+            count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
+          }
+        }, Effect.map(OrdersView)),
       )
 
       yield* Testing.mount(Shown)

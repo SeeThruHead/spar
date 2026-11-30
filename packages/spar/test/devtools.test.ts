@@ -3,7 +3,7 @@ import { screen } from "@testing-library/dom"
 import { Effect, Layer, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { KeyValueStore } from "effect/persistence"
-import { Component, Outbox, State as OneState, Store, View } from "spar"
+import { Outbox, State as OneState, Store, View } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
 import { jsx } from "spar/jsx-runtime"
@@ -31,17 +31,17 @@ const layer = Tally.layer.pipe(
   Layer.provideMerge(OneState.layer),
 )
 
-const Screen = Component.make(
-  {},
-  function* Screen() {
+const Screen = Effect.fn("Screen")(
+  function* () {
     const tally = yield* Tally
 
     return { count: tally.select.count, panel: yield* View.mount(Devtools.Panel, {}) }
   },
-  ({ count, panel }) =>
+  Effect.map(({ count, panel }) =>
     jsx("main", {
       children: [jsx("output", { "aria-label": "Count", children: count }), panel],
     }),
+  ),
 )
 
 const count = (): string | null => screen.getByLabelText("Count").textContent

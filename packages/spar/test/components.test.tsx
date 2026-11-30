@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Ref } from "effect"
-import { App, Reactive, Renderer, Server } from "spar"
+import { App, Renderer, Server } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
@@ -210,23 +210,8 @@ describe("a component made of an Effect that builds its props and a pure view la
     expect(Effect.isEffect(hovering)).toBe(true)
   })
 
-  it("is named after its generator, and its view can be drawn on its own", () => {
-    expect([ResetCounter.view.displayName, ResetCounter.view.at]).toEqual([
-      "ResetCounter",
-      expect.stringContaining("components.tsx"),
-    ])
-    expect(
-      ResetCounter.view({
-        count: Reactive.succeed(3),
-        phase: Reactive.succeed("idle"),
-        onIncrement: Effect.void,
-        onReset: Effect.void,
-      }),
-    ).toMatchObject({ tag: "section" })
-  })
-
   it("written in JSX outside any component, says so with its code", () => {
-    expect(() => Dropdown({ label: "Alone", items: [], onPick: () => Effect.void })).toThrow(
+    expect(() => <Dropdown label="Alone" items={[]} onPick={() => Effect.void} />).toThrow(
       "SPAR_COMPONENT_OUTSIDE_A_VIEW",
     )
   })
@@ -237,7 +222,7 @@ describe("a component made of an Effect that builds its props and a pure view la
       yield* Testing.mount(Tags)
       yield* Testing.findText("two")
 
-      expect(() => Dropdown({ label: "After", items: [], onPick: () => Effect.void })).toThrow(
+      expect(() => <Dropdown label="After" items={[]} onPick={() => Effect.void} />).toThrow(
         "SPAR_COMPONENT_OUTSIDE_A_VIEW",
       )
     }).pipe(Effect.provide(withTree)),

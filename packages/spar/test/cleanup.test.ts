@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Exit, pipe, Schema, Scope, Stream, SubscriptionRef } from "effect"
-import { Component, Events, Reactive, UiState } from "spar"
+import { Events, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { ListView, RowView } from "./cleanup.tsx"
 import type { Item } from "./cleanup.tsx"
@@ -10,40 +10,36 @@ const makeList = (
   items: SubscriptionRef.SubscriptionRef<ReadonlyArray<Item>>,
   shared: SubscriptionRef.SubscriptionRef<string>,
 ) =>
-  Component.make(
-    {},
-    function* List() {
-      const marked = yield* UiState.make("marked", Schema.Boolean, false)
-      const picks = yield* UiState.make("picks", Schema.Finite, 0)
-      const sharedNow = Reactive.fromRef(shared)
+  Effect.fn("List")(function* () {
+    const marked = yield* UiState.make("marked", Schema.Boolean, false)
+    const picks = yield* UiState.make("picks", Schema.Finite, 0)
+    const sharedNow = Reactive.fromRef(shared)
 
-      yield* Reactive.fromStream(false, Stream.as(Events.fromWindow("resize"), true))
-      yield* Reactive.fromStream(false, Stream.as(Events.fromDocument("keyup"), true))
-      yield* Events.onWindow("keydown", [])
-      yield* Events.onDocument("pointerdown", [])
-      yield* Events.online
+    yield* Reactive.fromStream(false, Stream.as(Events.fromWindow("resize"), true))
+    yield* Reactive.fromStream(false, Stream.as(Events.fromDocument("keyup"), true))
+    yield* Events.onWindow("keydown", [])
+    yield* Events.onDocument("pointerdown", [])
+    yield* Events.online
 
-      return {
-        shared: sharedNow,
-        picks,
-        onMark: UiState.set(marked, true),
-        rows: yield* pipe(
-          Reactive.fromRef(items),
-          Reactive.mapBy(
-            (item: Item) => item.id,
-            RowView,
-            (item) => ({
-              item,
-              shared: sharedNow,
-              marked,
-              onPick: UiState.update(picks, (count) => count + 1),
-            }),
-          ),
+    return {
+      shared: sharedNow,
+      picks,
+      onMark: UiState.set(marked, true),
+      rows: yield* pipe(
+        Reactive.fromRef(items),
+        Reactive.mapBy(
+          (item: Item) => item.id,
+          RowView,
+          (item) => ({
+            item,
+            shared: sharedNow,
+            marked,
+            onPick: UiState.update(picks, (count) => count + 1),
+          }),
         ),
-      }
-    },
-    ListView,
-  )
+      ),
+    }
+  }, Effect.map(ListView))
 
 const started = Effect.gen(function* () {
   const items = yield* SubscriptionRef.make<ReadonlyArray<Item>>([

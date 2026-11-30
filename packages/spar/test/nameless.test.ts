@@ -89,6 +89,10 @@ describe("a component that could not be named", () => {
   it("is not what an Effect hands on as one of several values", () => {
     expect(refused("Effect.sync(() => ({ icon: Effect.sync(() => <p />) }))")).toHaveLength(1)
     allowed("const parts = Effect.sync(() => ({ icon: <p /> }))")
+    allowed("Effect.gen(function* () { expect(() => <p />).toThrow() })")
+    expect(
+      refused("Effect.gen(function* () { return yield* Effect.sync(() => <p />) })"),
+    ).toHaveLength(1)
   })
 
   it("is said once, with its code and where it is", () => {

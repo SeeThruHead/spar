@@ -1,7 +1,8 @@
+import { Handle, Markup, Router, Timeline, View } from "spar"
+import type { Element } from "spar"
 import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent } from "@testing-library/dom"
 import { Context, Effect, Latch, Layer, Option, Ref, Schema, pipe } from "effect"
-import { Component, Handle, Markup, Props, Router, Timeline, View } from "spar"
 import { jsx } from "spar/jsx-runtime"
 import * as Cell from "../src/render/internal/cell.ts"
 import * as Spans from "spar/devtools/spans"
@@ -39,14 +40,13 @@ const click = (name: string, init: MouseEventInit = {}) =>
     Effect.sync(() => fireEvent.click(link, init)),
   )
 
-const Article = Component.make(
-  {},
-  function* Article() {
+const Article = Effect.fn("Article")(
+  function* () {
     const router = yield* Router.Router
 
     return { onClick: router.followLinks }
   },
-  (props) => jsx("article", { onClick: props.onClick, markup: linked }),
+  Effect.map((props) => jsx("article", { onClick: props.onClick, markup: linked })),
 )
 const thread = Router.route("/threads/:id", Schema.Struct({ id: Schema.String }))
 const search = Router.route(
@@ -71,70 +71,58 @@ const paramsAt = <Params>(target: Router.Route<Params>, url: string) =>
 
 const makeThread = (loads: Ref.Ref<ReadonlyArray<string>>, server: Latch.Latch) =>
   pipe(
-    Component.make(
-      { id: Schema.String },
-      function* Thread({ id }) {
-        yield* Ref.update(loads, (all) => [...all, id])
-        yield* Latch.whenOpen(server, Effect.void)
+    Effect.fn("Thread")(function* ({ id }: { readonly id: string }) {
+      yield* Ref.update(loads, (all) => [...all, id])
+      yield* Latch.whenOpen(server, Effect.void)
 
-        return { subject: `Thread ${id}` }
-      },
-      ThreadView,
-    ),
+      return { subject: `Thread ${id}` }
+    }, Effect.map(ThreadView)),
     View.pending(ThreadLoadingView),
   )
 
 const makeSettings = (mounts: Ref.Ref<number>) =>
-  Component.make(
-    {},
-    function* Settings() {
-      const router = yield* Router.Router
+  Effect.fn("Settings")(function* () {
+    const router = yield* Router.Router
 
-      yield* Ref.update(mounts, (count) => count + 1)
+    yield* Ref.update(mounts, (count) => count + 1)
 
-      return {
-        profile: router.link(profile, {}),
-        billing: router.link(billing, {}),
-        section: yield* Router.outlet({
-          routes: [Router.on(profile, ProfileView), Router.on(billing, BillingView)],
-          otherwise: NotFoundView,
-        }),
-      }
-    },
-    SettingsView,
-  )
+    return {
+      profile: router.link(profile, {}),
+      billing: router.link(billing, {}),
+      section: yield* Router.outlet({
+        routes: [Router.on(profile, ProfileView), Router.on(billing, BillingView)],
+        otherwise: NotFoundView,
+      }),
+    }
+  }, Effect.map(SettingsView))
 
 const makeShell = (
   loads: Ref.Ref<ReadonlyArray<string>>,
   mounts: Ref.Ref<number>,
   server: Latch.Latch,
 ) =>
-  Component.make(
-    {},
-    function* Shell() {
-      const router = yield* Router.Router
-      const main = yield* Handle.make
+  Effect.fn("Shell")(function* () {
+    const router = yield* Router.Router
+    const main = yield* Handle.make
 
-      yield* Router.focusOnChange(main)
+    yield* Router.focusOnChange(main)
 
-      return {
-        home: router.link(home, {}),
-        welcome: router.link(thread, { id: "welcome" }),
-        profile: router.link(profile, {}),
-        main,
-        page: yield* Router.outlet({
-          routes: [
-            Router.on(home, HomeView),
-            Router.on(thread, makeThread(loads, server)),
-            Router.on(search, SearchView),
-            Router.on(settings, makeSettings(mounts)),
-          ],
-          otherwise: NotFoundView,
-        }),
-      }
-    },
-    ShellView,
-  )
+    return {
+      home: router.link(home, {}),
+      welcome: router.link(thread, { id: "welcome" }),
+      profile: router.link(profile, {}),
+      main,
+      page: yield* Router.outlet({
+        routes: [
+          Router.on(home, HomeView),
+          Router.on(thread, makeThread(loads, server)),
+          Router.on(search, SearchView),
+          Router.on(settings, makeSettings(mounts)),
+        ],
+        otherwise: NotFoundView,
+      }),
+    }
+  }, Effect.map(ShellView))
 
 const app = Effect.fnUntraced(function* () {
   const loads = yield* Ref.make<ReadonlyArray<string>>([])
@@ -321,20 +309,17 @@ describe("the router", () => {
     Effect.gen(function* () {
       const router = yield* Router.Router
       const mounts = yield* Ref.make(0)
-      const LiveSearch = Component.make(
-        LiveSearchView.props,
-        function* LiveSearch(props) {
-          yield* Ref.update(mounts, (count) => count + 1)
+      const LiveSearch = Effect.fn("LiveSearch")(function* (
+        props: Parameters<typeof LiveSearchView>[0],
+      ) {
+        yield* Ref.update(mounts, (count) => count + 1)
 
-          return props
-        },
-        LiveSearchView,
-      )
+        return props
+      }, Effect.map(LiveSearchView))
 
       yield* Testing.mount(
-        Component.make(
-          {},
-          function* Searching() {
+        Effect.fn("Searching")(
+          function* () {
             return {
               page: yield* Router.outlet({
                 routes: [Router.live(search, LiveSearch)],
@@ -342,9 +327,7 @@ describe("the router", () => {
               }),
             }
           },
-          Component.make({ page: Props.Element }, function PageView({ page }) {
-            return page
-          }),
+          Effect.map(({ page }: { readonly page: Element }) => page),
         ),
       )
 

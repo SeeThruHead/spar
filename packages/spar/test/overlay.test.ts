@@ -1,100 +1,84 @@
+import { App, Handle, Overlay, Reactive, UiState, View } from "spar"
+import type { Action } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, pipe, Schema } from "effect"
-import { App, Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 import { ConfirmView, DialogView, MenuView, PageView } from "./overlays.tsx"
 
 const Confirm = pipe(
-  Component.make(
-    { onClose: Props.Action },
-    function* Confirm({ onClose }) {
-      yield* Overlay.modal({ onDismiss: onClose })
+  Effect.fn("Confirm")(function* ({ onClose }: { readonly onClose: Action }) {
+    yield* Overlay.modal({ onDismiss: onClose })
 
-      return { onClose }
-    },
-    ConfirmView,
-  ),
+    return { onClose }
+  }, Effect.map(ConfirmView)),
   View.portal,
 )
 
 const Dialog = pipe(
-  Component.make(
-    { onClose: Props.Action },
-    function* Dialog({ onClose }) {
-      const close = yield* Handle.make
-      const confirming = yield* UiState.make("confirming", Schema.Boolean, false)
+  Effect.fn("Dialog")(function* ({ onClose }: { readonly onClose: Action }) {
+    const close = yield* Handle.make
+    const confirming = yield* UiState.make("confirming", Schema.Boolean, false)
 
-      yield* Overlay.modal({ onDismiss: onClose, initialFocus: close })
+    yield* Overlay.modal({ onDismiss: onClose, initialFocus: close })
 
-      return {
-        title: "Settings",
-        close,
-        onClose,
-        onConfirm: UiState.set(confirming, true),
-        confirm: yield* pipe(
-          confirming,
-          Reactive.when(Confirm, { onClose: UiState.set(confirming, false) }),
-        ),
-      }
-    },
-    DialogView,
-  ),
+    return {
+      title: "Settings",
+      close,
+      onClose,
+      onConfirm: UiState.set(confirming, true),
+      confirm: yield* pipe(
+        confirming,
+        Reactive.when(Confirm, { onClose: UiState.set(confirming, false) }),
+      ),
+    }
+  }, Effect.map(DialogView)),
   View.portal,
 )
 
 const Menu = pipe(
-  Component.make(
-    { anchor: Props.Handle, onClose: Props.Action },
-    function* MenuPanel(props) {
-      yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
+  Effect.fn("MenuPanel")(function* (props: {
+    readonly anchor: Handle.Handle
+    readonly onClose: Action
+  }) {
+    yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
 
-      return { place: yield* Overlay.position(props.anchor), onPick: props.onClose }
-    },
-    MenuView,
-  ),
+    return { place: yield* Overlay.position(props.anchor), onPick: props.onClose }
+  }, Effect.map(MenuView)),
   View.portal,
 )
 
 const LooseMenu = pipe(
-  Component.make(
-    {},
-    function* LooseMenu() {
-      const nowhere = yield* Handle.make
+  Effect.fn("LooseMenu")(function* () {
+    const nowhere = yield* Handle.make
 
-      yield* Overlay.dismissable({ onDismiss: [] })
+    yield* Overlay.dismissable({ onDismiss: [] })
 
-      return { place: yield* Overlay.position(nowhere), onPick: [] }
-    },
-    MenuView,
-  ),
+    return { place: yield* Overlay.position(nowhere), onPick: [] }
+  }, Effect.map(MenuView)),
   View.portal,
 )
 
-const Page = Component.make(
-  {},
-  function* Page() {
-    const dialogOpen = yield* UiState.make("dialogOpen", Schema.Boolean, false)
-    const menuOpen = yield* UiState.make("menuOpen", Schema.Boolean, false)
-    const more = yield* Handle.make
+const Page = Effect.fn("Page")(function* () {
+  const dialogOpen = yield* UiState.make("dialogOpen", Schema.Boolean, false)
+  const menuOpen = yield* UiState.make("menuOpen", Schema.Boolean, false)
+  const more = yield* Handle.make
 
-    return {
-      more,
-      onOpenDialog: UiState.set(dialogOpen, true),
-      onOpenMenu: UiState.update(menuOpen, (open) => !open),
-      dialog: yield* pipe(
-        dialogOpen,
-        Reactive.when(Dialog, { onClose: UiState.set(dialogOpen, false) }),
-      ),
-      menu: yield* pipe(
-        menuOpen,
-        Reactive.when(Menu, { anchor: more, onClose: UiState.set(menuOpen, false) }),
-      ),
-    }
-  },
-  PageView,
-)
+  return {
+    more,
+    onOpenDialog: UiState.set(dialogOpen, true),
+    onOpenMenu: UiState.update(menuOpen, (open) => !open),
+    dialog: yield* pipe(
+      dialogOpen,
+      Reactive.when(Dialog, { onClose: UiState.set(dialogOpen, false) }),
+    ),
+    menu: yield* pipe(
+      menuOpen,
+      Reactive.when(Menu, { anchor: more, onClose: UiState.set(menuOpen, false) }),
+    ),
+  }
+}, Effect.map(PageView))
 
 const overlays = (): Element | null => document.querySelector("[data-spar-overlays]")
 

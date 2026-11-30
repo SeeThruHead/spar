@@ -1,8 +1,8 @@
+import { App, Component, Router, State as OneState, Store, UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { App, Component, Router, State as OneState, Store, UiState, View } from "spar"
 import { install, reported, uninstall } from "spar/devtools/client"
 import { FetchHttpClient } from "effect/http"
 import * as Cell from "../src/render/internal/cell.ts"
@@ -27,23 +27,20 @@ class Tally extends Store.Tag<Tally>()("test/Tally", {
 
 const next = Router.route("/next")
 
-const Desk = Component.uses(
-  ["Tally", "Router.Router"],
-  Component.make(
-    {},
-    function* Desk() {
-      const tally = yield* Tally
-      const router = yield* Router.Router
+const Desk = Effect.fn("Desk")(
+  function* () {
+    const tally = yield* Tally
+    const router = yield* Router.Router
 
-      return {
-        count: tally.select.count,
-        draft: yield* UiState.make("draft", Schema.String, ""),
-        onAdd: tally.commands.added({ by: 1 }),
-        onGo: router.go(next, {}),
-      }
-    },
-    DeskView,
-  ),
+    return {
+      count: tally.select.count,
+      draft: yield* UiState.make("draft", Schema.String, ""),
+      onAdd: tally.commands.added({ by: 1 }),
+      onGo: router.go(next, {}),
+    }
+  },
+  Effect.map(DeskView),
+  Component.using(["Tally", "Router.Router"]),
 )
 
 const layer = Layer.mergeAll(Tally.layer, Router.Router.layerMemory("/")).pipe(
@@ -570,7 +567,7 @@ describe("devtools an app did not ask for", () => {
           "page on click no 0px",
           "page test/Tally/added no 12px",
         ])
-        expect(screen.getByLabelText("Spans").textContent).toMatch(/in \w+View/)
+        expect(screen.getByLabelText("Spans").textContent).toMatch(/in Desk/)
         expect(drawn.filter((span) => span.startsWith("backend"))).toEqual([
           "backend Tally.add yes 0px",
           "backend Tally.still no 12px",

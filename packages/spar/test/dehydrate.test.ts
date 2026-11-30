@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Option, Ref, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { App, Component, Query, Reactive, Renderer, Router, Server, Store, UiState } from "spar"
+import { App, Query, Reactive, Renderer, Router, Server, Store, UiState } from "spar"
 import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
 import { Seed } from "../src/internal/seed.ts"
@@ -30,19 +30,15 @@ class Shelf extends Store.Tag<Shelf>()("test/Shelf", {
 }) {}
 
 const makeShop = (note: string) =>
-  Component.make(
-    {},
-    function* Shop() {
-      const shelf = yield* Shelf
+  Effect.fn("Shop")(function* () {
+    const shelf = yield* Shelf
 
-      return {
-        items: shelf.select.items,
-        note: yield* UiState.make("note", Schema.String, note),
-        onAdd: shelf.commands.added({ item: "tea" }),
-      }
-    },
-    ShelfView,
-  )
+    return {
+      items: shelf.select.items,
+      note: yield* UiState.make("note", Schema.String, note),
+      onAdd: shelf.commands.added({ item: "tea" }),
+    }
+  }, Effect.map(ShelfView))
 
 const database = Effect.succeed<State>({ items: ["<rice>", "beans"] })
 
@@ -113,74 +109,54 @@ class Note extends Query.Tag<Note>()("test/Note", {
   load: () => answering("note", "kept"),
 }) {}
 
-const Noted = Component.make(
-  {},
-  function* Noted() {
-    const note = yield* Note.ask()
+const Noted = Effect.fn("Noted")(function* () {
+  const note = yield* Note.ask()
 
-    return {
-      status: statusOf(note),
-      count: Reactive.map(valueOf(note), (found) => found?.length ?? 0),
-    }
-  },
-  OrdersView,
-)
+  return {
+    status: statusOf(note),
+    count: Reactive.map(valueOf(note), (found) => found?.length ?? 0),
+  }
+}, Effect.map(OrdersView))
 
-const Priced = Component.make(
-  {},
-  function* Priced() {
-    const catalog = yield* Catalog.ask()
-    const price = yield* Price.ask(
-      Reactive.map(valueOf(catalog), (items) => Option.fromNullishOr(items?.[0])),
-    )
+const Priced = Effect.fn("Priced")(function* () {
+  const catalog = yield* Catalog.ask()
+  const price = yield* Price.ask(
+    Reactive.map(valueOf(catalog), (items) => Option.fromNullishOr(items?.[0])),
+  )
 
-    return { status: statusOf(price), count: Reactive.map(valueOf(price), (found) => found ?? 0) }
-  },
-  OrdersView,
-)
+  return { status: statusOf(price), count: Reactive.map(valueOf(price), (found) => found ?? 0) }
+}, Effect.map(OrdersView))
 
-const Routed = Component.make(
-  {},
-  function* Routed() {
-    return {
-      rows: yield* Router.outlet({
-        routes: [Router.on(Router.route("/orders"), Priced)],
-        otherwise: NotFoundView,
-      }),
-    }
-  },
-  RowsView,
-)
+const Routed = Effect.fn("Routed")(function* () {
+  return {
+    rows: yield* Router.outlet({
+      routes: [Router.on(Router.route("/orders"), Priced)],
+      otherwise: NotFoundView,
+    }),
+  }
+}, Effect.map(RowsView))
 
 const ShelfPage = Shelf.with(
-  Component.make(
-    {},
-    function* Orders() {
-      const shelf = yield* Shelf
-      const catalog = yield* Catalog.ask()
-      const both = yield* Reactive.zip(valueOf(catalog), shelf.select.items)
+  Effect.fn("Orders")(function* () {
+    const shelf = yield* Shelf
+    const catalog = yield* Catalog.ask()
+    const both = yield* Reactive.zip(valueOf(catalog), shelf.select.items)
 
-      return {
-        status: statusOf(catalog),
-        count: Reactive.map(both, ([items, kept]) => (items?.length ?? 0) + kept.length),
-      }
-    },
-    OrdersView,
-  ),
-)
-
-const RoutedShelf = Component.make(
-  {},
-  function* RoutedShelf() {
     return {
-      rows: yield* Router.outlet({
-        routes: [Router.on(Router.route("/shelf"), ShelfPage)],
-        otherwise: NotFoundView,
-      }),
+      status: statusOf(catalog),
+      count: Reactive.map(both, ([items, kept]) => (items?.length ?? 0) + kept.length),
     }
-  },
-  RowsView,
+  }, Effect.map(OrdersView)),
 )
+
+const RoutedShelf = Effect.fn("RoutedShelf")(function* () {
+  return {
+    rows: yield* Router.outlet({
+      routes: [Router.on(Router.route("/shelf"), ShelfPage)],
+      otherwise: NotFoundView,
+    }),
+  }
+}, Effect.map(RowsView))
 
 const queries = Layer.merge(Catalog.live, Price.live).pipe(
   Layer.provideMerge(Asked.layer),

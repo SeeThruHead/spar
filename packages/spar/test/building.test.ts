@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, pipe, Queue, Ref, Schema, Stream, SubscriptionRef } from "effect"
-import { Component, Reactive, UiState, View } from "spar"
+import { Reactive, UiState, View } from "spar"
 import { jsx } from "spar/jsx-runtime"
 import { CountView, DraftView, EmptyView, SpanView } from "./forms.tsx"
 import { eventually, find, findText, gone, mount } from "spar/testing"
@@ -9,27 +9,23 @@ import { BoardView, ItemView } from "./views.tsx"
 import type { Item } from "./views.tsx"
 
 const makeDraft = (saved: Ref.Ref<ReadonlyArray<string>>) =>
-  Component.make(
-    {},
-    function* Draft() {
-      const draft = yield* UiState.make("draft", Schema.String, "")
-      const urgent = yield* UiState.make("urgent", Schema.Boolean, false)
-      const last = yield* SubscriptionRef.make("")
+  Effect.fn("Draft")(function* () {
+    const draft = yield* UiState.make("draft", Schema.String, "")
+    const urgent = yield* UiState.make("urgent", Schema.Boolean, false)
+    const last = yield* SubscriptionRef.make("")
 
-      return {
-        draft,
-        urgent,
-        saved: Reactive.fromRef(last),
-        onSave: Effect.gen(function* () {
-          const text = yield* draft.get
+    return {
+      draft,
+      urgent,
+      saved: Reactive.fromRef(last),
+      onSave: Effect.gen(function* () {
+        const text = yield* draft.get
 
-          yield* Ref.update(saved, (all) => [...all, text])
-          yield* SubscriptionRef.set(last, text)
-        }),
-      }
-    },
-    DraftView,
-  )
+        yield* Ref.update(saved, (all) => [...all, text])
+        yield* SubscriptionRef.set(last, text)
+      }),
+    }
+  }, Effect.map(DraftView))
 
 const spanProps = Effect.fnUntraced(function* () {
   const span = yield* Effect.currentSpan
@@ -37,13 +33,9 @@ const spanProps = Effect.fnUntraced(function* () {
   return { span: span.name }
 }, Effect.orDie)
 
-const Traced = Component.make(
-  {},
-  function* Traced() {
-    return yield* spanProps()
-  },
-  SpanView,
-)
+const Traced = Effect.fn("Traced")(function* () {
+  return yield* spanProps()
+}, Effect.map(SpanView))
 
 const Counted = (count: number) =>
   pipe(
@@ -56,35 +48,30 @@ const makeListed = (
   list: Reactive.Reactive<ReadonlyArray<Item>>,
   items: Queue.Queue<Reactive.Reactive<Item>>,
 ) =>
-  Component.make(
-    {},
-    function* Listed() {
-      const rows = yield* pipe(
-        list,
-        Reactive.mapBy(
-          (item: Item) => item.id,
-          ItemView,
-          (item) => {
-            Queue.offerUnsafe(items, item)
+  Effect.fn("Listed")(function* () {
+    const rows = yield* pipe(
+      list,
+      Reactive.mapBy(
+        (item: Item) => item.id,
+        ItemView,
+        (item) => {
+          Queue.offerUnsafe(items, item)
 
-            return { item }
-          },
-        ),
-      )
+          return { item }
+        },
+      ),
+    )
 
-      return { total: Reactive.map(list, (all) => all.length), rows, onAdd: Effect.void }
-    },
-    BoardView,
-  )
+    return { total: Reactive.map(list, (all) => all.length), rows, onAdd: Effect.void }
+  }, Effect.map(BoardView))
 
-const LooseView = Component.make({}, function LooseView() {
-  return jsx("p", {
+const LooseView = () =>
+  jsx("p", {
     role: "note",
     title: { not: "text" },
     onClick: undefined,
     children: [null, "kept", Reactive.map(Reactive.succeed(1), () => null)],
   })
-})
 
 describe("components", () => {
   it.live("typing changes UI state, and one click can run an effect and reset the draft", () =>

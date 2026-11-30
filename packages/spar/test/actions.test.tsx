@@ -1,12 +1,11 @@
 import { describe, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Component, UiState } from "spar"
+import { UiState } from "spar"
 import type { Action } from "spar"
 import * as Testing from "spar/testing"
 
-const Picker = Component.make(
-  {},
-  function* Picker() {
+const Picker = Effect.fn("Picker")(
+  function* () {
     const highlighted = yield* UiState.make("highlighted", Schema.String, "beta")
     const chosen = yield* UiState.make("chosen", Schema.String, "nothing")
     const picks = yield* UiState.make("picks", Schema.Int, 0)
@@ -39,7 +38,7 @@ const Picker = Component.make(
       ),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <button onClick={props.onPick}>Pick</button>
       <button onClick={props.onSkip}>Skip beta</button>
@@ -49,12 +48,11 @@ const Picker = Component.make(
         Chose {props.chosen}, {props.picks} picks
       </output>
     </section>
-  ),
+  )),
 )
 
-const Saver = Component.make(
-  {},
-  function* Saver() {
+const Saver = Effect.fn("Saver")(
+  function* () {
     const saves = yield* UiState.make("saves", Schema.Int, 0)
     const taps = yield* UiState.make("taps", Schema.Int, 0)
 
@@ -68,7 +66,7 @@ const Saver = Component.make(
       onTap: UiState.update(taps, (count) => count + 1),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <button onClick={props.onSave}>Save</button>
       <button onClick={props.onTap}>Tap</button>
@@ -76,7 +74,7 @@ const Saver = Component.make(
         {props.saves} saves, {props.taps} taps
       </output>
     </section>
-  ),
+  )),
 )
 
 describe("a second click while the first click's work runs", () => {

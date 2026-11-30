@@ -1,5 +1,5 @@
 import { Effect, pipe, Schema, Stream } from "effect"
-import { Component, Events, Handle, Props, Reactive, UiState, View } from "spar"
+import { Events, Handle, Reactive, UiState, View } from "spar"
 import {
   DialogView,
   Fruit,
@@ -16,83 +16,69 @@ export const fruits: ReadonlyArray<Fruit> = [
 ]
 
 const Report = pipe(
-  Component.make(
-    {},
-    function* Report() {
-      yield* Effect.sleep("5 millis")
+  Effect.fn("Report")(function* () {
+    yield* Effect.sleep("5 millis")
 
-      return { lines: 3 }
-    },
-    ReportView,
-  ),
+    return { lines: 3 }
+  }, Effect.map(ReportView)),
   View.pending(LoadingView),
 )
 
 const nothing = Effect.succeed({})
 
 const Dialog = pipe(
-  Component.make(
-    {},
-    function* Dialog() {
-      return yield* nothing
-    },
-    DialogView,
-  ),
+  Effect.fn("Dialog")(function* () {
+    return yield* nothing
+  }, Effect.map(DialogView)),
   View.portal,
 )
 
-const Row = Component.make(
-  { fruit: Props.Reactive(Fruit) },
-  function* Row() {
-    return yield* nothing
-  },
-  FruitView,
-)
+const Row = Effect.fn("Row")(function* ({ fruit }: { readonly fruit: Reactive.Reactive<Fruit> }) {
+  yield* nothing
+
+  return { fruit }
+}, Effect.map(FruitView))
 
 export const makePage = (all: Reactive.Reactive<ReadonlyArray<Fruit>>) =>
-  Component.make(
-    {},
-    function* Page() {
-      const count = yield* UiState.make("count", Schema.Finite, 2)
-      const busy = yield* UiState.make("busy", Schema.Boolean, true)
-      const note = yield* UiState.make("note", Schema.String, "")
-      const online = yield* Events.online
+  Effect.fn("Page")(function* () {
+    const count = yield* UiState.make("count", Schema.Finite, 2)
+    const busy = yield* UiState.make("busy", Schema.Boolean, true)
+    const note = yield* UiState.make("note", Schema.String, "")
+    const online = yield* Events.online
 
-      yield* Events.onWindow("keydown", [])
-      yield* Events.onDocument("click", [])
-      yield* Reactive.fromStream(0, Stream.as(Events.fromWindow("resize"), 1))
-      yield* Reactive.fromStream(0, Stream.as(Events.fromDocument("keyup"), 1))
-      yield* Events.visible
-      yield* Events.mediaQuery("(min-width: 600px)")
+    yield* Events.onWindow("keydown", [])
+    yield* Events.onDocument("click", [])
+    yield* Reactive.fromStream(0, Stream.as(Events.fromWindow("resize"), 1))
+    yield* Reactive.fromStream(0, Stream.as(Events.fromDocument("keyup"), 1))
+    yield* Events.visible
+    yield* Events.mediaQuery("(min-width: 600px)")
 
-      return {
-        title: "Fruit",
-        count,
-        busy,
-        tone: Reactive.succeed<string | null>("red"),
-        note,
-        online,
-        field: yield* Handle.make,
-        fruits: yield* pipe(
-          all,
-          Reactive.mapBy(
-            (fruit: Fruit) => fruit.id,
-            Row,
-            (fruit) => ({ fruit }),
-          ),
+    return {
+      title: "Fruit",
+      count,
+      busy,
+      tone: Reactive.succeed<string | null>("red"),
+      note,
+      online,
+      field: yield* Handle.make,
+      fruits: yield* pipe(
+        all,
+        Reactive.mapBy(
+          (fruit: Fruit) => fruit.id,
+          Row,
+          (fruit) => ({ fruit }),
         ),
-        pairs: yield* pipe(
-          all,
-          Reactive.mapBy(
-            (fruit: Fruit) => fruit.id,
-            PairView,
-            (fruit) => ({ fruit }),
-          ),
+      ),
+      pairs: yield* pipe(
+        all,
+        Reactive.mapBy(
+          (fruit: Fruit) => fruit.id,
+          PairView,
+          (fruit) => ({ fruit }),
         ),
-        dialog: yield* Dialog.mount({}),
-        report: yield* Report.mount({}),
-        onAdd: UiState.update(count, (now) => now + 1),
-      }
-    },
-    PageView,
-  )
+      ),
+      dialog: yield* View.mount(Dialog, {}),
+      report: yield* View.mount(Report, {}),
+      onAdd: UiState.update(count, (now) => now + 1),
+    }
+  }, Effect.map(PageView))

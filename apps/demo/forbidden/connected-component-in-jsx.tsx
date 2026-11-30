@@ -16,10 +16,8 @@ export const Profile = Component.make(
   () => <p>profile</p>,
 )
 
-export const Page = Component.make({}, function Page() {
-  return (
-    <main>
-      <Profile id="ada" />
-    </main>
-  )
-})
+export const Page = () => (
+  <main>
+    <Profile id="ada" />
+  </main>
+)

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Deferred, Effect, Layer, Ref, Schema, pipe } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Component, Reactive, Store, UiState, View } from "spar"
+import { Reactive, Store, UiState, View } from "spar"
 import { eventually, find, findText, gone, mount } from "spar/testing"
 import {
   BoardView,
@@ -79,64 +79,48 @@ const layer = Layer.mergeAll(Board.layer, Probe.layer).pipe(
   Layer.provide(SecureRandom.layerWebCrypto),
 )
 
-const BoardPanel = Component.make(
-  {},
-  function* BoardPanel() {
-    const board = yield* Board
-    const probe = yield* Probe
+const BoardPanel = Effect.fn("BoardPanel")(function* () {
+  const board = yield* Board
+  const probe = yield* Probe
 
-    yield* Ref.update(probe.mounts, (count) => count + 1)
+  yield* Ref.update(probe.mounts, (count) => count + 1)
 
-    return {
-      total: board.select.total,
-      rows: yield* pipe(
-        board.select.items,
-        Reactive.mapBy(
-          (item: Item) => item.id,
-          ItemView,
-          (item) => ({ item }),
-        ),
+  return {
+    total: board.select.total,
+    rows: yield* pipe(
+      board.select.items,
+      Reactive.mapBy(
+        (item: Item) => item.id,
+        ItemView,
+        (item) => ({ item }),
       ),
-      onAdd: board.commands.added({ label: "From the button" }),
-    }
-  },
-  BoardView,
-)
+    ),
+    onAdd: board.commands.added({ label: "From the button" }),
+  }
+}, Effect.map(BoardView))
 
-const Details = Component.make(
-  { note: Schema.String },
-  function* Details({ note }) {
-    const probe = yield* Probe
+const Details = Effect.fn("Details")(function* ({ note }: { readonly note: string }) {
+  const probe = yield* Probe
 
-    yield* Ref.update(probe.mounts, (count) => count + 1)
-    yield* Effect.addFinalizer(() => Ref.update(probe.unmounts, (count) => count + 1))
+  yield* Ref.update(probe.mounts, (count) => count + 1)
+  yield* Effect.addFinalizer(() => Ref.update(probe.unmounts, (count) => count + 1))
 
-    return { note }
-  },
-  DetailsView,
-)
+  return { note }
+}, Effect.map(DetailsView))
 
-const Disclosure = Component.make(
-  {},
-  function* Disclosure() {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
+const Disclosure = Effect.fn("Disclosure")(function* () {
+  const open = yield* UiState.make("open", Schema.Boolean, false)
 
-    return { open, details: yield* pipe(open, Reactive.when(Details, { note: "Now you see me" })) }
-  },
-  DisclosureView,
-)
+  return { open, details: yield* pipe(open, Reactive.when(Details, { note: "Now you see me" })) }
+}, Effect.map(DisclosureView))
 
-const Loaded = Component.make(
-  { id: Schema.String },
-  function* Loaded({ id }) {
-    const probe = yield* Probe
+const Loaded = Effect.fn("Loaded")(function* ({ id }: { readonly id: string }) {
+  const probe = yield* Probe
 
-    yield* Effect.annotateCurrentSpan("report.id", id)
+  yield* Effect.annotateCurrentSpan("report.id", id)
 
-    return { title: yield* Deferred.await(probe.loaded) }
-  },
-  LoadedView,
-)
+  return { title: yield* Deferred.await(probe.loaded) }
+}, Effect.map(LoadedView))
 
 const Loader = pipe(Loaded, View.recover(LoadFailed, FailedView), View.pending(LoadingView))
 
@@ -148,7 +132,7 @@ const LoaderPage = pipe(
 const labels = Effect.sync(() => screen.getAllByRole("listitem").map((node) => node.textContent))
 
 const LoaderStory = pipe(
-  LoaderPage.view,
+  LoadedView,
   View.mapProps(() => ({ id: "report", title: "Sample title" })),
 )
 
@@ -162,12 +146,11 @@ const failedLoadIsShown = Effect.gen(function* () {
 }).pipe(Effect.provide(layer))
 
 describe("rendering", () => {
-  it.live("a component's pure view can be taken back out and shown with sample props", () =>
+  it.live("a component's plain view can be shown on its own with sample props", () =>
     Effect.gen(function* () {
       yield* mount(LoaderStory)
 
       expect((yield* find("heading", "Sample title")).textContent).toBe("Sample title")
-      expect(LoaderPage.view).toBe(LoadedView)
     }),
   )
 

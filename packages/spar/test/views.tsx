@@ -1,53 +1,52 @@
+import { Reactive, UiState } from "spar"
+import type { Action, Element } from "spar"
 import { Schema } from "effect"
-import { Component, Props, Reactive, UiState } from "spar"
 
 export const Item = Schema.Struct({ id: Schema.String, label: Schema.String })
 
 export type Item = typeof Item.Type
 
-export const ItemView = Component.make({ item: Props.Reactive(Item) }, function ItemView({ item }) {
-  return <li>{Reactive.map(item, (current) => current.label)}</li>
-})
-
-export const BoardView = Component.make(
-  { total: Props.Reactive(Schema.Finite), rows: Props.Element, onAdd: Props.Action },
-  function BoardView({ total, rows, onAdd }) {
-    return (
-      <section aria-label="Board">
-        <output aria-label="Total">{total}</output>
-        <button onClick={onAdd}>Add item</button>
-        <ul aria-label="Items">{rows}</ul>
-      </section>
-    )
-  },
+export const ItemView = ({ item }: { readonly item: Reactive.Reactive<Item> }) => (
+  <li>{Reactive.map(item, (current) => current.label)}</li>
 )
 
-export const DetailsView = Component.make({ note: Schema.String }, function DetailsView({ note }) {
-  return <p role="note">{note}</p>
-})
-
-export const DisclosureView = Component.make(
-  { open: Props.State(Schema.Boolean), details: Props.Element },
-  function DisclosureView({ open, details }) {
-    return (
-      <section aria-label="Disclosure">
-        <button onClick={UiState.update(open, (shown) => !shown)}>Toggle details</button>
-        {details}
-      </section>
-    )
-  },
+export const BoardView = ({
+  total,
+  rows,
+  onAdd,
+}: {
+  readonly total: Reactive.Reactive<number>
+  readonly rows: Element
+  readonly onAdd: Action
+}) => (
+  <section aria-label="Board">
+    <output aria-label="Total">{total}</output>
+    <button onClick={onAdd}>Add item</button>
+    <ul aria-label="Items">{rows}</ul>
+  </section>
 )
 
-export const LoadingView = Component.make({ id: Schema.String }, function LoadingView({ id }) {
-  return <p role="status">Loading {id}</p>
-})
+export const DetailsView = ({ note }: { readonly note: string }) => <p role="note">{note}</p>
 
-export const LoadedView = Component.make({ title: Schema.String }, function LoadedView({ title }) {
-  return <h2>{title}</h2>
-})
+export const DisclosureView = ({
+  open,
+  details,
+}: {
+  readonly open: UiState.UiState<boolean>
+  readonly details: Element
+}) => (
+  <section aria-label="Disclosure">
+    <button onClick={UiState.update(open, (shown) => !shown)}>Toggle details</button>
+    {details}
+  </section>
+)
+
+export const LoadingView = ({ id }: { readonly id: string }) => <p role="status">Loading {id}</p>
+
+export const LoadedView = ({ title }: { readonly title: string }) => <h2>{title}</h2>
 
 const Failure = Schema.TaggedStruct("LoadFailed", { message: Schema.String })
 
-export const FailedView = Component.make({ error: Failure }, function FailedView({ error }) {
-  return <p role="alert">{error.message}</p>
-})
+export const FailedView = ({ error }: { readonly error: typeof Failure.Type }) => (
+  <p role="alert">{error.message}</p>
+)

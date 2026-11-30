@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Schema, pipe } from "effect"
-import { Component, Handle, Overlay, Reactive, UiState, View } from "spar"
+import { Handle, Overlay, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 import { EnteredView, OpeningView } from "./overlays.tsx"
 
@@ -12,33 +12,25 @@ vi.mock(import("../src/render/internal/handle.ts"), async (original) => ({
 }))
 
 const Panel = pipe(
-  Component.make(
-    {},
-    function* Panel() {
-      const field = yield* Handle.make
-      const close = yield* Handle.make
+  Effect.fn("Panel")(function* () {
+    const field = yield* Handle.make
+    const close = yield* Handle.make
 
-      yield* Overlay.initialFocus(close)
+    yield* Overlay.initialFocus(close)
 
-      return { field, close }
-    },
-    EnteredView,
-  ),
+    return { field, close }
+  }, Effect.map(EnteredView)),
   View.portal,
 )
 
-const Opening = Component.make(
-  {},
-  function* Opening() {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
+const Opening = Effect.fn("Opening")(function* () {
+  const open = yield* UiState.make("open", Schema.Boolean, false)
 
-    return {
-      onOpen: UiState.set(open, true),
-      panel: yield* pipe(open, Reactive.when(Panel, {})),
-    }
-  },
-  OpeningView,
-)
+  return {
+    onOpen: UiState.set(open, true),
+    panel: yield* pipe(open, Reactive.when(Panel, {})),
+  }
+}, Effect.map(OpeningView))
 
 describe("the first focus of an overlay", () => {
   it.live("comes with the layer's content, without waiting on the handle", () =>

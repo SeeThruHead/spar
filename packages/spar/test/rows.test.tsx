@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Schema, pipe } from "effect"
-import { Component, Props, Reactive, Store } from "spar"
+import { Reactive, Store } from "spar"
 import * as Testing from "spar/testing"
 import * as Cell from "../src/render/internal/cell.ts"
 import { changedOne } from "../src/render/internal/rows.ts"
@@ -48,13 +48,12 @@ class Listed extends Store.Tag<Listed>()("test/Listed", {
   selectors: { rows: Store.selector(Schema.Array(Row), (state: State) => state.rows) },
 }) {}
 
-const Label = Component.make({ row: Props.Reactive(Row) }, function Label({ row }) {
-  return <li>{Reactive.map(row, (now) => now.label)}</li>
-})
+const Label = ({ row }: { readonly row: Reactive.Reactive<Row> }) => (
+  <li>{Reactive.map(row, (now) => now.label)}</li>
+)
 
-const List = Component.make(
-  {},
-  function* List() {
+const List = Effect.fn("List")(
+  function* () {
     const store = yield* Listed
 
     return {
@@ -68,7 +67,7 @@ const List = Component.make(
       ),
     }
   },
-  (props) => <ul>{props.rows}</ul>,
+  Effect.map((props) => <ul>{props.rows}</ul>),
 )
 
 const keyed = Cell.make(0)
@@ -79,9 +78,8 @@ const countedKey = (row: Row): string => {
   return row.id
 }
 
-const Counted = Component.make(
-  {},
-  function* Counted() {
+const Counted = Effect.fn("Counted")(
+  function* () {
     const store = yield* Listed
 
     return {
@@ -91,7 +89,7 @@ const Counted = Component.make(
       ),
     }
   },
-  (props) => <ul>{props.rows}</ul>,
+  Effect.map((props) => <ul>{props.rows}</ul>),
 )
 
 const keysSince = (before: number) => keyed.read() - before

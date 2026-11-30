@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc"
-import { App, Component } from "spar"
+import { App } from "spar"
 import { ThreadSkeleton } from "../src/mail/Thread.tsx"
 
 class ThreadGone extends Schema.TaggedError<ThreadGone, { readonly brand: unique symbol }>()(
@@ -18,15 +18,11 @@ const backend = RpcClient.layerProtocolHttp({ url: "/rpc" }).pipe(
   Layer.provide(FetchHttpClient.layer),
 )
 
-const Thread = Component.make(
-  {},
-  function* Thread() {
-    const mail = yield* RpcClient.make(Mail)
-    const id = yield* Effect.catchTag(mail.Load({ id: "welcome" }), "RpcClientError", Effect.die)
+const Thread = Effect.fn("Thread")(function* () {
+  const mail = yield* RpcClient.make(Mail)
+  const id = yield* Effect.catchTag(mail.Load({ id: "welcome" }), "RpcClientError", Effect.die)
 
-    return { id }
-  },
-  ThreadSkeleton,
-)
+  return { id }
+}, Effect.map(ThreadSkeleton))
 
 export const program = App.mount(Thread, { target: document.body, layer: backend })

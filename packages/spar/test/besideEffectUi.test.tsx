@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Duration, Effect, Layer, Schema } from "effect"
 import { TestClock } from "effect/testing"
-import { Component, State as OneState, Store } from "spar"
+import { State as OneState, Store } from "spar"
 import * as Testing from "spar/testing"
 
 const Counting = Schema.Struct({ count: Schema.Int })
@@ -26,9 +26,8 @@ export class CounterStore extends Store.Tag<CounterStore>()("beside/ResetCounter
   },
 }) {}
 
-export const ResetCounter = Component.make(
-  {},
-  function* ResetCounter() {
+export const ResetCounter = Effect.fn("ResetCounter")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -38,7 +37,7 @@ export const ResetCounter = Component.make(
       onReset: store.tasks.reset(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output aria-label="Count">{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
@@ -46,7 +45,7 @@ export const ResetCounter = Component.make(
         Reset after a delay
       </button>
     </section>
-  ),
+  )),
 )
 
 describe("the reset counter on the page beside Effect UI", () => {
