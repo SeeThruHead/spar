@@ -67,3 +67,25 @@ body {
   display: flex;
   justify-content: flex-end;
 }
+
+.own-button {
+  border: 2px solid #4b2e83;
+  border-radius: 0;
+  background: #fff;
+  color: #4b2e83;
+  font: inherit;
+  padding: 8px 14px;
+}
+
+.own-button[data-state="open"] {
+  background: #4b2e83;
+  color: #fff;
+}
+
+.own-panel {
+  background: #fff8e1;
+  border: 2px solid #4b2e83;
+  color: #2b1a52;
+  padding: 12px;
+  z-index: 10;
+}

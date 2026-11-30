@@ -1,94 +1,44 @@
-import { Array, Effect, Option, Schema } from "effect"
-import { Events, Handle, Props, UiState, View } from "spar"
-import type { Action } from "spar"
-import { Item, MenuList } from "./Menu.tsx"
-import { along, focusAt } from "./roving.ts"
+import { Effect, Schema } from "effect"
+import type { Array } from "effect"
+import { Held, Props, View } from "spar"
+import * as Headless from "./headless/Menubar.ts"
+import { MenuList } from "./Menu.tsx"
 
-export const BarMenu = Schema.Struct({
-  id: Schema.String,
-  title: Schema.String,
-  items: Schema.Array(Item),
-})
+export const BarMenu = Headless.BarMenu
 
-export type BarMenu = typeof BarMenu.Type
-
-const opening: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp"])
+export type BarMenu = Headless.BarMenu
 
 export const Menubar = Effect.fn("Menubar")(
   function* (props: {
     readonly label: string
     readonly menus: Array.NonEmptyReadonlyArray<BarMenu>
+    readonly open?: Held.Given<string>
   }) {
-    const open = yield* UiState.make("open", Schema.String, "")
-    const at = yield* UiState.make("at", Schema.String, props.menus[0].id)
-    const handles = yield* Effect.forEach(props.menus, () => Handle.make)
-    const target = yield* along
-    const ids = props.menus.map(({ id }) => id)
-    const idAt = (index: number): Action =>
-      Option.toArray(Array.get(ids, index)).map((id) => [
-        UiState.set(open, id),
-        UiState.set(at, id),
-      ])
-    const moved = (event: KeyboardEvent, index: number): Action =>
-      Option.toArray(target(event.key, index, ids.length)).map((next) => [
-        Events.cancel(event),
-        focusAt(handles, next),
-      ])
-
-    return {
+    return yield* Headless.make({
       label: props.label,
-      open: UiState.value(open),
-      at: UiState.value(at),
-      menus: Array.zip(props.menus, handles).map(([menu, handle], index) => ({
-        ...menu,
-        handle,
-        onFocus: UiState.set(at, menu.id),
-        onToggle: UiState.update(open, (now) => (now === menu.id ? "" : menu.id)),
-        onPass: Effect.map(open.get, (now) =>
-          now === "" || now === menu.id ? [] : UiState.set(open, menu.id),
-        ),
-        onKey: (event: KeyboardEvent) =>
-          opening.has(event.key)
-            ? [Events.cancel(event), UiState.set(open, menu.id)]
-            : moved(event, index),
-        onAcross: (by: number) => idAt((index + by + ids.length) % ids.length),
-        onClose: [UiState.set(open, ""), Handle.focus(handle)],
-      })),
-    }
+      menus: props.menus,
+      open: props.open ?? null,
+    })
   },
   Effect.map(
-    View.of(({ label, open, at, menus }) => (
-      <ul class="spar-menubar" role="menubar" aria-label={label}>
+    View.of(({ bar, open, menus }) => (
+      <ul use={bar} class="spar-menubar">
         {menus.map((menu) => (
           <li key={menu.id} role="none">
-            <button
-              ref={menu.handle}
-              type="button"
-              role="menuitem"
-              class="spar-button spar-quiet"
-              aria-haspopup="menu"
-              aria-expanded={open === menu.id}
-              tabIndex={at === menu.id ? 0 : -1}
-              onClick={menu.onToggle}
-              onFocus={menu.onFocus}
-              onPointerenter={menu.onPass}
-              onKeydown={menu.onKey}
-            >
+            <button use={menu.trigger} class="spar-button spar-quiet">
               {menu.title}
             </button>
             {open === menu.id ? (
-              <MenuList
-                label={menu.title}
-                items={menu.items}
-                anchor={menu.handle}
-                onAcross={menu.onAcross}
-                onClose={menu.onClose}
-              />
+              <MenuList label={menu.title} items={menu.items} opener={menu.opener} />
             ) : null}
           </li>
         ))}
       </ul>
     )),
   ),
-  Props.of({ label: Schema.String, menus: Schema.NonEmptyArray(BarMenu) }),
+  Props.of({
+    label: Schema.String,
+    menus: Schema.NonEmptyArray(BarMenu),
+    open: Schema.optionalKey(Held.Given(Schema.String)),
+  }),
 )

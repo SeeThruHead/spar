@@ -1,6 +1,8 @@
-import { Effect, Option, Schema } from "effect"
+import { Effect, Option, Predicate, Schema } from "effect"
+import { run, write } from "./render/build/action.ts"
 import type { Action } from "./render/build/action.ts"
 import { ViewScope, pathOf } from "./render/build/place.ts"
+import { kind, named } from "./render/build/props.ts"
 import type { Derived, Reactive } from "./render/build/reactive.ts"
 import * as Timeline from "./render/Timeline.ts"
 import * as UiState from "./UiState.ts"
@@ -23,17 +25,23 @@ export type Given<A> = {
   readonly onAsk: (next: A, reason: Reason) => Action
 }
 
+const isGiven = <A>(value: unknown): value is Given<A> =>
+  Predicate.hasProperty(value, "onAsk") && Predicate.hasProperty(value, "value")
+
+export const Given = <A>(_value: Schema.Codec<A, unknown>): Schema.declare<Given<A>> =>
+  kind((value): value is Given<A> => isGiven<A>(value), named("held"))
+
 export type Held<A> = {
   readonly value: Derived<A>
   readonly get: Effect.Effect<A>
-  readonly ask: (next: A, reason: Reason) => Action
-  readonly askWith: (change: (now: A) => A, reason: Reason) => Action
+  readonly ask: (next: A, reason: Reason) => UiState.Write
+  readonly askWith: (change: (now: A) => A, reason: Reason) => UiState.Write
 }
 
 const asking =
   <A>(get: Effect.Effect<A>, ask: Held<A>["ask"]): Held<A>["askWith"] =>
   (change, reason) =>
-    Effect.map(get, (now) => ask(change(now), reason))
+    write(Effect.flatMap(get, (now) => run(ask(change(now), reason))))
 
 const own = <A>(state: UiState.UiState<A>): Held<A> => {
   const ask: Held<A>["ask"] = (next) => UiState.set(state, next)
@@ -58,7 +66,8 @@ const lent = Effect.fnUntraced(function* <A>(
         taken: isSame(now, next),
       })),
     )
-  const ask: Held<A>["ask"] = (next, reason) => [given.onAsk(next, reason), answered(next, reason)]
+  const ask: Held<A>["ask"] = (next, reason) =>
+    write(run([given.onAsk(next, reason), answered(next, reason)]))
   const held: Held<A> = {
     value: UiState.value(given.value),
     get: given.value.get,

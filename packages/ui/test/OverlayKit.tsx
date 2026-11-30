@@ -22,11 +22,11 @@ export const OverlayKitView = ({
   readonly picked: Reactive.Reactive<string>
 }) => (
   <main>
-    <button type="button" {...remove.trigger}>
+    <button type="button" use={remove.trigger}>
       Delete
     </button>
     {remove.bubble}
-    <button type="button" {...archive.trigger}>
+    <button type="button" use={archive.trigger}>
       Archive
     </button>
     {archive.bubble}

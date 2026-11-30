@@ -1,6 +1,7 @@
-import { Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { Effect, pipe, Schema } from "effect"
-import { Ids } from "./ids.ts"
+import { Part, Props, Reactive, View } from "spar"
+import type { Handle, Held } from "spar"
+import * as Headless from "./headless/Tooltip.ts"
 
 const Bubble = pipe(
   Effect.fn("TooltipBubble")(
@@ -9,11 +10,11 @@ const Bubble = pipe(
       readonly text: string
       readonly anchor: Handle.Handle
     }) {
-      return { id: props.id, text: props.text, place: yield* Overlay.position(props.anchor) }
+      return { text: props.text, popup: yield* Headless.popup(props) }
     },
     Effect.map(
-      View.of(({ id, text, place }) => (
-        <div id={id} role="tooltip" class="spar-tooltip" style={place}>
+      View.of(({ text, popup }) => (
+        <div use={popup} class="spar-tooltip">
           {text}
         </div>
       )),
@@ -23,38 +24,17 @@ const Bubble = pipe(
   View.portal,
 )
 
-export const Tooltip = Schema.Struct({
-  trigger: Schema.Struct({
-    ref: Props.Handle,
-    "aria-describedby": Schema.String,
-    onPointerenter: Props.Action,
-    onPointerleave: Props.Action,
-    onFocus: Props.Action,
-    onBlur: Props.Action,
-    onKeydown: Props.Handler("keydown"),
-  }),
-  bubble: Props.Element,
-})
+export const Tooltip = Schema.Struct({ trigger: Part.Part, bubble: Props.Element })
 
 export type Tooltip = typeof Tooltip.Type
 
-export const make = Effect.fnUntraced(function* (text: string) {
-  const ids = yield* Ids
-  const id = yield* ids.next
-  const shown = yield* UiState.make("shown", Schema.Boolean, false)
-  const anchor = yield* Handle.make
-  const show = UiState.set(shown, true)
-  const hide = UiState.set(shown, false)
+export const make = Effect.fnUntraced(function* (
+  text: string,
+  open: Held.Given<boolean> | null = null,
+) {
+  const { id, anchor, trigger, open: shown } = yield* Headless.make({ open })
   const tooltip: Tooltip = {
-    trigger: {
-      ref: anchor,
-      "aria-describedby": id,
-      onPointerenter: show,
-      onPointerleave: hide,
-      onFocus: show,
-      onBlur: hide,
-      onKeydown: (event) => (event.key === "Escape" ? hide : []),
-    },
+    trigger,
     bubble: yield* pipe(shown, Reactive.when(Bubble, { id, text, anchor })),
   }
 

@@ -1,6 +1,7 @@
 import { Effect, pipe, Schema } from "effect"
-import { Handle, Overlay, Props, View } from "spar"
+import { Props, View } from "spar"
 import type { Action } from "spar"
+import * as Headless from "./headless/AlertDialog.ts"
 
 export const AlertDialog = pipe(
   Effect.fn("AlertDialog")(
@@ -13,34 +14,19 @@ export const AlertDialog = pipe(
       readonly onConfirm: Action
       readonly onCancel: Action
     }) {
-      const cancelHandle = yield* Handle.make
-
-      yield* Overlay.modal({ onDismiss: props.onCancel, initialFocus: cancelHandle })
-
-      return { ...props, cancelHandle }
+      return { ...props, popup: yield* Headless.popup(props) }
     },
     Effect.map(
       View.of((props) => (
         <div class="spar-backdrop">
-          <div
-            class="spar-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={`${props.id}-title`}
-            aria-describedby={`${props.id}-text`}
-          >
-            <h2 id={`${props.id}-title`}>{props.title}</h2>
-            <p id={`${props.id}-text`}>{props.text}</p>
+          <div use={props.popup.part} class="spar-dialog">
+            <h2 use={props.popup.title}>{props.title}</h2>
+            <p use={props.popup.text}>{props.text}</p>
             <div class="spar-dialog-actions">
-              <button
-                ref={props.cancelHandle}
-                type="button"
-                class="spar-button spar-quiet"
-                onClick={props.onCancel}
-              >
+              <button use={props.popup.cancel} class="spar-button spar-quiet">
                 {props.cancel}
               </button>
-              <button type="button" class="spar-button spar-danger" onClick={props.onConfirm}>
+              <button use={props.popup.confirm} class="spar-button spar-danger">
                 {props.confirm}
               </button>
             </div>
