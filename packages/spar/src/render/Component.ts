@@ -4,6 +4,7 @@ import { drawingIn, drawingNow } from "./internal/drawing.ts"
 import { fragment } from "./internal/element.ts"
 import type { Element } from "./internal/element.ts"
 import { drawn } from "./internal/inspect.ts"
+import { noting } from "./internal/known.ts"
 import * as Diagnostics from "./internal/said.ts"
 import { Uses, component, mountedAt } from "./internal/viewParts.ts"
 import type { Outside } from "./internal/viewParts.ts"
@@ -85,6 +86,11 @@ export function uses<Props, E, R, ViewProps>(
     Effect.provideService(self.mount(props), Uses, services),
   )
 }
+
+export const using =
+  (services: ReadonlyArray<string>) =>
+  <A, E, R>(built: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+    noting({ services })(built)
 
 export type Pure<F extends Fields> = View<Given<F>> & Declared & { readonly props: F }
 

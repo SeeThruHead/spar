@@ -6,8 +6,8 @@ import { isElement } from "./render/build/element.ts"
 import type { Element as AnyElement } from "./render/build/element.ts"
 import { isHandle } from "./render/build/handle.ts"
 import type { Handle as AnyHandle } from "./render/build/handle.ts"
-import { encoded, kind, named } from "./render/build/props.ts"
-import type { Show } from "./render/build/props.ts"
+import { encoded, kind, named, noting } from "./render/build/props.ts"
+import type { Fields, Show } from "./render/build/props.ts"
 import { Backing, Direct, isReactive } from "./render/build/reactive.ts"
 import type { Backed, Reactive as AnyReactive } from "./render/build/reactive.ts"
 import { Kept } from "./internal/uiTree.ts"
@@ -23,6 +23,14 @@ const current =
 
 export const Reactive = <A>(inner: Schema.Codec<A, unknown>): Schema.declare<AnyReactive<A>> =>
   kind((value): value is AnyReactive<A> => isReactive(value), current(inner))
+
+export const of =
+  <const F extends Fields>(fields: F) =>
+  <A, E, R>(
+    built: Effect.Effect<A, E, R>,
+    _props: Schema.Struct<F>["Type"],
+  ): Effect.Effect<A, E, R> =>
+    noting({ fields })(built)
 
 const isState = (value: unknown): boolean => {
   if (!isReactive(value)) return false

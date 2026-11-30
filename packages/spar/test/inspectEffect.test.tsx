@@ -1,0 +1,117 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Effect, Option, Schema } from "effect"
+import { Component, Props, Reactive } from "spar"
+import type { Reactive as Live } from "spar"
+import * as Devtools from "spar/devtools"
+import * as Testing from "spar/testing"
+import { Inspecting, inspecting } from "../src/render/internal/inspect.ts"
+
+const Typed = Effect.fn("Typed")(
+  function* (props: {
+    readonly at: number
+    readonly item: Live.Reactive<string>
+    readonly onPick: Effect.Effect<void>
+  }) {
+    return yield* Effect.succeed(props)
+  },
+  Effect.map(({ item, onPick }) => <button onClick={onPick}>{item}</button>),
+  Props.of({
+    at: Schema.FiniteFromString,
+    item: Props.Reactive(Schema.String),
+    onPick: Props.Action,
+  }),
+  Component.using(["Clock"]),
+)
+
+const Untyped = Effect.fn("Untyped")(
+  (props: {
+    readonly label: string
+    readonly sizes: ReadonlyArray<number>
+    readonly onPick: Effect.Effect<void>
+  }) => Effect.succeed(props),
+  Effect.map(({ label }) => <p>{label}</p>),
+)
+
+const Plain = ({ text }: { readonly text: string }) => <b>{text}</b>
+
+const item = Reactive.succeed("rope")
+
+const Page = Effect.fn("Page")(() =>
+  Effect.sync(() => (
+    <main>
+      <Typed at={5} item={item} onPick={Effect.void} />
+      <Untyped label="knot" sizes={[1, 2]} onPick={Effect.void} />
+      <>
+        <Plain text="plain" />
+      </>
+    </main>
+  )),
+)
+
+const inspected = <A, E, R>(use: (inspector: Inspecting) => Effect.Effect<A, E, R>) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => {
+      const inspector = new Inspecting()
+
+      inspecting.write(Option.some(inspector))
+
+      return inspector
+    }),
+    use,
+    () => Effect.sync(() => inspecting.write(Option.none())),
+  )
+
+const seenAs = (inspector: Inspecting, name: string) =>
+  [...inspector.seen.values()].filter((seen) => seen.name === name)
+
+describe("what the inspector knows about an Effect component", () => {
+  it.live("its props by their Schemas where it declares them, and its services", () =>
+    inspected(() =>
+      Effect.gen(function* () {
+        yield* Testing.mount(Page)
+        yield* Testing.find("button", "rope")
+
+        const typed = Devtools.components([]).find(({ name }) => name === "Typed")
+
+        expect(typed).toMatchObject({
+          props: { at: "5", onPick: "action" },
+          services: ["Clock"],
+        })
+      }),
+    ),
+  )
+
+  it.live("what encodes as plain JSON where it declares none", () =>
+    inspected(() =>
+      Effect.gen(function* () {
+        yield* Testing.mount(Page)
+        yield* Testing.find("button", "rope")
+
+        const untyped = Devtools.components([]).find(({ name }) => name === "Untyped")
+
+        expect(untyped).toMatchObject({ props: { label: "knot", sizes: [1, 2] }, services: [] })
+        expect(Object.keys(untyped?.props ?? {})).toEqual(["label", "sizes"])
+      }),
+    ),
+  )
+
+  it.live("a plain view once, and not the fragment around it", () =>
+    inspected(
+      Effect.fnUntraced(function* (inspector) {
+        yield* Testing.mount(Page)
+        yield* Testing.find("button", "rope")
+
+        expect(seenAs(inspector, "Plain").map(({ props }) => props)).toEqual([{ text: "plain" }])
+        expect(seenAs(inspector, "Fragment")).toEqual([])
+      }),
+    ),
+  )
+
+  it.live("draws the same when nothing inspects it", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Page)
+      yield* Testing.find("button", "rope")
+      expect(Devtools.components([])).toEqual([])
+    }),
+  )
+})

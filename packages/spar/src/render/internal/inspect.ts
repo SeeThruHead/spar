@@ -12,7 +12,7 @@ export type Placed = { readonly path: Path; readonly services: ReadonlyArray<str
 export type Seen = {
   readonly id: number
   readonly name: string
-  readonly fields: Fields
+  readonly fields: Fields | undefined
   readonly props: unknown
   readonly placed: Option.Option<Placed>
   readonly recovers: ReadonlyArray<string>
@@ -34,7 +34,7 @@ export class Inspecting {
   readonly seen = new Map<number, Seen>()
   readonly last = Cell.make(0)
 
-  draw(name: string, fields: Fields, props: unknown, element: Element): Element {
+  draw(name: string, fields: Fields | undefined, props: unknown, element: Element): Element {
     const id = this.last.read() + 1
 
     this.last.write(id)
@@ -66,7 +66,12 @@ export class Inspecting {
 
 export const inspecting = Cell.make<Option.Option<Inspecting>>(Option.none())
 
-export const drawn = (name: string, fields: Fields, props: unknown, element: Element): Element =>
+export const drawn = (
+  name: string,
+  fields: Fields | undefined,
+  props: unknown,
+  element: Element,
+): Element =>
   Option.match(inspecting.read(), {
     onNone: () => element,
     onSome: (inspector) => inspector.draw(name, fields, props, element),

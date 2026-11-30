@@ -82,6 +82,21 @@ const isMade = Schema.is(
   }),
 )
 
+const isEffectFn = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("CallExpression"),
+      callee: Schema.Struct({
+        type: Schema.Literal("MemberExpression"),
+        object: Schema.Struct({ name: Schema.Literal("Effect") }),
+        property: Schema.Struct({ name: Schema.Literal("fn") }),
+      }),
+    }),
+    arguments: Schema.NonEmptyArray(Schema.Unknown),
+  }),
+)
+
 export const componentNeeds = (
   args: ReadonlyArray<unknown>,
   declared: ReadonlyMap<string, unknown>,
@@ -116,11 +131,29 @@ export const atTopLevel = (statements: ReadonlyArray<unknown>): ReadonlyMap<stri
       .flatMap((node) => (isDeclared(node) ? [[node.id.name, node.init] as const] : [])),
   )
 
+const usedBy = (
+  init: unknown,
+  declared: ReadonlyMap<string, unknown>,
+): ReadonlyArray<{ readonly at: number; readonly text: string }> =>
+  everyNode(init).flatMap((node) => {
+    if (!isEffectFn(node)) return []
+
+    const services = componentNeeds(node.arguments, declared)
+    const last = node.arguments.at(-1)
+
+    return isNode(last) && services.length > 0
+      ? [{ at: last.end, text: `, __sparComponent.using([${listed(services)}])` }]
+      : []
+  })
+
 export const describeServices = (file: string, source: string): string => {
   const { program } = parseSync(file, source)
   const nodes = everyNode(program)
   const declared = atTopLevel(program.body)
-  const edits = nodes.flatMap((node) => {
+  const effects = [...declared].flatMap(([name, init]) =>
+    isCapital(name) ? usedBy(init, declared) : [],
+  )
+  const made = nodes.flatMap((node) => {
     if (!isMade(node)) return []
 
     const services = componentNeeds(node.arguments, declared)
@@ -130,6 +163,7 @@ export const describeServices = (file: string, source: string): string => {
       { at: node.start, text: `__sparComponent.uses([${listed(services)}], ` },
     ]
   })
+  const edits = [...made, ...effects]
   const edited = edits
     .toSorted((left, right) => right.at - left.at)
     .reduce((text, edit) => `${text.slice(0, edit.at)}${edit.text}${text.slice(edit.at)}`, source)
@@ -139,4 +173,5 @@ export const describeServices = (file: string, source: string): string => {
     : `import { Component as __sparComponent } from "spar"; ${edited}`
 }
 
-export const mentionsComponents = (source: string): boolean => source.includes("Component.make(")
+export const mentionsComponents = (source: string): boolean =>
+  ["Component.make(", "Effect.fn("].some((made) => source.includes(made))

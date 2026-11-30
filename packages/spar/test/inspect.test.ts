@@ -160,7 +160,7 @@ describe("what the inspector knows about a composed component", () => {
         const button = yield* Testing.find("button", "Sort by")
         const seen = Option.getOrThrow(inspector.find(idOf(button.closest(".dropdown"))))
 
-        expect([seen.name, Object.keys(seen.fields), seen.placed]).toEqual([
+        expect([seen.name, Object.keys(seen.fields ?? {}), seen.placed]).toEqual([
           "Dropdown",
           ["label", "items", "onPick"],
           Option.some({ path: ["Toolbar", "Dropdown"], services: [] }),
