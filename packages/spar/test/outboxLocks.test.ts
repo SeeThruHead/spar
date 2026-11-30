@@ -149,6 +149,26 @@ describe("the channels of a tab", () => {
     }),
   )
 
+  it.live("do not take a turn they gave up waiting for", () =>
+    Effect.gen(function* () {
+      yield* withLocks(inTurn())
+
+      const environment = yield* Outbox.Environment
+      const waiting = yield* Scope.make()
+
+      yield* environment.ownership("rooms")
+
+      const turn = yield* environment
+        .ownership("rooms")
+        .pipe(Scope.provide(waiting), Effect.forkChild({ startImmediately: true }))
+
+      yield* Scope.close(waiting, Exit.void)
+      yield* Effect.sleep("20 millis")
+
+      expect(turn.pollUnsafe()).toBeUndefined()
+    }).pipe(Effect.provide(Outbox.layerBrowser)),
+  )
+
   it.live("send when the browser refuses them a turn, as in one that has none to give", () =>
     Effect.gen(function* () {
       yield* withLocks(() => Promise.reject(new Error("SecurityError")))

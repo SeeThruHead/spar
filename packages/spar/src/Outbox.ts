@@ -330,6 +330,9 @@ export const givenUp = (name: string): Stream.Stream<void, never, Outbox> =>
 const granted = (locks: LockManager, name: string, { abort, held }: Holding): Effect.Effect<void> =>
   Effect.callback<void>((resume) => {
     const owned = (): void => resume(Effect.void)
+    const refused = (): void => {
+      if (!abort.signal.aborted) owned()
+    }
 
     locks
       .request(name, { signal: abort.signal }, () => {
@@ -337,7 +340,7 @@ const granted = (locks: LockManager, name: string, { abort, held }: Holding): Ef
 
         return held.promise
       })
-      .catch(owned)
+      .catch(refused)
   })
 
 type Holding = {
