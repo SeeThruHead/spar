@@ -47,6 +47,11 @@ export const atRun = {
     what: "The log holds an action this store does not define.",
     fix: "Load the log into the version of the store that wrote it, or add the action back.",
   },
+  SPAR_COMPONENT_WITHOUT_A_NAME: {
+    kind: "build",
+    what: "A component has no name, so its place in the tree, its saved state and its trace would be told apart by nothing.",
+    fix: 'Make it with Effect.fn and its name: Effect.fn("Cart")(function* () { ... }, Effect.map(CartView)). A plain view is named by its constant. Where Bun runs the source without a build, such as a server, run it with --preload spar/transform/preload.',
+  },
   SPAR_COMPONENT_OUTSIDE_A_VIEW: {
     kind: "run",
     what: "A component was written in JSX that is not drawn by a component, so it has no services to run with.",

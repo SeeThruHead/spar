@@ -144,6 +144,14 @@ Fix: Load the log into the version of the store that wrote it, or add the action
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_COMPONENT_WITHOUT_A_NAME
+
+A component has no name, so its place in the tree, its saved state and its trace would be told apart by nothing.
+
+Fix: Make it with Effect.fn and its name: Effect.fn("Cart")(function* () { ... }, Effect.map(CartView)). A plain view is named by its constant. Where Bun runs the source without a build, such as a server, run it with --preload spar/transform/preload.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
 ### SPAR_COMPONENT_OUTSIDE_A_VIEW
 
 A component was written in JSX that is not drawn by a component, so it has no services to run with.

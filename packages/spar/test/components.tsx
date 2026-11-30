@@ -341,13 +341,3 @@ export const Counted = Component.make(
     </p>
   ),
 )
-
-export const [Unnamed] = [
-  Component.make(
-    {},
-    function* () {
-      return { text: yield* Effect.succeed("unnamed") }
-    },
-    (props) => <p>{props.text}</p>,
-  ),
-]

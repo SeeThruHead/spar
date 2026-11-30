@@ -1,7 +1,8 @@
 const base = Bun.env["MUTATION_BASE"] ?? "origin/main"
 
-const skipped = (path: string): boolean =>
-  path.startsWith("src/devtools/") || path === "src/transform/bun.ts"
+const onlyInBun: ReadonlySet<string> = new Set(["src/transform/bun.ts", "src/transform/preload.ts"])
+
+const skipped = (path: string): boolean => path.startsWith("src/devtools/") || onlyInBun.has(path)
 
 const changed = (): ReadonlyArray<string> =>
   Bun.spawnSync([

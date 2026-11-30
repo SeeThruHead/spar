@@ -3527,6 +3527,11 @@ export default defineConfig({
 
 For `Bun.build` use `spar/transform/bun`, as `apps/demo/scripts/build.ts` does.
 
+A server that Bun runs from source has no build, so give it the same step as a preload, in the
+`bunfig.toml` beside it. The components it draws then have the names they have in the browser:
+
+<<< apps/ssr/bunfig.toml
+
 ### A store
 
 App state lives in stores. A store is a Schema for its state, an initial state, pure actions
@@ -4973,6 +4978,14 @@ The log holds an action this store does not define.
 Fix: Load the log into the version of the store that wrote it, or add the action back.
 
 Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_COMPONENT_WITHOUT_A_NAME
+
+A component has no name, so its place in the tree, its saved state and its trace would be told apart by nothing.
+
+Fix: Make it with Effect.fn and its name: Effect.fn("Cart")(function* () { ... }, Effect.map(CartView)). A plain view is named by its constant. Where Bun runs the source without a build, such as a server, run it with --preload spar/transform/preload.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 #### SPAR_COMPONENT_OUTSIDE_A_VIEW
 

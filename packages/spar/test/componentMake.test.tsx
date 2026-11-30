@@ -162,20 +162,17 @@ describe("a component made from one Effect", () => {
     ).pipe(Effect.scoped, Effect.provide(layer)),
   )
 
-  it.live("is named after its generator, and Component when the generator has no name", () =>
+  it.live("is named after its generator", () =>
     Effect.gen(function* () {
-      const Anonymous = Component.make({}, function* () {
+      const Plain = Component.make({}, function* Plain() {
         yield* Effect.void
 
         return <p>plain</p>
       })
 
-      expect([Counter.view.displayName, Anonymous.view.displayName]).toEqual([
-        "Counter",
-        "Component",
-      ])
-      expect(Anonymous.view({})).toBeDefined()
-      yield* Testing.mount(Anonymous)
+      expect([Counter.view.displayName, Plain.view.displayName]).toEqual(["Counter", "Plain"])
+      expect(Plain.view({})).toBeDefined()
+      yield* Testing.mount(Plain)
       yield* Testing.findText("plain")
     }).pipe(Effect.scoped, Effect.provide(layer)),
   )

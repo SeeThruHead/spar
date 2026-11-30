@@ -223,7 +223,9 @@ export const Search = Effect.fn("Search")(
   )),
 )
 
-const Row = (props: { readonly name: string }) => Effect.sync(() => <li>{props.name}</li>)
+const Row = Effect.fn("Row")((props: { readonly name: string }) =>
+  Effect.sync(() => <li>{props.name}</li>),
+)
 
 export const Names = Effect.fn("Names")(
   function* (props: { readonly names: Reactive.Reactive<ReadonlyArray<string>> }) {

@@ -144,6 +144,12 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "child-needs-a-service",
   },
   {
+    file: "component-without-a-name.tsx",
+    rule: "An Effect component that does not name itself with Effect.fn",
+    by: "build",
+    expect: "component-without-a-name",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",

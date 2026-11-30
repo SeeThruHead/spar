@@ -110,13 +110,18 @@ const wrapped = (name: string, { start, end }: Span): ReadonlyArray<Edit> => [
   { at: end, text: ")" },
 ]
 
+const saying = (name: string, { start, end }: Span): ReadonlyArray<Edit> => [
+  { at: start, text: "/* @__PURE__ */ Object.defineProperty(" },
+  { at: end, text: `, "name", { value: "${name}", configurable: true })` },
+]
+
 const editsFor = (node: object): ReadonlyArray<Edit> => {
   if (isComponentMade(node)) {
     const [, build] = node.arguments
 
     return isNamedFunction(build) ? wrapped(build.id.name, build) : []
   }
-  if (isEffectFn(node)) return wrapped(node.callee.arguments[0].value, node)
+  if (isEffectFn(node)) return saying(node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
   if (isEffectFn(node.init)) return []
 
@@ -135,26 +140,33 @@ const declaredIn = (statements: ReadonlyArray<unknown>): ReadonlyArray<string> =
     return everyNode(statement).some(isJsx) ? [statement.id.name] : []
   })
 
-const mayMakeComponents = (file: string, source: string): boolean => {
-  if (file.includes("/node_modules/")) return false
+const isInstalled = (file: string): boolean => file.includes("/node_modules/")
+
+const mayMakeOthers = (file: string, source: string): boolean => {
+  if (isInstalled(file)) return false
 
   return file.endsWith(".tsx") || source.includes('from "spar"')
 }
 
 export const nameComponents = (file: string, source: string): string => {
-  if (!mayMakeComponents(file, source)) return source
+  const others = mayMakeOthers(file, source)
+  if (!others && !source.includes("Effect.fn(")) return source
 
   const { program } = parseSync(file, source)
   const edits = everyNode(program)
-    .flatMap(editsFor)
+    .flatMap((node) => (others || isEffectFn(node) ? editsFor(node) : []))
     .toSorted((left, right) => right.at - left.at)
-  const declared = declaredIn(program.body).map((name) => `__sparNamed("${name}", ${name}); `)
+  const declared = (others ? declaredIn(program.body) : []).map(
+    (name) => `__sparNamed("${name}", ${name}); `,
+  )
   if (edits.length === 0 && declared.length === 0) return source
 
   const edited = edits.reduce(
     (text, edit) => `${text.slice(0, edit.at)}${edit.text}${text.slice(edit.at)}`,
     source,
   )
+
+  if (!edited.includes("__sparNamed(") && declared.length === 0) return edited
 
   return `import { named as __sparNamed } from "spar/named"; ${declared.join("")}${edited}`
 }

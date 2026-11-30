@@ -18,28 +18,33 @@ class Counts extends Context.Service<
   )
 }
 
-const Total = () =>
-  Effect.map(Counts, (counts) => <output>{Reactive.fromRef(counts.count)}</output>)
+const Total = Effect.fn("Total")(() =>
+  Effect.map(Counts, (counts) => <output>{Reactive.fromRef(counts.count)}</output>),
+)
 
-const Add = () => Effect.map(Counts, (counts) => <button onClick={counts.add}>Add 1</button>)
+const Add = Effect.fn("Add")(() =>
+  Effect.map(Counts, (counts) => <button onClick={counts.add}>Add 1</button>),
+)
 
-const Page = () =>
+const Page = Effect.fn("Page")(() =>
   Effect.sync(() => (
     <main>
       <Total />
       <Add />
     </main>
-  ))
+  )),
+)
 
 const OwnCounts = View.provide(Counts.layer)(Page)
 
-const Both = () =>
+const Both = Effect.fn("Both")(() =>
   Effect.sync(() => (
     <div>
       <Page />
       <OwnCounts />
     </div>
-  ))
+  )),
+)
 
 const mounted = Effect.fnUntraced(function* (component: typeof Page) {
   const target = yield* Effect.acquireRelease(

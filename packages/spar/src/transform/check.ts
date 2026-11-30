@@ -1,11 +1,13 @@
 import { Array, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
+import { nameless } from "./nameless.ts"
 import { unprovided } from "./requirements.ts"
 import type { Source } from "./requirements.ts"
 
 export type Violation = {
   readonly rule:
+    | "component-without-a-name"
     | "jsx-only-in-views"
     | "jsx-inside-its-effect"
     | "no-effect-run-in-views"
@@ -47,6 +49,7 @@ const buildsList = (node: unknown): boolean =>
 const jsxTypes: ReadonlySet<string> = new Set(["JSXElement", "JSXFragment"])
 
 const codes = {
+  "component-without-a-name": "SPAR_COMPONENT_WITHOUT_A_NAME",
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
   "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
@@ -114,17 +117,37 @@ const locate = (
   return { line: before.split("\n").length, column: offset - before.lastIndexOf("\n") }
 }
 
+const violation = (
+  rule: Violation["rule"],
+  file: string,
+  source: string,
+  offset: number,
+): Violation => ({
+  rule,
+  code: codes[rule],
+  message: `${Diagnostics.all[codes[rule]].what} ${Diagnostics.all[codes[rule]].fix}`,
+  file,
+  ...locate(source, offset),
+})
+
+export const checkNames = (
+  file: string,
+  source: string,
+  known: ReadonlySet<number> = new Set(),
+): ReadonlyArray<Violation> =>
+  nameless(file, source)
+    .filter((offset) => !known.has(offset))
+    .map((offset) => violation("component-without-a-name", file, source, offset))
+
 export const check = (file: string, source: string): ReadonlyArray<Violation> => {
   const program: unknown = parseSync(file, source).program
 
+  const found = visit(program, "view")
+  const known = new Set(found.map(([, offset]) => offset))
+
   return [
-    ...visit(program, "view").map(([rule, offset]) => ({
-      rule,
-      code: codes[rule],
-      message: `${Diagnostics.all[codes[rule]].what} ${Diagnostics.all[codes[rule]].fix}`,
-      file,
-      ...locate(source, offset),
-    })),
+    ...found.map(([rule, offset]) => violation(rule, file, source, offset)),
+    ...checkNames(file, source, known),
     ...unprovided([{ file, source }]),
   ]
 }
