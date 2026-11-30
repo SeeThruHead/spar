@@ -5,6 +5,9 @@ import { nameComponents } from "../src/transform/names.ts"
 const naming = (file: string, source: string) =>
   nameComponents(file, source).replace(/"[^"\s]+:\d+:\d+"/g, "AT")
 
+const bare = (source: string) =>
+  nameComponents(`${process.cwd()}/src/Cart.tsx`, source, { locations: false })
+
 const first = `import { named as __sparNamed } from "spar/named"; `
 
 const call = (name: string, value: string) => `/* @__PURE__ */ __sparNamed("${name}", ${value}, AT)`
@@ -61,6 +64,30 @@ describe("naming components in a build, so a minifier cannot take their names aw
 
     expect(nameComponents(file, source)).toContain('"~spar/at": { value: "src/Cart.tsx:2:21"')
     expect(nameComponents(file, source)).toContain('() => <p />, "src/Cart.tsx:3:11")')
+  })
+
+  it("says only a file's last folders when it is outside the build's", () => {
+    const source = "const B = () => <p />"
+
+    expect(nameComponents("/home/ada/work/kit/src/Menu.tsx", source)).toContain(
+      '"kit/src/Menu.tsx:1:11"',
+    )
+    expect(nameComponents(`${process.cwd()}/../ui/src/Menu.tsx`, source)).toContain(
+      '"ui/src/Menu.tsx:1:11"',
+    )
+    expect(nameComponents(`${process.cwd()}/..hidden/Menu.tsx`, source)).toContain(
+      '"..hidden/Menu.tsx:1:11"',
+    )
+  })
+
+  it("leaves out where each was written when told to", () => {
+    expect(bare("const B = () => <p />")).toBe(
+      `${first}const B = /* @__PURE__ */ __sparNamed("B", () => <p />)`,
+    )
+    expect(bare('const A = Effect.fn("A")(load)')).toBe(
+      'const A = /* @__PURE__ */ Object.defineProperties(Effect.fn("A")(load), { name: { value: "A", configurable: true } })',
+    )
+    expect(bare("const a = 1")).toBe("const a = 1")
   })
 
   it("names each constant of a file once, innermost and all", () => {

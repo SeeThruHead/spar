@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest"
 import { check, format } from "spar/transform/check"
-import { sparRender as renderPlugin, sparJsx as vitePlugin } from "spar/transform/vite"
+import {
+  sparRender as renderPlugin,
+  sparJsx as vitePlugin,
+  sparJsxWith,
+  sparRenderWith,
+} from "spar/transform/vite"
 
 const mapped = `export const List = Component.make({}, function List({ items }) { return <ul>{items.map((item) => <li>{item}</li>)}</ul> })`
 
 const clean = `export const Title = Component.make({}, function Title({ title }) { return <h1>{title}</h1> })`
+
+const written = (options: { readonly locations?: boolean }) => [
+  sparJsxWith(options).transform(clean, "/app/Title.tsx")?.code,
+  sparRenderWith(options).transform(clean, "/app/Title.tsx")?.code,
+]
 
 describe("the JSX build check in a build", () => {
   it("prints each violation as file, line, column, rule and what to do instead", () => {
@@ -25,6 +35,15 @@ describe("the JSX build check in a build", () => {
     )
     expect(renderPlugin.transform(held, "/app/src/held.ts")).toBeNull()
     expect(() => vitePlugin.transform(held, "/app/src/held.ts")).toThrow("SPAR_STATE_OUTSIDE_STORE")
+  })
+
+  it("the Vite plugins leave out locations when told to", () => {
+    expect(written({}).map((code) => code?.includes("Title.tsx:1:"))).toEqual([true, true])
+    expect(written({ locations: true })).toEqual(written({}))
+    expect(written({ locations: false }).map((code) => code?.includes("Title.tsx"))).toEqual([
+      false,
+      false,
+    ])
   })
 
   it("the Vite plugin names the components of a clean view file, and leaves the rest untouched", () => {

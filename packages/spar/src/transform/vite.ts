@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import * as App from "./app.ts"
 import { check, checkAll, checkNames, format, isViewFile } from "./check.ts"
 import { nameComponents } from "./names.ts"
+import type { Options } from "./names.ts"
 
 const viewProblems = (source: string, id: string) => {
   if (isViewFile(id)) return check(id, source)
@@ -27,7 +28,7 @@ export const wholeProgram = (ids: ReadonlyArray<string>): string =>
     ),
   )
 
-const plugin = (problemsIn: (source: string, id: string) => string) =>
+const plugin = (problemsIn: (source: string, id: string) => string, options: Options) =>
   ({
     name: "spar-jsx",
     enforce: "pre",
@@ -43,14 +44,18 @@ const plugin = (problemsIn: (source: string, id: string) => string) =>
       if (problems !== "") throw new Error(problems)
       if (!isTypeScript(id)) return null
 
-      const code = nameComponents(fileOf(id), source)
+      const code = nameComponents(fileOf(id), source, options)
 
       return code === source ? null : { code, map: null }
     },
   }) as const
 
-export const sparJsx = plugin((source, id) =>
-  format([...viewProblems(source, id), ...appProblems(source, id)]),
-)
+export const sparJsxWith = (options: Options) =>
+  plugin((source, id) => format([...viewProblems(source, id), ...appProblems(source, id)]), options)
 
-export const sparRender = plugin((source, id) => format(viewProblems(source, id)))
+export const sparJsx = sparJsxWith({})
+
+export const sparRenderWith = (options: Options) =>
+  plugin((source, id) => format(viewProblems(source, id)), options)
+
+export const sparRender = sparRenderWith({})

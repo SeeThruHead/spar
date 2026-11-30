@@ -3527,6 +3527,10 @@ export default defineConfig({
 
 For `Bun.build` use `spar/transform/bun`, as `apps/demo/scripts/build.ts` does.
 
+The build writes where each component is (`src/Cart.tsx:12:20`, never an absolute path) beside its
+name, in production too, so a crash report can say it. `sparJsxWith({ locations: false })`, from either
+module, leaves the locations out.
+
 A server that Bun runs from source has no build, so give it the same step as a preload, in the
 `bunfig.toml` beside it. The components it draws then have the names they have in the browser:
 
