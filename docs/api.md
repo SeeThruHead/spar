@@ -373,8 +373,9 @@ were the only tab.
 ## Outbox
 
 `Outbox.Outbox.layer` (or `layerWith({ maxAttempts, attemptTimeout })`) needs a `KeyValueStore`.
-Provide `Outbox.layerBrowser` in a browser: it follows the connection, lets one tab send, and tells
-other tabs when something was added. The service has `pending`, `dead`, `retry(key)` and
+Provide `Outbox.layerBrowser` in a browser: it follows the connection, lets one tab send
+on each channel, and tells other tabs when something was added. Provide it to the app: what is provided to a
+component's Effect is closed when that Effect has run. The service has `pending`, `dead`, `retry(key)` and
 `discard(key)`.
 
 ## Events

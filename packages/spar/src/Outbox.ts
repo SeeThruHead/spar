@@ -57,14 +57,14 @@ export type Options = {
 
 export type Environment = {
   readonly online: Reactive<boolean>
-  readonly ownership: Effect.Effect<void, never, Scope.Scope>
+  readonly ownership: (channel: string) => Effect.Effect<void, never, Scope.Scope>
   readonly announce: Effect.Effect<void>
   readonly announced: Stream.Stream<void>
 }
 
 const alone: Environment = {
   online: succeed(true),
-  ownership: Effect.void,
+  ownership: () => Effect.void,
   announce: Effect.void,
   announced: Stream.empty,
 }
@@ -223,7 +223,7 @@ const make = Effect.fnUntraced(function* (options: Options) {
     Effect.asVoid(
       Effect.forkScoped(
         Effect.andThen(
-          environment.ownership,
+          environment.ownership(channel),
           Stream.runForEach(SubscriptionRef.changes(wake), () =>
             Effect.flatMap(persisted(channel), (entries) =>
               Effect.forEach(entries, (entry) => deliver(entry, send), { discard: true }),
@@ -327,29 +327,44 @@ export const givenUp = (name: string): Stream.Stream<void, never, Outbox> =>
     ),
   )
 
-const holdLock = (locks: LockManager): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.asVoid(
-    Effect.acquireRelease(
-      Effect.callback<PromiseWithResolvers<void>>((resume, signal) => {
-        const held = Promise.withResolvers<void>()
+const granted = (locks: LockManager, name: string, { abort, held }: Holding): Effect.Effect<void> =>
+  Effect.callback<void>((resume) => {
+    const owned = (): void => resume(Effect.void)
 
-        locks
-          .request(sharedName, { signal }, () => {
-            resume(Effect.succeed(held))
+    locks
+      .request(name, { signal: abort.signal }, () => {
+        owned()
 
-            return held.promise
-          })
-          .catch(Function.constVoid)
-      }),
-      (held) => Effect.sync(() => held.resolve()),
+        return held.promise
+      })
+      .catch(owned)
+  })
+
+type Holding = {
+  readonly abort: AbortController
+  readonly held: PromiseWithResolvers<void>
+}
+
+const holding: Effect.Effect<Holding, never, Scope.Scope> = Effect.acquireRelease(
+  Effect.sync(() => ({ abort: new AbortController(), held: Promise.withResolvers<void>() })),
+  ({ abort, held }) =>
+    Effect.sync(() => {
+      abort.abort()
+      held.resolve()
+    }),
+)
+
+const holdLock = (locks: LockManager, name: string): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.flatMap(holding, (lock) => granted(locks, name, lock))
+
+const ownTheSending = (name: string): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.suspend(() =>
+    Effect.forEach(
+      Option.toArray(Option.fromNullishOr(navigator.locks)),
+      (locks) => holdLock(locks, `${sharedName}/${name}`),
+      { discard: true },
     ),
   )
-
-const ownTheSending: Effect.Effect<void, never, Scope.Scope> = Effect.suspend(() =>
-  Effect.forEach(Option.toArray(Option.fromNullishOr(navigator.locks)), holdLock, {
-    discard: true,
-  }),
-)
 
 export const layerBrowser = Layer.effect(
   Environment,

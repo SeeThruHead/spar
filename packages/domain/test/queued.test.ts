@@ -8,7 +8,7 @@ import { Counter, Increment, ResetInProgress } from "./counter.ts"
 
 const alone: Outbox.Environment = {
   online: Reactive.succeed(true),
-  ownership: Effect.void,
+  ownership: () => Effect.void,
   announce: Effect.void,
   announced: Stream.empty,
 }

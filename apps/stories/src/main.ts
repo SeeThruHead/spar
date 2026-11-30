@@ -4,6 +4,7 @@ import { Effect, Layer } from "effect"
 import { App, Router } from "spar"
 import { Toast } from "@spar/ui"
 import { layer as pleat } from "@spar/ui-pleat"
+import { outbox } from "./ChannelStories.tsx"
 import { Shell } from "./Shell.ts"
 
 const program = Effect.gen(function* () {
@@ -11,7 +12,7 @@ const program = Effect.gen(function* () {
 
   return yield* App.mount(Shell, {
     target,
-    layer: Layer.mergeAll(Router.Router.layerBrowser, Toast.Toasts.layer, pleat),
+    layer: Layer.mergeAll(Router.Router.layerBrowser, Toast.Toasts.layer, pleat, outbox),
   })
 })
 

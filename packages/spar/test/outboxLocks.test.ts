@@ -1,0 +1,164 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Context, Duration, Effect, Exit, Layer, Predicate, Ref, Scope } from "effect"
+import { KeyValueStore } from "effect/persistence"
+import { vi } from "vitest"
+import { Outbox } from "spar"
+import * as Testing from "spar/testing"
+
+const signalOf = (options: unknown): AbortSignal =>
+  Predicate.hasProperty(options, "signal") && options.signal instanceof AbortSignal
+    ? options.signal
+    : new AbortController().signal
+
+const inTurn = () => {
+  const tails = new Map<string, Promise<void>>()
+
+  return async (name: string, ...rest: ReadonlyArray<unknown>) => {
+    const before = tails.get(name) ?? Promise.resolve()
+    const turn = Promise.withResolvers<void>()
+    const aborted = Promise.withResolvers<"aborted">()
+    const hold = rest.at(-1)
+
+    tails.set(
+      name,
+      before.then(() => turn.promise),
+    )
+    signalOf(rest[0]).addEventListener("abort", () => aborted.resolve("aborted"))
+
+    const first = await Promise.race([before.then(() => "granted"), aborted.promise])
+
+    if (first === "aborted") {
+      turn.resolve()
+
+      throw new Error("AbortError")
+    }
+
+    const result = Predicate.isFunction(hold) ? await hold(null) : undefined
+
+    turn.resolve()
+
+    return result
+  }
+}
+
+const withLocks = (request: ReturnType<typeof inTurn>) =>
+  Effect.acquireRelease(
+    Effect.sync(() =>
+      vi.spyOn(navigator, "locks", "get").mockReturnValue({
+        query: () => Promise.resolve({}),
+        request,
+      }),
+    ),
+    (spy) => Effect.sync(() => spy.mockRestore()),
+  )
+
+const entry = (channel: string, key: string): Outbox.Entry => ({
+  key,
+  channel,
+  payload: {},
+  seq: 1,
+})
+
+const inBrowser = Effect.gen(function* () {
+  const context = yield* Layer.build(
+    Outbox.Outbox.layer.pipe(
+      Layer.provide(Outbox.layerBrowser),
+      Layer.provide(KeyValueStore.layerMemory),
+    ),
+  )
+
+  return Context.get(context, Outbox.Outbox)
+})
+
+const recorder = Effect.map(Ref.make<ReadonlyArray<string>>([]), (sent) => ({
+  sent,
+  send:
+    (as: string) =>
+    ({ key }: Outbox.Entry) =>
+      Ref.update(sent, (all) => [...all, `${key} by ${as}`]),
+}))
+
+const sentIs = (sent: Ref.Ref<ReadonlyArray<string>>, ...expected: ReadonlyArray<string>) =>
+  Testing.eventually(() => expect(Ref.getUnsafe(sent)).toEqual(expected))
+
+describe("the channels of a tab", () => {
+  it.live("all send, each with its own turn", () =>
+    Effect.gen(function* () {
+      yield* withLocks(inTurn())
+
+      const outbox = yield* inBrowser
+      const { sent, send } = yield* recorder
+
+      yield* outbox.register("changes", send("changes"))
+      yield* outbox.register("rooms", send("rooms"))
+      yield* outbox.persist(entry("rooms", "one"))
+      yield* sentIs(sent, "one by rooms")
+      yield* outbox.persist(entry("changes", "two"))
+      yield* sentIs(sent, "one by rooms", "two by changes")
+      expect(yield* outbox.pending.get).toBe(0)
+    }),
+  )
+
+  it.live("of one name send one at a time, and the next takes over from one that leaves", () =>
+    Effect.gen(function* () {
+      yield* withLocks(inTurn())
+
+      const outbox = yield* inBrowser
+      const { sent, send } = yield* recorder
+      const first = yield* Scope.make()
+
+      yield* outbox.register("rooms", send("first")).pipe(Scope.provide(first))
+      yield* outbox.register("rooms", send("second"))
+      yield* outbox.persist(entry("rooms", "one"))
+      yield* sentIs(sent, "one by first")
+      yield* Scope.close(first, Exit.void)
+      yield* outbox.persist(entry("rooms", "two"))
+      yield* sentIs(sent, "one by first", "two by second")
+    }),
+  )
+
+  it.live("that are still waiting for their turn leave at once, and give up their place", () =>
+    Effect.gen(function* () {
+      const request = vi.fn(inTurn())
+
+      yield* withLocks(request)
+
+      const outbox = yield* inBrowser
+      const { sent, send } = yield* recorder
+      const first = yield* Scope.make()
+      const waiting = yield* Scope.make()
+
+      yield* outbox.register("rooms", send("first")).pipe(Scope.provide(first))
+      yield* outbox.register("rooms", send("waiting")).pipe(Scope.provide(waiting))
+      yield* Effect.sleep("10 millis")
+
+      const closed = yield* Effect.timeoutOption(
+        Scope.close(waiting, Exit.void),
+        Duration.seconds(1),
+      )
+
+      expect(closed._tag).toBe("Some")
+      expect(request.mock.calls.map(([, options]) => signalOf(options).aborted)).toEqual([
+        false,
+        true,
+      ])
+      yield* Scope.close(first, Exit.void)
+      yield* outbox.register("rooms", send("last"))
+      yield* outbox.persist(entry("rooms", "one"))
+      yield* sentIs(sent, "one by last")
+    }),
+  )
+
+  it.live("send when the browser refuses them a turn, as in one that has none to give", () =>
+    Effect.gen(function* () {
+      yield* withLocks(() => Promise.reject(new Error("SecurityError")))
+
+      const outbox = yield* inBrowser
+      const { sent, send } = yield* recorder
+
+      yield* outbox.register("rooms", send("rooms"))
+      yield* outbox.persist(entry("rooms", "one"))
+      yield* sentIs(sent, "one by rooms")
+    }),
+  )
+})

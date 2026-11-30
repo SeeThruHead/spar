@@ -32,7 +32,7 @@ const entry = (key: string, seq: number): Outbox.Entry => ({
 
 const alone: Outbox.Environment = {
   online: Reactive.succeed(true),
-  ownership: Effect.void,
+  ownership: () => Effect.void,
   announce: Effect.void,
   announced: Stream.empty,
 }
@@ -270,8 +270,8 @@ describe("Outbox", () => {
         announce: Effect.asVoid(PubSub.publish(air, undefined)),
         announced: Stream.fromPubSub(air),
       }
-      const owner = yield* started(patient, { ...shared, ownership: Deferred.await(granted) })
-      const other = yield* started(patient, { ...shared, ownership: Effect.never })
+      const owner = yield* started(patient, { ...shared, ownership: () => Deferred.await(granted) })
+      const other = yield* started(patient, { ...shared, ownership: () => Effect.never })
       const ownerMail = yield* recorder()
       const otherMail = yield* recorder()
 
@@ -313,7 +313,7 @@ describe("Outbox", () => {
             Deferred.doneUnsafe(heard, Effect.succeed(String(event.data))),
           ),
         )
-        yield* environment.ownership
+        yield* environment.ownership("mail")
         yield* environment.announce
         yield* Effect.sync(() => neighbour.postMessage("changed"))
         yield* Effect.sync(() => window.dispatchEvent(new Event("offline")))
@@ -343,11 +343,11 @@ describe("Outbox", () => {
         Effect.gen(function* () {
           const environment = yield* Outbox.Environment
 
-          yield* environment.ownership
+          yield* environment.ownership("mail")
         }).pipe(Effect.provide(Outbox.layerBrowser)),
       )
 
-      expect(yield* Deferred.await(released)).toBe("spar/outbox")
+      expect(yield* Deferred.await(released)).toBe("spar/outbox/mail")
       locks.mockRestore()
     }),
   )

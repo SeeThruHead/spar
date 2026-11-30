@@ -524,6 +524,31 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/channels",
+    title: "Channels",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Send a room" }).click()
+      await shows(page, "Sent by this tab", "rooms: a room")
+      await page.getByRole("button", { name: "Send a change" }).click()
+      await shows(page, "Sent by this tab", "rooms: a room, changes: a change")
+      await shows(page, "Waiting", "0")
+
+      const other = await page.context().newPage()
+
+      await other.goto(page.url())
+      await other.getByRole("button", { name: "Send a change" }).click()
+      await shows(page, "Sent by this tab", "rooms: a room, changes: a change, changes: a change")
+      await shows(other, "Waiting", "0")
+      await page.goto("about:blank")
+      await other.getByRole("button", { name: "Send a room" }).click()
+      await shows(other, "Sent by this tab", "rooms: a room")
+      await page.goto(other.url())
+      await page.getByRole("heading", { name: "Channels" }).waitFor()
+      await page.addScriptTag({ path: Bun.resolveSync("axe-core/axe.min.js", root) })
+      await other.close()
+    },
+  },
+  {
     path: "/headless",
     title: "Headless",
     play: async (page) => {
