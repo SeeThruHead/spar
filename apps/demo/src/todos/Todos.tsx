@@ -1,19 +1,19 @@
 import { Effect, pipe, Schema } from "effect"
-import { Component, Props, Reactive, UiState } from "spar"
+import { Props, Reactive, UiState } from "spar"
 import { Todo, TodoStore } from "./TodoStore.ts"
 
-const TodoRow = Component.make(
-  { todo: Props.Reactive(Todo) },
-  function* TodoRow({ todo }) {
+const TodoRow = Effect.fn("TodoRow")(
+  function* ({ todo }: { readonly todo: Reactive.Reactive<Todo> }) {
     const store = yield* TodoStore
     const target = Effect.map(todo.get, ({ id }) => ({ id }))
 
     return {
+      todo,
       onToggle: Effect.flatMap(target, store.commands.toggled),
       onRemove: Effect.flatMap(target, store.commands.removed),
     }
   },
-  ({ todo, onToggle, onRemove }) => (
+  Effect.map(({ todo, onToggle, onRemove }) => (
     <li>
       <label>
         <input
@@ -25,12 +25,12 @@ const TodoRow = Component.make(
       </label>
       <button onClick={onRemove}>Remove</button>
     </li>
-  ),
+  )),
+  Props.of({ todo: Props.Reactive(Todo) }),
 )
 
-export const Todos = Component.make(
-  {},
-  function* Todos() {
+export const Todos = Effect.fn("Todos")(
+  function* () {
     const store = yield* TodoStore
     const draft = yield* UiState.make("draft", Schema.String, "")
     const rows = yield* pipe(
@@ -53,7 +53,7 @@ export const Todos = Component.make(
       onReverse: store.commands.reversed(),
     }
   },
-  ({ draft, rows, remaining, onAdd, onReverse }) => (
+  Effect.map(({ draft, rows, remaining, onAdd, onReverse }) => (
     <section aria-label="Todos">
       <h2>Keyed list</h2>
       <input
@@ -69,5 +69,5 @@ export const Todos = Component.make(
         <output aria-label="Remaining">{remaining}</output> left
       </p>
     </section>
-  ),
+  )),
 )

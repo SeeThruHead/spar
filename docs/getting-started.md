@@ -34,10 +34,10 @@ with a Schema for each payload, and named selectors with a Schema for what each 
 
 ## A component
 
-A component is `Component.make` with three things: a Schema for each prop it takes, an Effect
-that builds what the view needs, and the view last. The Effect is a generator: it yields a store,
-UI state, a query or any Effect of your own, and returns the props for the view. The view is a
-plain function of those props.
+A component is a function that returns an Effect, made and named with `Effect.fn`. The Effect is a
+generator: it yields a store, UI state, a query or any Effect of your own, and returns the props for
+the view. The view comes last, in `Effect.map`, and is a plain function of those props. (Some examples
+below still use `Component.make`, the older form, which does the same.)
 
 <<< apps/demo/src/counter/Counter.tsx
 

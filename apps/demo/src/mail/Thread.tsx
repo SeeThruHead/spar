@@ -1,53 +1,42 @@
 import { Effect, pipe, Schema } from "effect"
-import { Component, Events, Outbox, Props, Reactive, UiState, View } from "spar"
+import { Events, Outbox, Reactive, UiState, View } from "spar"
+import type { Action } from "spar"
 import { MailApi, ThreadLoadFailed } from "../server/MailApi.ts"
-import { MailStore, Replies, Reply } from "./MailStore.ts"
+import { MailStore, Replies } from "./MailStore.ts"
+import type { Reply } from "./MailStore.ts"
 
-export const ThreadSkeleton = Component.make(
-  { id: Schema.String },
-  function ThreadSkeleton({ id }) {
-    return (
-      <article aria-label={`Thread ${id}`}>
-        <p role="status">Loading thread {id}</p>
-      </article>
-    )
-  },
+export const ThreadSkeleton = ({ id }: { readonly id: string }) => (
+  <article aria-label={`Thread ${id}`}>
+    <p role="status">Loading thread {id}</p>
+  </article>
 )
 
-export const ThreadError = Component.make(
-  { error: ThreadLoadFailed },
-  function ThreadError({ error }) {
-    return (
-      <article aria-label={`Thread ${error.threadId}`}>
-        <p role="alert">{error.message}</p>
-      </article>
-    )
-  },
+export const ThreadError = ({ error }: { readonly error: ThreadLoadFailed }) => (
+  <article aria-label={`Thread ${error.threadId}`}>
+    <p role="alert">{error.message}</p>
+  </article>
 )
 
-const ThreadMenu = Component.make(
-  { onArchive: Props.Action, onMarkUnread: Props.Action },
-  function ThreadMenu({ onArchive, onMarkUnread }) {
-    return (
-      <ul role="menu" aria-label="Thread actions">
-        <li role="none">
-          <button role="menuitem" onClick={onArchive}>
-            Archive
-          </button>
-        </li>
-        <li role="none">
-          <button role="menuitem" onClick={onMarkUnread}>
-            Mark unread
-          </button>
-        </li>
-      </ul>
-    )
-  },
+type Picks = { readonly onArchive: Action; readonly onMarkUnread: Action }
+
+const ThreadMenu = ({ onArchive, onMarkUnread }: Picks) => (
+  <ul role="menu" aria-label="Thread actions">
+    <li role="none">
+      <button role="menuitem" onClick={onArchive}>
+        Archive
+      </button>
+    </li>
+    <li role="none">
+      <button role="menuitem" onClick={onMarkUnread}>
+        Mark unread
+      </button>
+    </li>
+  </ul>
 )
 
-const ReplyRow = Component.make({ reply: Props.Reactive(Reply) }, function ReplyRow({ reply }) {
-  return <li>{Reactive.map(reply, (item) => item.text)}</li>
-})
+const ReplyRow = ({ reply }: { readonly reply: Reactive.Reactive<Reply> }) => (
+  <li>{Reactive.map(reply, (item) => item.text)}</li>
+)
 
 const closedOnEscapeOrOutside = Effect.fnUntraced(function* (open: UiState.UiState<boolean>) {
   yield* Events.onDocument("pointerdown", UiState.set(open, false))
@@ -93,9 +82,8 @@ const repliesTo = Effect.fnUntraced(function* (id: string) {
   }
 })
 
-const Loaded = Component.make(
-  { id: Schema.String },
-  function* Thread({ id }) {
+const LoadedThread = Effect.fn("Thread")(
+  function* ({ id }: { readonly id: string }) {
     const api = yield* MailApi
     const thread = yield* api.loadThread(id)
     const outbox = yield* Outbox.Outbox
@@ -110,7 +98,7 @@ const Loaded = Component.make(
       ...(yield* repliesTo(id)),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <article aria-label={props.subject}>
       <h3>{props.subject}</h3>
       <p>
@@ -138,21 +126,19 @@ const Loaded = Component.make(
         Waiting to send: <output aria-label="Unsent replies">{props.unsent}</output>
       </p>
     </article>
-  ),
+  )),
 )
 
 export const Thread = pipe(
-  Loaded,
+  LoadedThread,
   View.recover(ThreadLoadFailed, ThreadError),
   View.pending(ThreadSkeleton),
 )
 
-export const Mail = Component.make({}, function Mail() {
-  return (
-    <section aria-label="Mail">
-      <h2>Mail threads</h2>
-      <Thread id="welcome" />
-      <Thread id="missing" />
-    </section>
-  )
-})
+export const Mail = () => (
+  <section aria-label="Mail">
+    <h2>Mail threads</h2>
+    <Thread id="welcome" />
+    <Thread id="missing" />
+  </section>
+)
