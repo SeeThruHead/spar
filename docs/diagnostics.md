@@ -224,6 +224,14 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_ELEMENT_AFTER_TEXT
+
+Something that was shown as text, or as nothing, became an element, which a place for text cannot show.
+
+Fix: Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_REACTIVE_IN_A_HOLE
 
 An expression in a view follows a prop that changes and gives a Reactive or UI state, which would not be followed in turn.

@@ -175,6 +175,13 @@
     "reportedBy": "The running app: an error's message, or an entry in the log."
   },
   {
+    "code": "SPAR_ELEMENT_AFTER_TEXT",
+    "kind": "run",
+    "what": "Something that was shown as text, or as nothing, became an element, which a place for text cannot show.",
+    "fix": "Choose with a ternary or && whose arm is JSX: {props.icon && <>{props.icon}</>}.",
+    "reportedBy": "The running app: an error's message, or an entry in the log."
+  },
+  {
     "code": "SPAR_REACTIVE_IN_A_HOLE",
     "kind": "run",
     "what": "An expression in a view follows a prop that changes and gives a Reactive or UI state, which would not be followed in turn.",

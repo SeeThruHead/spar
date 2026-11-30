@@ -25,9 +25,10 @@ import { causedAt, starter, starterIn, traced } from "./listen.ts"
 import { noticed } from "./notice.ts"
 import { settled } from "./order.ts"
 import { Direct, Observe, fromCell, isReactive } from "./reactive.ts"
-import type { Reactive } from "./reactive.ts"
+import type { Now, Reactive } from "./reactive.ts"
 import { changedOne } from "./rows.ts"
 import * as Diagnostics from "./said.ts"
+import { rowsOf } from "./swapped.ts"
 import * as Markup from "../Markup.ts"
 
 export class DuplicateKey extends Schema.TaggedError<
@@ -105,8 +106,10 @@ const bind = <A>(source: Reactive<A>, write: (value: A) => void, place: Place): 
   const direct = source[Direct]
   if (direct === undefined) return Cell.defer(place.later, bindLater(source, write, place))
 
-  const first = direct.read()
+  bindFrom(direct, direct.read(), write, place)
+}
 
+const bindFrom = <A>(direct: Now<A>, first: A, write: (value: A) => void, place: Place): void => {
   write(first)
   Cell.own(place.owner, direct.watchFrom(first, write, place.crashed))
 }
@@ -199,10 +202,36 @@ const applyProp = (node: Dom.Host, name: string, value: unknown, place: Place): 
   return apply(value, (current) => written(node, name, current, place), place)
 }
 
-const renderText = (source: Reactive<unknown>, place: Place): void => {
-  const node = textNode(place)
+const writesText =
+  (node: Text) =>
+  (value: unknown): void => {
+    if (isElement(value)) throw new Error(Diagnostics.text("SPAR_ELEMENT_AFTER_TEXT"))
 
-  bind(source, (value) => Dom.setText(node, value), place)
+    Dom.setText(node, value)
+  }
+
+const renderLater = (source: Reactive<unknown>, place: Place): void => {
+  const node = textNode(place)
+  const after = { ...place, claim: undefined }
+
+  Cell.defer(
+    place.later,
+    Effect.flatMap(source.get, (initial) =>
+      isElement(initial)
+        ? fillRows(rowsOf(source), after, node, undefined)
+        : bindLater(source, writesText(node), place),
+    ),
+  )
+}
+
+const renderReactive = (source: Reactive<unknown>, place: Place): void => {
+  const direct = source[Direct]
+  if (direct === undefined) return renderLater(source, place)
+
+  const first = direct.read()
+  if (isElement(first)) return renderRows(rowsOf(source), place)
+
+  bindFrom(direct, first, writesText(textNode(place)), place)
 }
 
 const within = (place: Place, namespace: Dom.Namespace): Place => {
@@ -641,7 +670,7 @@ const render = (child: unknown, place: Place): void => {
   if (Predicate.isString(child) || Predicate.isNumber(child)) {
     return Dom.setText(textNode(place), child)
   }
-  if (isReactive(child)) return renderText(child, place)
+  if (isReactive(child)) return renderReactive(child, place)
   if (Array.isArray(child)) return child.forEach((item) => render(item, place))
   if (isElement(child)) return renderElement(child, place)
 }

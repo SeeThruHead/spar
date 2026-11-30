@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: "istanbul",
-      include: ["src/**"],
+      include: ["src/**/*.{ts,tsx}"],
       reporter: ["text-summary", ["text", { skipFull: true }]],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
