@@ -10,6 +10,9 @@ export const tokens = Token.make({
     raised: Token.color,
     hover: Token.color,
     text: Token.color,
+    bright: Token.color,
+    link: Token.color,
+    problem: Token.color,
     muted: Token.color,
     line: Token.color,
     accent: Token.color,
@@ -30,6 +33,9 @@ export const light = Theme.make(tokens, {
     raised: "#f6f7f9",
     hover: "#f3f4f7",
     text: "#1d2330",
+    bright: "#11151c",
+    link: "#3d5afe",
+    problem: "#d13438",
     muted: "#5b6474",
     line: "#e6e8ec",
     accent: "#3d5afe",
@@ -53,6 +59,9 @@ export const dark = Theme.extend(light, tokens, {
     raised: "#2e2e2e",
     hover: "#3b3b3b",
     text: "#c9c9c9",
+    bright: "#ffffff",
+    link: "#4dabf7",
+    problem: "#ff6b6b",
     muted: "#b8b8b8",
     line: "#424242",
     accent: "#1971c2",
@@ -66,3 +75,5 @@ export const dark = Theme.extend(light, tokens, {
 
 Global.theme(light)
 Global.theme(dark, { when: When.dark })
+Global.theme(light, { selector: ':root[data-theme="light"]' })
+Global.theme(dark, { selector: ':root[data-theme="dark"]' })

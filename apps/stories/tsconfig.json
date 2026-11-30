@@ -1,4 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "scripts", "*.ts"]
+  "include": ["src", "scripts", "*.ts"],
+  "compilerOptions": {
+    "customConditions": ["@pleat/source"]
+  }
 }

@@ -3809,10 +3809,11 @@ In `vite.config.ts`, add the build check and the same JSX setting:
 
 ```ts
 import { sparJsx } from "spar/transform/vite"
-import { defineConfig } from "vite"
+import { defaultClientConditions, defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [sparJsx],
+  resolve: { conditions: ["@pleat/source", ...defaultClientConditions] },
   oxc: { jsx: { runtime: "automatic", importSource: "spar" } },
   server: { host: "127.0.0.1", port: 4180 },
 })
@@ -4366,6 +4367,36 @@ describe("Pleat in Spar", () => {
 ```
 
 (`packages/pleat/test/pleat.test.tsx`)
+
+`@spar/ui-pleat` is the kit's look in Pleat, for an app's own elements with the kit's headless parts: a style
+for each part, by component (`Popover.trigger`, `Popover.popup`), that answers to what the part says, and
+the tokens with a light and a dark theme. Give `layer` to `App.mount`, and none of `@spar/ui`'s stylesheet:
+
+```tsx
+export const PleatStory = Effect.fn("PleatStory")(
+  function* () {
+    const popover = yield* Headless.Popover.make({ open: null })
+
+    return { popover, open: popover.open }
+  },
+  Effect.map(
+    View.of((props) => (
+      <section>
+        <h1>Pleat</h1>
+        <button use={props.popover.trigger} class={css(Look.Popover.trigger)}>
+          Notes
+        </button>
+        {props.open ? <NotesPanel popover={props.popover} /> : null}
+      </section>
+    )),
+  ),
+)
+```
+
+(`apps/stories/src/PleatStories.tsx`)
+
+Pleat is a submodule, resolved from source by the condition `@pleat/source` in the bundler and in TypeScript's
+`customConditions`.
 
 On a server, `styleTag(rendered)` is the style element with only the rules that page uses; put it
 first in the head. For a page sent as a stream, call `styleTag()` for every rule. In the browser,
