@@ -33,8 +33,9 @@ describe("small DOM helpers", () => {
     Dom.toggleClass(node, "  big   red\tbold ", true)
     expect([...node.classList]).toEqual(["big", "red", "bold"])
     Dom.toggleClass(node, "red", false)
-    Dom.toggleClass(node, "big", "yes")
+    Dom.toggleClass(node, "big", null)
     expect([...node.classList]).toEqual(["bold"])
+    expect(() => Dom.toggleClass(node, "bold", "yes")).toThrow("SPAR_ATTRIBUTE_NOT_SET")
   })
 
   it("a style name in camel case is written with dashes, and a custom property is left alone", () => {

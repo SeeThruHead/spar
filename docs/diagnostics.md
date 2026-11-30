@@ -224,6 +224,22 @@ Fix: Give the view the value, UiState.value(open), or write the prop's type as U
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_ATTRIBUTE_NOT_SET
+
+An element was given an attribute, class, style, ref, markup or handler that it cannot be.
+
+Fix: An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+### SPAR_NOT_AN_ACTION
+
+A handler gave something that cannot be run.
+
+Fix: Give an Effect, a UI write (UiState.set, UiState.update), a list of them, or nothing.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_CHILD_NOT_DRAWN
 
 A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.

@@ -3,6 +3,7 @@ import { Effect, Layer, SubscriptionRef } from "effect"
 import { App, Markup, Reactive, Renderer, Server } from "spar"
 import { jsx } from "spar/jsx-runtime"
 import * as Testing from "spar/testing"
+import { intrinsic } from "../src/render/internal/element.ts"
 import { ArticleView } from "./markup.tsx"
 
 const first = Markup.trusted("<h2>Why</h2><p>Because <em>types</em>.</p>")
@@ -11,10 +12,16 @@ const article = () => document.querySelector('[aria-label="Body"]')
 
 const FirstArticle = () => jsx(ArticleView, { body: Reactive.succeed(first) })
 
+const Typed = () => intrinsic("p", { markup: "<b>typed by a user</b>" })
+
 describe("trusted markup", () => {
-  it("is only what was marked as trusted: anything else is no HTML at all", () => {
-    expect(Markup.htmlOf("<b>typed by a user</b>")).toBe("")
-  })
+  it.live("is only what was marked as trusted: anything else dies with a code", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(Server.renderToString(Typed, { layer: Renderer.html }))
+
+      expect(String(exit)).toContain("SPAR_ATTRIBUTE_NOT_SET")
+    }),
+  )
 
   it.live("is put in the element as HTML, and again when it changes", () =>
     Effect.gen(function* () {

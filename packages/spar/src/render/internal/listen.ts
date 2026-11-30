@@ -71,8 +71,16 @@ export const starter = Effect.fnUntraced(function* () {
   return yield* starterIn(outliving)
 })
 
-export const traced = (type: string, action: Action, target: unknown, drawnBy?: string): Action => {
-  if (Array.isArray(action) && action.length === 0) return action
+const isIdle = (action: unknown): boolean =>
+  Predicate.isNullish(action) || (Array.isArray(action) && action.length === 0)
+
+export const traced = (
+  type: string,
+  action: unknown,
+  target: unknown,
+  drawnBy?: string,
+): Action => {
+  if (isIdle(action)) return []
 
   return Effect.withSpan(run(action), `on ${type}`, {
     captureStackTrace: false,

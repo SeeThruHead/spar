@@ -8,8 +8,8 @@ export type Markup = { readonly [TypeId]: string }
 
 export const trusted = (html: string): Markup => ({ [TypeId]: html })
 
-const isMarkup = (value: unknown): value is Markup => Predicate.hasProperty(value, TypeId)
+export const isMarkup = (value: unknown): value is Markup => Predicate.hasProperty(value, TypeId)
 
-export const htmlOf = (value: unknown): string => (isMarkup(value) ? value[TypeId] : "")
+export const htmlOf = (markup: Markup): string => markup[TypeId]
 
 export const Markup: Schema.declare<Markup> = Props.kind(isMarkup, Props.named("markup"))

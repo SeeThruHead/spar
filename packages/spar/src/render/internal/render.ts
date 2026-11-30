@@ -4,7 +4,6 @@ import {
   Exit,
   Function,
   Option,
-  Predicate,
   Ref,
   Scheduler,
   Schema,
@@ -18,7 +17,8 @@ import * as Cell from "./cell.ts"
 import * as Child from "./child.ts"
 import { report } from "./crash.ts"
 import * as Dom from "./dom.ts"
-import { HandleTypeId, isHandle } from "./handle.ts"
+import * as Given from "./given.ts"
+import { HandleTypeId } from "./handle.ts"
 import type { Handle } from "./handle.ts"
 import { TypeId, toldBy } from "./element.ts"
 import type { Drawn, Element, Intrinsic, Mounted, Rows } from "./element.ts"
@@ -30,7 +30,6 @@ import type { Now, Reactive } from "./reactive.ts"
 import { changedOne } from "./rows.ts"
 import * as Diagnostics from "./said.ts"
 import { rowsOf } from "./swapped.ts"
-import * as Markup from "../Markup.ts"
 
 export class DuplicateKey extends Schema.TaggedError<
   DuplicateKey,
@@ -69,9 +68,6 @@ type Place = Target & {
 }
 
 const isEventName = (name: string): boolean => /^on[A-Z]/.test(name)
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(value) && !isReactive(value)
 
 const insert = (node: Node, place: Place): void =>
   Dom.insert(place.parent, node, Dom.insertionPoint(place.claim, place.before))
@@ -189,14 +185,22 @@ const written = (node: Dom.Host, name: string, value: unknown, place: Place): vo
   Dom.setAttribute(node, name, value)
 }
 
+const listenEach = (node: Dom.Host, name: string, value: unknown, place: Place): void =>
+  Given.handler(name, value).forEach((handler) =>
+    listen(node, name.slice(2).toLowerCase(), handler, place),
+  )
+
+const attachEach = (node: Dom.Host, value: unknown, place: Place): void =>
+  Given.ref(value).forEach((handle) => Cell.defer(place.later, attach(node, handle)))
+
 const applyProp = (node: Dom.Host, name: string, value: unknown, place: Place): void => {
   if (name === "children") return render(value, { ...place, parent: node, before: null })
-  if (isEventName(name)) return listen(node, name.slice(2).toLowerCase(), value, place)
-  if (isHandle(value)) return Cell.defer(place.later, attach(node, value))
-  if (name === "class" && isRecord(value)) {
+  if (isEventName(name)) return listenEach(node, name, value, place)
+  if (name === "ref") return attachEach(node, value, place)
+  if (name === "class" && Given.isEach(name, value)) {
     return applyEach(value, (names, on) => Dom.toggleClass(node, names, on), place)
   }
-  if (name === "style" && isRecord(value)) {
+  if (Given.isEach(name, value)) {
     return applyEach(value, (property, current) => Dom.setStyle(node, property, current), place)
   }
 
@@ -264,7 +268,7 @@ const fillMarkup = (node: Dom.Host, element: Intrinsic, place: Place, there: boo
   apply(
     element.props["markup"],
     (current) => {
-      if (!kept.read()) Dom.setMarkup(node, Markup.htmlOf(current))
+      if (!kept.read()) Dom.setMarkup(node, Given.markup(current))
 
       kept.write(false)
     },

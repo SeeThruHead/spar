@@ -8,7 +8,9 @@ describe("an event's action", () => {
     const one = Effect.void
     const several = [Effect.void]
 
-    expect(traced("click", nothing, null)).toBe(nothing)
+    expect(traced("click", nothing, null)).toEqual([])
+    expect(traced("click", undefined, null)).toEqual([])
+    expect(traced("click", null, null)).toEqual([])
     expect(traced("click", one, null)).not.toBe(one)
     expect(traced("click", several, null)).not.toBe(several)
     expect(Effect.isEffect(traced("click", several, null))).toBe(true)

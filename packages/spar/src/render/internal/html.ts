@@ -1,15 +1,14 @@
-import { Context, Effect, Predicate } from "effect"
+import { Context, Effect } from "effect"
 import type { Scope } from "effect"
 import * as Cell from "./cell.ts"
 import * as Child from "./child.ts"
 import * as Dom from "./dom.ts"
 import { TypeId, toldBy } from "./element.ts"
 import type { Element, Intrinsic, Rows } from "./element.ts"
-import { isHandle } from "./handle.ts"
+import * as Given from "./given.ts"
 import { fromCell, isReactive } from "./reactive.ts"
 import type { Reactive } from "./reactive.ts"
 import { rowsOf } from "./swapped.ts"
-import * as Markup from "../Markup.ts"
 
 type Piece = { readonly text: boolean; readonly html: string }
 
@@ -44,9 +43,6 @@ const attributeName = (name: string): string => name.toLowerCase()
 
 const isEventName = (name: string): boolean => /^on[A-Z]/.test(name)
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(value) && !isReactive(value)
-
 const now = (value: unknown): Effect.Effect<unknown> =>
   isReactive(value) ? value.get : Effect.succeed(value)
 
@@ -59,24 +55,27 @@ const attribute = (name: string, text: string | undefined): string =>
   text === undefined ? "" : ` ${name}="${escaped(text)}"`
 
 const classText = (pairs: ReadonlyArray<readonly [string, unknown]>): string =>
-  pairs.flatMap(([names, on]) => (on === true ? [names.trim()] : [])).join(" ")
+  pairs.flatMap(([names, on]) => (Given.flag(`class ${names}`, on) ? [names.trim()] : [])).join(" ")
 
 const styleText = (pairs: ReadonlyArray<readonly [string, unknown]>): string =>
   pairs
     .flatMap(([property, value]) => {
-      const text = Dom.styleText(value)
+      const text = Given.style(`style ${property}`, value)
 
       return text === undefined ? [] : [`${Dom.cssName(property)}: ${text}`]
     })
     .join("; ")
 
+const unsent = (_given: ReadonlyArray<unknown>): string => ""
+
 const attributeOf = (name: string, value: unknown): Effect.Effect<string> => {
   if (name === "children" || name === "markup") return Effect.succeed("")
-  if (isEventName(name) || isHandle(value)) return Effect.succeed("")
-  if (name === "class" && isRecord(value)) {
+  if (isEventName(name)) return Effect.sync(() => unsent(Given.handler(name, value)))
+  if (name === "ref") return Effect.sync(() => unsent(Given.ref(value)))
+  if (name === "class" && Given.isEach(name, value)) {
     return Effect.map(eachNow(value), (pairs) => attribute("class", classText(pairs)))
   }
-  if (name === "style" && isRecord(value)) {
+  if (Given.isEach(name, value)) {
     return Effect.map(eachNow(value), (pairs) => attribute("style", styleText(pairs)))
   }
 
@@ -107,7 +106,7 @@ const intrinsic: (element: Intrinsic) => Pieces = Effect.fnUntraced(function* (e
   if (element.props["markup"] !== undefined) {
     const html = yield* now(element.props["markup"])
 
-    return solid(`${open}${Markup.htmlOf(html)}</${element.tag}>`)
+    return solid(`${open}${Given.markup(html)}</${element.tag}>`)
   }
 
   const inside = yield* pieces(element.props["children"])

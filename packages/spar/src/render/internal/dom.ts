@@ -1,5 +1,6 @@
 import { Option, Predicate, Schema } from "effect"
 import * as Cell from "./cell.ts"
+import * as Given from "./given.ts"
 
 export type Namespace = "html" | "svg"
 
@@ -10,10 +11,6 @@ export type Span = { readonly start: ChildNode; readonly end: ChildNode }
 const svgNamespace = "http://www.w3.org/2000/svg"
 
 const attributeNames = /^(aria-|data-)|^(role|class|for|style)$/
-
-const isNumeric = Predicate.or(Predicate.isNumber, Predicate.isBigInt)
-
-const isAttributeText = Predicate.or(Predicate.isString, isNumeric)
 
 export const create = (page: Document, tag: string, namespace: Namespace): Host => {
   if (namespace === "svg") return page.createElementNS(svgNamespace, tag)
@@ -36,30 +33,50 @@ const isProperty = (node: Host, name: string): boolean => {
   return name in node
 }
 
-const isScalar = Predicate.or(isAttributeText, Predicate.or(Predicate.isBoolean, Predicate.isNull))
-
 const wouldOnlyMoveTheCaret = (node: Host, name: string, value: unknown): boolean =>
   name === "value" && Reflect.get(node, name) === value
 
-const setProperty = (node: Host, name: string, value: unknown): void => {
-  if (!isScalar(value)) return
+const unset = (node: Host, name: string): unknown =>
+  Reflect.get(node.ownerDocument.createElement(node.localName), name)
+
+type At = { readonly node: Host; readonly name: string }
+
+const assign = (value: unknown, { node, name }: At): void => {
   if (wouldOnlyMoveTheCaret(node, name, value)) return
 
   Reflect.set(node, name, value)
 }
 
-const booleanText = (name: string, value: boolean): string | undefined => {
-  if (name.startsWith("aria-")) return `${value}`
-
-  return value ? "" : undefined
+const withdraw = (at: At): void => {
+  assign(unset(at.node, at.name), at)
+  at.node.removeAttribute(at.name)
 }
 
-export const attributeText = (name: string, value: unknown): string | undefined => {
-  if (Predicate.isBoolean(value)) return booleanText(name, value)
-  if (isAttributeText(value)) return String(value)
-
-  return undefined
+const properties: Given.Kinds<At, void> = {
+  text: assign,
+  flag: assign,
+  nothing: withdraw,
 }
+
+const setProperty = (node: Host, name: string, value: unknown): void =>
+  Given.attribute(name, value, { node, name }, properties)
+
+const saysWhich = /^(aria-.*|draggable|spellcheck)$/
+
+const flagText = (on: boolean, name: string): string | undefined => {
+  if (saysWhich.test(name)) return String(on)
+
+  return on ? "" : undefined
+}
+
+const attributes: Given.Kinds<string, string | undefined> = {
+  text: String,
+  flag: flagText,
+  nothing: () => undefined,
+}
+
+export const attributeText = (name: string, value: unknown): string | undefined =>
+  Given.attribute(name, value, name, attributes)
 
 export const setAttribute = (node: Host, name: string, value: unknown): void => {
   if (isProperty(node, name)) return setProperty(node, name, value)
@@ -82,7 +99,7 @@ export const toggleClass = (node: Host, names: string, on: unknown): void => {
   names
     .split(/\s+/)
     .filter((name) => name.length > 0)
-    .forEach((name) => node.classList.toggle(name, on === true))
+    .forEach((name) => node.classList.toggle(name, Given.flag(`class ${name}`, on)))
 }
 
 export const cssName = (name: string): string => {
@@ -91,11 +108,8 @@ export const cssName = (name: string): string => {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 }
 
-export const styleText = (value: unknown): string | undefined =>
-  isAttributeText(value) ? String(value) : undefined
-
 export const setStyle = (node: Host, name: string, value: unknown): void => {
-  const text = styleText(value)
+  const text = Given.style(`style ${name}`, value)
   if (text === undefined) return void node.style.removeProperty(cssName(name))
 
   node.style.setProperty(cssName(name), text)
