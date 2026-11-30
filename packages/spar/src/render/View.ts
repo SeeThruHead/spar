@@ -7,8 +7,10 @@ import { fragment, keyed, portal as portalTo } from "./internal/element.ts"
 import type { Element } from "./internal/element.ts"
 import { Frame, OverlayLayer } from "./internal/frame.ts"
 import { fromCell, map } from "./internal/reactive.ts"
+import type { Derived, Reactive } from "./internal/reactive.ts"
 import { Hydrating, OnServer } from "./internal/server.ts"
 import { recovering } from "./internal/inspect.ts"
+import { asLive, refused } from "./internal/live.ts"
 import { SlowAfter, child, component, partOf } from "./internal/viewParts.ts"
 import type { Outside } from "./internal/viewParts.ts"
 import type { ViewScope } from "./internal/viewScope.ts"
@@ -34,6 +36,27 @@ export type Mountable<Props, E = never, R = never> =
   | Built<Props, E, R>
 
 export { SlowAfter }
+
+export type Plain<Props> = {
+  readonly [K in keyof Props]: Props[K] extends Derived<infer A> ? A : Props[K]
+}
+
+export type Live<Props> = { readonly [K in keyof Props]: Props[K] | Derived<Props[K]> }
+
+export function of<Props extends object>(
+  draw: (props: Plain<NoInfer<Props>>) => Element,
+  built?: true,
+): View<Props>
+export function of<Props>(draw: View<Props>, built?: true): View<Live<Props>>
+export function of(draw: View<never>, built?: true): View<never> {
+  if (built !== true) throw refused("SPAR_VIEW_NOT_BUILT")
+
+  return asLive(draw)
+}
+
+export const live = <A>(_value: A): Reactive<A> => {
+  throw refused("SPAR_VIEW_NOT_BUILT")
+}
 
 export function mount<Props, E = never, R = never>(
   self: Mountable<Props, E, R>,

@@ -162,6 +162,36 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "CounterStore",
   },
   {
+    file: "prop-read-once.tsx",
+    rule: "Reading a prop of a plain view outside its JSX, where it would never follow a change",
+    by: "build",
+    expect: "prop-read-once",
+  },
+  {
+    file: "effect-in-a-hole.tsx",
+    rule: "Changing something in an expression of a plain view",
+    by: "build",
+    expect: "effect-in-a-hole",
+  },
+  {
+    file: "view-of-needs-a-function.tsx",
+    rule: "Giving View.of a function the build cannot read",
+    by: "build",
+    expect: "view-of-needs-a-function",
+  },
+  {
+    file: "plain-view-wrong-prop.tsx",
+    rule: "Giving a plain view a reactive of the wrong type",
+    by: "types",
+    expect: "is not assignable to type",
+  },
+  {
+    file: "plain-view-given-ui-state.tsx",
+    rule: "Giving UI state, which is a handle, where a plain view reads its value",
+    by: "types",
+    expect: "is not assignable to type 'boolean | Derived<boolean>'",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",

@@ -1,6 +1,7 @@
 import { Array, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
+import * as Live from "./live.ts"
 import { nameless } from "./nameless.ts"
 import { unprovided } from "./requirements.ts"
 import type { Source } from "./requirements.ts"
@@ -8,6 +9,7 @@ import type { Source } from "./requirements.ts"
 export type Violation = {
   readonly rule:
     | "component-without-a-name"
+    | Live.Rule
     | "jsx-only-in-views"
     | "jsx-inside-its-effect"
     | "no-effect-run-in-views"
@@ -50,6 +52,9 @@ const jsxTypes: ReadonlySet<string> = new Set(["JSXElement", "JSXFragment"])
 
 const codes = {
   "component-without-a-name": "SPAR_COMPONENT_WITHOUT_A_NAME",
+  "prop-read-once": "SPAR_PROP_READ_ONCE",
+  "effect-in-a-hole": "SPAR_EFFECT_IN_A_HOLE",
+  "view-of-needs-a-function": "SPAR_VIEW_OF_NEEDS_A_FUNCTION",
   "jsx-only-in-views": "SPAR_JSX_OUTSIDE_VIEW",
   "jsx-inside-its-effect": "SPAR_JSX_BEFORE_ITS_EFFECT",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
@@ -148,6 +153,9 @@ export const check = (file: string, source: string): ReadonlyArray<Violation> =>
   return [
     ...found.map(([rule, offset]) => violation(rule, file, source, offset)),
     ...checkNames(file, source, known),
+    ...Live.liveIn(source, program).problems.map(([rule, offset]) =>
+      violation(rule, file, source, offset),
+    ),
     ...unprovided([{ file, source }]),
   ]
 }

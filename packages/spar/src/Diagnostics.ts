@@ -3,6 +3,21 @@ import { atRun, described, type Diagnostic, type Where } from "./render/build/di
 export type { Diagnostic, Kind } from "./render/build/diagnostics.ts"
 
 const atBuild = {
+  SPAR_PROP_READ_ONCE: {
+    kind: "build",
+    what: "A prop of a View.of view is read outside its JSX, where it would be read once and never follow a change.",
+    fix: "Read it in the JSX, as {props.count + 1}, or make the value in the component's Effect. Take the props whole, or name them plainly: no defaults, rest or nested patterns.",
+  },
+  SPAR_EFFECT_IN_A_HOLE: {
+    kind: "build",
+    what: "An expression in a view changes something. It runs again whenever what it reads changes.",
+    fix: "Change state in a handler or the component's Effect. To order or filter a list use toSorted, toReversed, toSpliced or filter, which make a new one.",
+  },
+  SPAR_VIEW_OF_NEEDS_A_FUNCTION: {
+    kind: "build",
+    what: "View.of was given something other than a function written in place, so the build cannot see what it reads.",
+    fix: "Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).",
+  },
   SPAR_JSX_OUTSIDE_VIEW: {
     kind: "build",
     what: "JSX can only be the body of a view. Inside an expression or a call it becomes template control flow.",

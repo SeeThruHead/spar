@@ -57,6 +57,30 @@ the build checks it instead: a child that needs a service no layer given to `App
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`. A
 child that can still fail cannot be a JSX tag; recover its error first, or yield `View.mount(Child, props)`.
 
+### A view with plain props
+
+`View.of(view)` makes a view whose props have plain types, and each may be given plain or reactive.
+The view runs once. The build reads what each expression in its JSX reads, so only that text or
+attribute changes when a value does.
+
+<<< packages/spar/test/plainViews.test.tsx#CountView
+
+It is used as a tag, or as the last step of a component, inline or on its own:
+`Effect.map(View.of((props) => <output>{props.count + 1}</output>))`, `Effect.map(CountView)`.
+
+- Write the function inside `View.of`, and read props in the JSX. The build refuses a prop read
+  anywhere else (`SPAR_PROP_READ_ONCE`), an expression that changes something
+  (`SPAR_EFFECT_IN_A_HOLE`), and anything but a function written in place
+  (`SPAR_VIEW_OF_NEEDS_A_FUNCTION`). A handler reads a prop's value when it runs.
+- UI state and a form's value stay handles, so an input can bind to them:
+  `value={props.draft}`, `UiState.set(props.draft, text)`. Where a view reads the value, give it
+  `Reactive.map(open, (now) => now)`.
+- A component reads its props once. Giving one a value that changes is refused when it mounts
+  (`SPAR_REACTIVE_GIVEN_ONCE`); make the child a `View.of` view, or have it take a `Reactive` and give
+  it `View.live(props.count)`.
+- Choosing what to show and drawing a list are still made in the Effect, with `Reactive.when` and
+  `Reactive.mapBy`.
+
 ### Services and layers
 
 <<< packages/spar/test/effectComponents.test.tsx#Counter

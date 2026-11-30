@@ -100,6 +100,7 @@ const drawsIn = (body: unknown): boolean => {
 
 const viewsGivenTo = (node: unknown): ReadonlyArray<number> => {
   if (!isMemberCall(node) || !takesViews.has(node.callee.object.name)) return []
+  if (node.callee.property.name === "of") return []
 
   return node.arguments.flatMap((given) =>
     isUnnamedFunction(given) && drawsIn(given.body) ? [given.start] : [],

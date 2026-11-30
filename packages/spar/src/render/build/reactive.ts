@@ -2,6 +2,7 @@ export {
   Backing,
   Direct,
   Typed,
+  Writable,
   backedBy,
   fromCell,
   fromRef,

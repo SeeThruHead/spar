@@ -3,6 +3,8 @@ import { isAbsolute, relative } from "node:path"
 import { parseSync } from "oxc-parser"
 import { locate } from "./check.ts"
 import { everyNode, isCapital } from "./services.ts"
+import { imported, liveIn } from "./live.ts"
+import type { Edit } from "./live.ts"
 
 const Placed = { start: Schema.Finite, end: Schema.Finite }
 
@@ -55,6 +57,17 @@ const isPropsView = Schema.is(
   }),
 )
 
+const isViewOf = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("MemberExpression"),
+      object: Schema.Struct({ name: Schema.Literal("View") }),
+      property: Schema.Struct({ name: Schema.Literal("of") }),
+    }),
+  }),
+)
+
 const isEffectFn = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
@@ -81,8 +94,6 @@ const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "Func
 
 const isEffectCall = (node: unknown): boolean =>
   isCalled(node) ? isEffectCall(node.callee) : isEffectMember(node)
-
-type Edit = { readonly at: number; readonly text: string }
 
 type Span = { readonly start: number; readonly end: number }
 
@@ -126,14 +137,18 @@ const saying = (written: Written, name: string, { start, end }: Span): ReadonlyA
   },
 ]
 
+const isComponentMade = (init: { readonly type: string }): boolean => {
+  if (functions.has(init.type)) return true
+
+  return isEffectCall(init) || isPropsView(init) || isViewOf(init)
+}
+
 const editsFor = (written: Written, node: object): ReadonlyArray<Edit> => {
   if (isEffectFn(node)) return saying(written, node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
   if (isEffectFn(node.init)) return []
 
-  return functions.has(node.init.type) || isEffectCall(node.init) || isPropsView(node.init)
-    ? wrapped(written, node.id.name, node.init)
-    : []
+  return isComponentMade(node.init) ? wrapped(written, node.id.name, node.init) : []
 }
 
 const declarationOf = (statement: unknown): unknown =>
@@ -167,6 +182,7 @@ export const nameComponents = (
     .flatMap((node) =>
       others || isEffectFn(node) ? editsFor({ file, source, locations }, node) : [],
     )
+    .concat(others ? liveIn(source, program).edits : [])
     .toSorted((left, right) => right.at - left.at)
   const declared = (others ? declaredIn(program.body) : []).map(
     (name) => `__sparNamed("${name}", ${name}); `,
@@ -174,11 +190,12 @@ export const nameComponents = (
   if (edits.length === 0 && declared.length === 0) return source
 
   const edited = edits.reduce(
-    (text, edit) => `${text.slice(0, edit.at)}${edit.text}${text.slice(edit.at)}`,
+    (text, edit) => `${text.slice(0, edit.at)}${edit.text}${text.slice(edit.end ?? edit.at)}`,
     source,
   )
 
-  if (!edited.includes("__sparNamed(") && declared.length === 0) return edited
+  const live = imported(edited)
+  if (!edited.includes("__sparNamed(") && declared.length === 0) return `${live}${edited}`
 
-  return `import { named as __sparNamed } from "spar/named"; ${declared.join("")}${edited}`
+  return `${live}import { named as __sparNamed } from "spar/named"; ${declared.join("")}${edited}`
 }

@@ -1252,6 +1252,38 @@ the build checks it instead: a child that needs a service no layer given to `App
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`. A
 child that can still fail cannot be a JSX tag; recover its error first, or yield `View.mount(Child, props)`.
 
+#### A view with plain props
+
+`View.of(view)` makes a view whose props have plain types, and each may be given plain or reactive.
+The view runs once. The build reads what each expression in its JSX reads, so only that text or
+attribute changes when a value does.
+
+```tsx
+const CountView = View.of(({ label, count, note }: CountProps) => (
+  <p class={{ high: count > 2, named: label !== "" }} data-count={`${count} of ${label}`}>
+    {label}: {count + 1} {note ?? ""}
+  </p>
+))
+```
+
+(`packages/spar/test/plainViews.test.tsx`)
+
+It is used as a tag, or as the last step of a component, inline or on its own:
+`Effect.map(View.of((props) => <output>{props.count + 1}</output>))`, `Effect.map(CountView)`.
+
+- Write the function inside `View.of`, and read props in the JSX. The build refuses a prop read
+  anywhere else (`SPAR_PROP_READ_ONCE`), an expression that changes something
+  (`SPAR_EFFECT_IN_A_HOLE`), and anything but a function written in place
+  (`SPAR_VIEW_OF_NEEDS_A_FUNCTION`). A handler reads a prop's value when it runs.
+- UI state and a form's value stay handles, so an input can bind to them:
+  `value={props.draft}`, `UiState.set(props.draft, text)`. Where a view reads the value, give it
+  `Reactive.map(open, (now) => now)`.
+- A component reads its props once. Giving one a value that changes is refused when it mounts
+  (`SPAR_REACTIVE_GIVEN_ONCE`); make the child a `View.of` view, or have it take a `Reactive` and give
+  it `View.live(props.count)`.
+- Choosing what to show and drawing a list are still made in the Effect, with `Reactive.when` and
+  `Reactive.mapBy`.
+
 #### Services and layers
 
 ```tsx
@@ -4773,6 +4805,30 @@ inside from the root down, and its `at` line is where that component's view was 
 
 The same list is in `packages/spar/diagnostics.json` for tools.
 
+#### SPAR_PROP_READ_ONCE
+
+A prop of a View.of view is read outside its JSX, where it would be read once and never follow a change.
+
+Fix: Read it in the JSX, as {props.count + 1}, or make the value in the component's Effect. Take the props whole, or name them plainly: no defaults, rest or nested patterns.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_EFFECT_IN_A_HOLE
+
+An expression in a view changes something. It runs again whenever what it reads changes.
+
+Fix: Change state in a handler or the component's Effect. To order or filter a list use toSorted, toReversed, toSpliced or filter, which make a new one.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_VIEW_OF_NEEDS_A_FUNCTION
+
+View.of was given something other than a function written in place, so the build cannot see what it reads.
+
+Fix: Write the view inside it: View.of((props: { readonly count: number }) => <p>{props.count + 1}</p>).
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
 #### SPAR_JSX_OUTSIDE_VIEW
 
 JSX can only be the body of a view. Inside an expression or a call it becomes template control flow.
@@ -4900,6 +4956,30 @@ A component has no name, so its place in the tree, its saved state and its trace
 Fix: Make it with Effect.fn and its name: Effect.fn("Cart")(function* () { ... }, Effect.map(CartView)). A plain view is named by its constant. Where Bun runs the source without a build, such as a server, run it with --preload spar/transform/preload.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
+#### SPAR_VIEW_NOT_BUILT
+
+A view made with View.of was not built by Spar's plugin, so nothing in it would follow a change.
+
+Fix: Build with sparJsx from spar/transform/vite or spar/transform/bun, or run Bun with --preload spar/transform/preload. Write it as View.of, under that name.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_REACTIVE_GIVEN_ONCE
+
+A value that changes was given to a component that reads its props once, so it would show the first value for good.
+
+Fix: Make the child a View.of view, or have its props take a Reactive and give it View.live(props.value).
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_NO_VALUE_NOW
+
+A handler read a prop that has no value to read at once, such as one made from a SubscriptionRef or a Stream.
+
+Fix: Read it in an Effect the component returns as the handler, or make it with Reactive.fromStream, which holds the last value.
+
+Reported by: The running app: an error's message, or an entry in the log.
 
 #### SPAR_COMPONENT_OUTSIDE_A_VIEW
 

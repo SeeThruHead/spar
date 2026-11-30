@@ -1,0 +1,142 @@
+import { Effect, Predicate, Stream } from "effect"
+import * as Cell from "./cell.ts"
+import type { Element } from "./element.ts"
+import { Direct, Observe, TypeId, isReactive, isWritable, make, map, succeed } from "./reactive.ts"
+import type { Now, Reactive } from "./reactive.ts"
+import * as Diagnostics from "./said.ts"
+
+const isLive = (value: unknown): value is Reactive<unknown> =>
+  isReactive(value) && !isWritable(value)
+
+const views = new WeakSet<object>()
+
+export const asLive = <V extends (props: never) => Element>(draw: V): V => {
+  views.add(draw)
+
+  return draw
+}
+
+export const refused = (code: Diagnostics.RunCode): Error => new Error(Diagnostics.text(code))
+
+type Values = ReadonlyArray<unknown>
+
+type Draw = (...values: Values) => unknown
+
+const readNow = (value: unknown): unknown => {
+  if (!isLive(value)) return value
+
+  const direct = value[Direct]
+  if (direct === undefined) throw refused("SPAR_NO_VALUE_NOW")
+
+  return direct.read()
+}
+
+class TogetherNow implements Now<unknown> {
+  readonly values: Values
+  readonly sources: ReadonlyArray<Now<unknown>>
+  readonly draw: Draw
+
+  constructor(values: Values, sources: ReadonlyArray<Now<unknown>>, draw: Draw) {
+    this.values = values
+    this.sources = sources
+    this.draw = draw
+  }
+
+  read(): unknown {
+    return this.draw(...this.values.map(readNow))
+  }
+
+  watch(listener: Cell.Listener<unknown>, onError: (defect: unknown) => void): Cell.Stop {
+    return this.watchFrom(this.read(), listener, onError)
+  }
+
+  watchFrom(
+    first: unknown,
+    listener: Cell.Listener<unknown>,
+    onError: (defect: unknown) => void,
+  ): Cell.Stop {
+    const changed = Cell.mapped(() => this.read(), listener, first)
+    const stops = this.sources.map((source) => source.watch(changed, onError))
+
+    return () => stops.forEach((stop) => stop())
+  }
+}
+
+const changesOf = (value: unknown): Stream.Stream<unknown> =>
+  isLive(value) ? Stream.concat(Stream.fromEffect(value.get), value.changes) : Stream.succeed(value)
+
+class Together implements Reactive<unknown> {
+  readonly [TypeId] = TypeId
+  readonly values: Values
+  readonly draw: Draw
+
+  constructor(values: Values, draw: Draw) {
+    this.values = values
+    this.draw = draw
+  }
+
+  get get(): Effect.Effect<unknown> {
+    return Effect.map(
+      Effect.forEach(this.values, (value) => (isLive(value) ? value.get : Effect.succeed(value))),
+      (now) => this.draw(...now),
+    )
+  }
+
+  get changes(): Stream.Stream<unknown> {
+    const each = this.values.map(changesOf)
+
+    return Stream.changes(Stream.map(Stream.zipLatestAll(...each), (now) => this.draw(...now)))
+  }
+
+  [Observe](
+    listener: Cell.Listener<unknown>,
+    onError: (defect: unknown) => void,
+  ): Effect.Effect<Cell.Stop> {
+    const direct = this[Direct]
+    if (direct !== undefined) return Effect.sync(() => direct.watch(listener, onError))
+
+    return make(this.get, this.changes)[Observe](listener, onError)
+  }
+
+  get [Direct](): Now<unknown> | undefined {
+    const sources = this.values.filter(isLive)
+    const direct = sources.flatMap((source) => source[Direct] ?? [])
+
+    return direct.length === sources.length
+      ? new TogetherNow(this.values, direct, this.draw)
+      : undefined
+  }
+}
+
+export const hole = (values: Values, draw: Draw): unknown => {
+  const [only] = values
+  if (!values.some(isLive)) return draw(...values)
+  if (values.length === 1 && isLive(only)) return map(only, draw)
+
+  return new Together(values, draw)
+}
+
+export const now = readNow
+
+export const handed = (value: unknown): Reactive<unknown> =>
+  isReactive(value) ? value : succeed(value)
+
+export const given = (tag: object, value: unknown): unknown => {
+  if (isLive(value) && !views.has(tag)) throw refused("SPAR_REACTIVE_GIVEN_ONCE")
+
+  return value
+}
+
+export const givenAll = <Props extends object>(tag: object, props: Props): Props => {
+  Object.values(props).forEach((value) => given(tag, value))
+
+  return props
+}
+
+export const handler =
+  (read: () => unknown) =>
+  (event: Event): unknown => {
+    const wanted = read()
+
+    return Predicate.isFunction(wanted) ? wanted(event) : wanted
+  }
