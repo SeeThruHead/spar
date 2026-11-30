@@ -1,29 +1,20 @@
-import { Array, Effect, Schema } from "effect"
-import { Props, UiState, View } from "spar"
-
-const firstOf = (word: string): string => Array.fromIterable(word).slice(0, 1).join("")
-
-export const initialsOf = (name: string): string =>
-  name
-    .split(/\s+/)
-    .filter((word) => word !== "")
-    .filter((_, index, words) => index === 0 || index === words.length - 1)
-    .map((word) => firstOf(word).toUpperCase())
-    .join("")
+import { Effect, Schema } from "effect"
+import { Props, View } from "spar"
+import * as Headless from "./headless/Avatar.ts"
 
 export const Avatar = Effect.fn("Avatar")(
   function* (props: { readonly name: string; readonly src: string | null }) {
-    const failed = yield* UiState.make("failed", Schema.Boolean, false)
+    const parts = yield* Headless.make(props)
 
-    return { ...props, failed: UiState.value(failed), onFail: UiState.set(failed, true) }
+    return { parts, src: props.src, failed: parts.failed }
   },
   Effect.map(
-    View.of(({ name, src, failed, onFail }) => (
-      <span class="spar-avatar" role="img" aria-label={name}>
+    View.of(({ parts, src, failed }) => (
+      <span use={parts.part} class="spar-avatar">
         {src === null || failed ? (
-          <span aria-hidden="true">{initialsOf(name)}</span>
+          <span aria-hidden="true">{parts.initials}</span>
         ) : (
-          <img src={src} alt="" onError={onFail} />
+          <img use={parts.image} src={src} alt="" />
         )}
       </span>
     )),

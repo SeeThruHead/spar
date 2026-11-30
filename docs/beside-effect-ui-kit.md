@@ -6,11 +6,11 @@ of the 44, and 7 they do not have. Theirs was read from its source at 092046a. O
 
 ## What differs in kind
 
-- **Theirs is headless, and ours is for most of the kit so far.** A component gives parts (`root`,
-  `trigger`, `popup`) with behaviour and ARIA, and the app draws and styles the markup. Ours does that
-  from `@spar/ui/headless` for the overlays, menus, tabs, accordions, toggles, radios, checkboxes, toolbars,
-  navigation, tables, lists, dates and fields, with parts an element takes by `use`, and the drawn components are the same
-  parts with classes. The rest draw their markup and take their look from one stylesheet.
+- **Both are headless.** A component gives parts (`root`, `trigger`, `popup`) with behaviour and ARIA, and
+  the app draws and styles the markup. Theirs are builders that the app's elements are given to; ours, from
+  `@spar/ui/headless`, are parts an element takes by `use`. Ours has also the drawn components, which are
+  the same parts with classes from one stylesheet. `Fieldset` and `DirectionProvider` have no parts: one is
+  the browser's own `disabled`, the other a `dir`.
 - **Theirs is controlled.** The app's Model holds whether a menu is open. Ours keeps that as the
   component's own UI state, in the log and the devtools with nothing wired, and takes values
   (`value`, `onChange`) from the app. Theirs lets the app refuse an open or a close. Ours does in
