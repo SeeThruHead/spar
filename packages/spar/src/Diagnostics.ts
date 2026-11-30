@@ -11,27 +11,17 @@ const atBuild = {
   SPAR_VIEW_WITHOUT_SCHEMA: {
     kind: "build",
     what: "A plain function that returns JSX has no Schema for its props.",
-    fix: "Make the view with View.make(name, props, draw), where props gives a Schema for each prop.",
+    fix: "Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.",
   },
   SPAR_EFFECT_RUN_IN_VIEW: {
     kind: "build",
     what: "A view cannot run an Effect.",
-    fix: "Do the work in one of the component's enhancers and pass the result in as a prop.",
+    fix: "Yield the work in the component's Effect, the generator before the view, and return the result as a prop.",
   },
   SPAR_STATE_OUTSIDE_STORE: {
     kind: "build",
     what: "A Ref, a SubscriptionRef or a variable that is assigned again is state the log cannot see.",
     fix: "Hold state in a Store (Store.Tag, placed with .layer or beside a view with .with) or in UiState.make, so every change is an action in the one log the devtools read.",
-  },
-  SPAR_ENHANCER_UNTYPED: {
-    kind: "build",
-    what: "An enhancer whose props parameter has no type: written inline as a function before more enhancers, or made with withEffectProps, withHandlers or withEffect outside compose. Inside compose TypeScript works such a function out last, and outside compose nothing tells it the props, so its props, and those of every enhancer after it, are unknown.",
-    fix: "Inside compose, wrap it: withEffectProps((props) => effect) for props made by an Effect, withHandlers((props) => values) for plain values. Outside compose, give its parameter a type: withEffectProps(Effect.fnUntraced(function* (props: { readonly filter: Reactive.Reactive<Filter> }) { ... })), or write it inline in compose.",
-  },
-  SPAR_FIRST_ENHANCER_PROPSLESS: {
-    kind: "build",
-    what: "compose starts with an enhancer that takes no props, followed by more enhancers. Nothing then tells TypeScript the props, so every enhancer after it sees them as unknown ('props' is of type 'unknown', TS18046).",
-    fix: "Start compose with withProps(...), withProps({}) when the component takes no props, and put the enhancer after it.",
   },
   SPAR_CHILD_NEEDS_A_SERVICE: {
     kind: "build",

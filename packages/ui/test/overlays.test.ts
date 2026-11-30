@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
-import { Reactive, UiState, View, compose } from "spar"
+import { Component, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { matching, steppedTo } from "../src/Combobox.ts"
 import { Combobox, Listbox, Popover, Tooltip } from "../src/index.ts"
@@ -21,34 +21,35 @@ const fruits = [
   { value: "orange", label: "Orange" },
 ]
 
-const Kit = compose(
-  Effect.fnUntraced(function* () {
+const Kit = Component.make(
+  {},
+  function* Kit() {
     const chosen = yield* UiState.make("chosen", Schema.String, "m")
     const picked = yield* UiState.make("picked", Schema.String, "")
 
     return {
       remove: yield* Tooltip.make("Removes the project for everyone"),
       archive: yield* Tooltip.make("Hides the project from lists"),
-      popover: yield* View.child(Popover, {
+      popover: yield* Popover.mount({
         label: "Sharing",
         text: "Share",
         content: TextView({ text: "Anyone with the link can view." }),
       }),
-      size: yield* View.child(Listbox, {
+      size: yield* Listbox.mount({
         label: "Size",
         name: "size",
         choices: sizes,
         value: chosen,
         onChange: (value) => UiState.set(chosen, value),
       }),
-      colour: yield* View.child(Listbox, {
+      colour: yield* Listbox.mount({
         label: "Colour",
         name: "colour",
         choices: [{ value: "red", label: "Red" }],
         value: Reactive.succeed("unknown"),
         onChange: () => [],
       }),
-      fruit: yield* View.child(Combobox, {
+      fruit: yield* Combobox.mount({
         label: "Fruit",
         name: "fruit",
         choices: fruits,
@@ -58,8 +59,9 @@ const Kit = compose(
       chosen,
       picked,
     }
-  }),
-)(OverlayKitView)
+  },
+  OverlayKitView,
+)
 
 const focused = (name: string) =>
   Testing.eventually(() =>

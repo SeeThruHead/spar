@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Ref } from "effect"
-import { App, Reactive, Renderer, Server, View } from "spar"
+import { App, Reactive, Renderer, Server } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Spans from "spar/devtools/spans"
 import * as Testing from "spar/testing"
@@ -21,9 +21,8 @@ import {
   Tags,
   Toolbar,
   Unnamed,
-  withHover,
-} from "./composed.tsx"
-import { Dialog, Greeter, Numbered, Resettable, Ten } from "./inference.tsx"
+  hovering,
+} from "./components.tsx"
 
 const text = (label: string) => screen.getByLabelText(label).textContent
 
@@ -38,7 +37,7 @@ const orders = Layer.mergeAll(SessionStore.layer, OrdersQuery.live).pipe(Layer.p
 
 const withTree = Layer.sync(Trees.Tree, Trees.makeTree)
 
-describe("a component composed from enhancers, its view last and inline", () => {
+describe("a component made of an Effect that builds its props and a pure view last", () => {
   it.live("reads a store, sends its commands, and ignores a second reset while one runs", () =>
     Effect.gen(function* () {
       yield* Testing.mount(ResetCounter)
@@ -178,29 +177,27 @@ describe("a component composed from enhancers, its view last and inline", () => 
     }).pipe(Effect.provide(Layer.merge(CounterStore.layer, withTree))),
   )
 
-  it.live(
-    "keeps each row's own state by its key in a For, so reordering moves it with the row",
-    () =>
-      Effect.gen(function* () {
-        yield* Testing.mount(Picker)
-        yield* Testing.click("button", "tea")
-        yield* Testing.find("menu", "tea")
-        yield* Testing.click("button", "Flip")
-        yield* Testing.find("menu", "tea")
+  it.live("keeps each row's own state by its key, so reordering moves it with the row", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Picker)
+      yield* Testing.click("button", "tea")
+      yield* Testing.find("menu", "tea")
+      yield* Testing.click("button", "Flip")
+      yield* Testing.find("menu", "tea")
 
-        expect(screen.queryByRole("menu", { name: "fruit" })).toBeNull()
+      expect(screen.queryByRole("menu", { name: "fruit" })).toBeNull()
 
-        const tree = yield* Trees.snapshot
+      const tree = yield* Trees.snapshot
 
-        expect(
-          tree
-            .filter((piece) => piece.name === "open")
-            .map((piece) => [piece.path.join(" / "), piece.value]),
-        ).toEqual([
-          ["Picker / Dropdown[fruit]", false],
-          ["Picker / Dropdown[tea]", true],
-        ])
-      }).pipe(Effect.provide(withTree)),
+      expect(
+        tree
+          .filter((piece) => piece.name === "open")
+          .map((piece) => [piece.path.join(" / "), piece.value]),
+      ).toEqual([
+        ["Picker / Dropdown[fruit]", false],
+        ["Picker / Dropdown[tea]", true],
+      ])
+    }).pipe(Effect.provide(withTree)),
   )
 
   it.live("runs an effect for as long as it is mounted, inside a span that names it", () =>
@@ -210,49 +207,28 @@ describe("a component composed from enhancers, its view last and inline", () => 
     }).pipe(Effect.provide(withTree)),
   )
 
-  it("is called Component when nothing named it, and a group of enhancers runs on any props", () => {
-    expect(Unnamed.view.displayName).toBe("Component")
-    expect(Effect.isEffect(withHover(null))).toBe(true)
-  })
+  it.live("is called Component when its generator has no name, and a shared Effect is plain", () =>
+    Effect.gen(function* () {
+      expect([Unnamed.view.displayName, Effect.isEffect(hovering)]).toEqual(["Component", true])
+      yield* Testing.mount(Unnamed)
+      yield* Testing.findText("unnamed")
+    }).pipe(Effect.provide(withTree)),
+  )
 
-  it("is named after its constant, and its view can be drawn on its own", () => {
+  it("is named after its generator, and its view can be drawn on its own", () => {
     expect([ResetCounter.view.displayName, ResetCounter.view.at]).toEqual([
       "ResetCounter",
-      expect.stringContaining("composed.tsx"),
+      expect.stringContaining("components.tsx"),
     ])
     expect(
       ResetCounter.view({
         count: Reactive.succeed(3),
-        refused: Reactive.succeed(""),
+        phase: Reactive.succeed("idle"),
         onIncrement: Effect.void,
         onReset: Effect.void,
       }),
     ).toMatchObject({ tag: "section" })
   })
-
-  it.live(
-    "adds the props an Effect makes with withEffectProps, typed for the enhancers after it",
-    () =>
-      Effect.gen(function* () {
-        yield* Testing.mount(Dialog)
-        yield* Testing.findText("DRAFT")
-        yield* Testing.findText("seen")
-        yield* Testing.mount(Ten)
-        yield* Testing.findText("ten")
-        yield* Testing.mount(Numbered)
-        yield* Testing.findText("2 second")
-        yield* Testing.mount(View.mapProps(() => ({ name: "Ada" }))(Greeter))
-        yield* Testing.findText("HELLO ADA")
-
-        expect(Object.keys(Greeter.view.props)).toEqual(["name"])
-
-        yield* Testing.mount(Resettable)
-        yield* shows("Name", "Ada")
-        yield* Testing.click("button", "Reset")
-        yield* shows("Name", "")
-        yield* shows("Open", "false")
-      }).pipe(Effect.provide(withTree)),
-  )
 
   it("written in JSX outside any component, says so with its code", () => {
     expect(() => Dropdown({ label: "Alone", items: [], onPick: () => Effect.void })).toThrow(

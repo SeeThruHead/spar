@@ -32,7 +32,7 @@ describe("the JSX build check in a Bun build", () => {
 
   it.live("the Bun plugin also loads plain TypeScript, and builds it", () =>
     Effect.gen(function* () {
-      const result = yield* build("Composed.ts")
+      const result = yield* build("Plain.ts")
 
       expect(result.success).toBe(true)
     }),

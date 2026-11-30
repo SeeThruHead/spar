@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Props, Reactive, Router, compose, withProps, withQuery } from "spar"
+import { Component, Props, Reactive, Router } from "spar"
 import type { Query, View } from "spar"
 import type { Found, ServerUnreachable } from "./api.ts"
 import {
@@ -42,68 +42,94 @@ type Asked<R> = {
   ) => Effect.Effect<Query.Handle<Found, ServerUnreachable>, never, R>
 }
 
-const withSegment =
-  <Params, R>(kind: string, query: Asked<R>, pick: (params: Params) => string) =>
-  (props: { readonly params: Reactive.Reactive<Params> }) =>
-    Effect.map(query.ask(Reactive.map(props.params, pick)), (handle) => ({
-      kind,
-      label: Reactive.map(handle.result, labelOf),
-      status: Reactive.map(handle.result, statusOf),
-    }))
+const segment = <Params, R>(
+  kind: string,
+  query: Asked<R>,
+  params: Reactive.Reactive<Params>,
+  pick: (params: Params) => string,
+) =>
+  Effect.map(query.ask(Reactive.map(params, pick)), (handle) => ({
+    kind,
+    label: Reactive.map(handle.result, labelOf),
+    status: Reactive.map(handle.result, statusOf),
+  }))
 
-const withInner =
-  <Params, Path extends string, R>(
-    route: Router.Route<Params, Path>,
-    page: View.Component<{ readonly params: Reactive.Reactive<Params> }, never, R>,
-  ) =>
-  () =>
-    Effect.map(
-      Router.outlet({ routes: [Router.live(route, page)], otherwise: DeepMissingView }),
-      (inner) => ({ inner }),
+const inner = <Params, Path extends string, R>(
+  route: Router.Route<Params, Path>,
+  page: View.Component<{ readonly params: Reactive.Reactive<Params> }, never, R>,
+) =>
+  Effect.map(
+    Router.outlet({ routes: [Router.live(route, page)], otherwise: DeepMissingView }),
+    (shown) => ({ inner: shown }),
+  )
+
+const ReportPage = Component.make(
+  { params: Props.Reactive(Report) },
+  function* ReportPage({ params }) {
+    const report = yield* ReportQuery.ask(Reactive.map(params, (now) => now.report))
+    const author = yield* AuthorQuery.ask(
+      Reactive.map(report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
     )
 
-const ReportPage = compose(
-  withProps({ params: Props.Reactive(Report) }),
-  withQuery("report", ReportQuery, (props) => Reactive.map(props.params, (now) => now.report)),
-  withQuery("author", AuthorQuery, (props) =>
-    Reactive.map(props.report.result, (result) => Option.fromNullishOr(foundIn(result)?.authorId)),
+    return { report, author }
+  },
+  (props) => (
+    <section class="segment" aria-label="Report">
+      <h1>
+        <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
+      </h1>
+      <p>
+        <output aria-label="Report status">{Reactive.map(props.report.result, statusOf)}</output>
+      </p>
+      <p>
+        Written by{" "}
+        <output aria-label="Author name">{Reactive.map(props.author.result, labelOf)}</output>{" "}
+        <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
+      </p>
+    </section>
   ),
-)((props) => (
-  <section class="segment" aria-label="Report">
-    <h1>
-      <output aria-label="Report name">{Reactive.map(props.report.result, labelOf)}</output>
-    </h1>
-    <p>
-      <output aria-label="Report status">{Reactive.map(props.report.result, statusOf)}</output>
-    </p>
-    <p>
-      Written by{" "}
-      <output aria-label="Author name">{Reactive.map(props.author.result, labelOf)}</output>{" "}
-      <output aria-label="Author status">{Reactive.map(props.author.result, statusOf)}</output>
-    </p>
-  </section>
-))
+)
 
-const Reports = compose(
-  withProps({ params: Props.Reactive(Member) }),
-  withSegment("Reports", ReportsQuery, (now: typeof Member.Type) => now.member),
-  withInner(reportRoute, ReportPage),
-)(SegmentView)
+const Reports = Component.make(
+  { params: Props.Reactive(Member) },
+  function* Reports({ params }) {
+    return {
+      ...(yield* segment("Reports", ReportsQuery, params, (now) => now.member)),
+      ...(yield* inner(reportRoute, ReportPage)),
+    }
+  },
+  SegmentView,
+)
 
-const MemberSegment = compose(
-  withProps({ params: Props.Reactive(Member) }),
-  withSegment("Member", MemberQuery, (now: typeof Member.Type) => now.member),
-  withInner(reportsRoute, Reports),
-)(SegmentView)
+const MemberSegment = Component.make(
+  { params: Props.Reactive(Member) },
+  function* MemberSegment({ params }) {
+    return {
+      ...(yield* segment("Member", MemberQuery, params, (now) => now.member)),
+      ...(yield* inner(reportsRoute, Reports)),
+    }
+  },
+  SegmentView,
+)
 
-const TeamSegment = compose(
-  withProps({ params: Props.Reactive(Team) }),
-  withSegment("Team", TeamQuery, (now: typeof Team.Type) => now.team),
-  withInner(memberRoute, MemberSegment),
-)(SegmentView)
+const TeamSegment = Component.make(
+  { params: Props.Reactive(Team) },
+  function* TeamSegment({ params }) {
+    return {
+      ...(yield* segment("Team", TeamQuery, params, (now) => now.team)),
+      ...(yield* inner(memberRoute, MemberSegment)),
+    }
+  },
+  SegmentView,
+)
 
-export const OrgSegment = compose(
-  withProps({ params: Props.Reactive(Org) }),
-  withSegment("Organisation", OrgQuery, (now: typeof Org.Type) => now.org),
-  withInner(teamRoute, TeamSegment),
-)(SegmentView)
+export const OrgSegment = Component.make(
+  { params: Props.Reactive(Org) },
+  function* OrgSegment({ params }) {
+    return {
+      ...(yield* segment("Organisation", OrgQuery, params, (now) => now.org)),
+      ...(yield* inner(teamRoute, TeamSegment)),
+    }
+  },
+  SegmentView,
+)

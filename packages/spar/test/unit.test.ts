@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Ref, Schema } from "effect"
-import { Store, View, compose, withProps } from "spar"
+import { Component, Store } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { PairView, TallyView } from "./units.tsx"
@@ -17,34 +17,39 @@ class TallyStore extends Store.Tag<TallyStore>()("test/Tally", {
 }) {}
 
 const Tally = TallyStore.with(
-  compose(
-    withProps({ label: Schema.String }),
-    Effect.fnUntraced(function* ({ label }) {
+  Component.make(
+    { label: Schema.String },
+    function* TallyCounter({ label }) {
       const store = yield* TallyStore
 
       return { label, count: store.select.count, onAdd: store.commands.added(1) }
-    }),
-  )(TallyView),
+    },
+    TallyView,
+  ),
 )
 
 const Lone = TallyStore.with(
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* Lone() {
       const store = yield* TallyStore
 
       return { label: "plums", count: store.select.count, onAdd: store.commands.added(1) }
-    }),
-  )(TallyView),
+    },
+    TallyView,
+  ),
 )
 
-const Pair = compose(
-  Effect.fnUntraced(function* () {
+const Pair = Component.make(
+  {},
+  function* Pair() {
     return {
-      first: yield* View.child(Tally, { label: "apples" }),
-      second: yield* View.child(Tally, { label: "pears" }),
+      first: yield* Tally.mount({ label: "apples" }),
+      second: yield* Tally.mount({ label: "pears" }),
     }
-  }),
-)(PairView)
+  },
+  PairView,
+)
 
 const registering = (seen: Ref.Ref<ReadonlyArray<string>>) => ({
   keepStates: 0,

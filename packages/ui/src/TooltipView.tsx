@@ -1,12 +1,13 @@
 import { Schema } from "effect"
-import { Overlay, View } from "spar"
+import { Component, Overlay } from "spar"
 
-export const TooltipBubbleView = View.make(
-  "TooltipBubbleView",
+export const TooltipBubbleView = Component.make(
   { id: Schema.String, text: Schema.String, place: Overlay.Placement },
-  ({ id, text, place }) => (
-    <div id={id} role="tooltip" class="spar-tooltip" style={place}>
-      {text}
-    </div>
-  ),
+  function TooltipBubbleView({ id, text, place }) {
+    return (
+      <div id={id} role="tooltip" class="spar-tooltip" style={place}>
+        {text}
+      </div>
+    )
+  },
 )

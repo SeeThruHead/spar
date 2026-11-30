@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { sparDevtools } from "spar/devtools/vite"
 import { describeServices } from "../src/transform/services.ts"
 
-const composed = `import { compose, withStore, withQuery } from "spar"
+const made = `import { Component } from "spar"
 
-const withAgent = Effect.fnUntraced(function* (props) {
+const agent = Effect.fnUntraced(function* () {
   const outbox = yield* Outbox.Outbox
   const router = yield* Router.Router
   const again = yield* Outbox.Outbox
@@ -15,43 +15,51 @@ const withAgent = Effect.fnUntraced(function* (props) {
   return { outbox, router, again, lower, made, called }
 })
 
-export const Sidebar = compose(
-  withStore(BoardStore, (store) => ({ board: store.select.board })),
-  withQuery("record", RecordQuery, (props) => props.name),
-  withAgent,
-  withStore(store, (found) => found),
-)((props) => <nav />)
+export const Sidebar = Component.make(
+  {},
+  function* Sidebar() {
+    const board = yield* BoardStore
+    const record = yield* RecordQuery.ask("name")
 
-export const Plain = compose(() => Effect.succeed({}))(PlainView)
+    return { board, record, ...(yield* agent) }
+  },
+  (props) => <nav />,
+)
+
+export const Plain = Component.make({}, function Plain() { return <p /> })
 `
 
-describe("naming the services a composed component uses, for the inspector", () => {
-  it("puts them first in its enhancers, from withStore, withQuery and what its own enhancers yield", () => {
-    const described = describeServices("Sidebar.tsx", composed)
+describe("naming the services a component uses, for the inspector", () => {
+  it("wraps each component in the services its Effect and the Effects it yields name", () => {
+    const described = describeServices("Sidebar.tsx", made)
 
     expect(described).toContain(
-      `compose(\n  __sparUses(["BoardStore","RecordQuery","Outbox.Outbox","Router.Router"]), withStore(BoardStore`,
+      `__sparComponent.uses(["BoardStore","RecordQuery","Outbox.Outbox","Router.Router"], Component.make(`,
     )
-    expect(described).toContain(`compose(__sparUses([]), () => Effect.succeed({}))(PlainView)`)
-    expect(described.startsWith(`import { uses as __sparUses } from "spar"; import`)).toBe(true)
-    expect(described.split("\n")).toHaveLength(composed.split("\n").length)
+    expect(described).toContain(
+      `__sparComponent.uses([], Component.make({}, function Plain() { return <p /> }))`,
+    )
+    expect(
+      described.startsWith(`import { Component as __sparComponent } from "spar"; import`),
+    ).toBe(true)
+    expect(described.split("\n")).toHaveLength(made.split("\n").length)
     expect(describeServices("plain.ts", "export const a = 1")).toBe("export const a = 1")
   })
 
   it("the dev plugin only rewrites the app's own files that make components", () => {
     expect(sparDevtools().enforce).toBe("pre")
-    expect(sparDevtools().transform(composed, "/app/src/Sidebar.tsx")?.code).toContain(
-      `__sparUses(["BoardStore"`,
+    expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.code).toContain(
+      `__sparComponent.uses(["BoardStore"`,
     )
-    expect(sparDevtools().transform(composed, "/app/src/Sidebar.tsx")?.map).toBeNull()
-    expect(sparDevtools().transform(composed, "/app/src/Sidebar.tsx?v=2")?.code).toContain(
-      "__sparUses",
+    expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.map).toBeNull()
+    expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx?v=2")?.code).toContain(
+      "__sparComponent",
     )
-    expect(sparDevtools().transform(composed, "/app/node_modules/pkg/Sidebar.tsx")).toBeNull()
-    expect(sparDevtools().transform(composed, "/app/src/styles.css")).toBeNull()
+    expect(sparDevtools().transform(made, "/app/node_modules/pkg/Sidebar.tsx")).toBeNull()
+    expect(sparDevtools().transform(made, "/app/src/styles.css")).toBeNull()
     expect(sparDevtools().transform("export const a = 1", "/app/src/a.ts")).toBeNull()
-    expect(sparDevtools().transform("compose(withProps({}))(V)", "/app/src/b.ts")?.code).toBe(
-      `import { uses as __sparUses } from "spar"; compose(__sparUses([]), withProps({}))(V)`,
+    expect(sparDevtools().transform("Component.make({}, V)", "/app/src/b.ts")?.code).toBe(
+      `import { Component as __sparComponent } from "spar"; __sparComponent.uses([], Component.make({}, V))`,
     )
   })
 })

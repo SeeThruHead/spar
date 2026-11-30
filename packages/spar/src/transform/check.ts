@@ -1,7 +1,6 @@
 import { Array, Schema } from "effect"
 import { parseSync } from "oxc-parser"
 import * as Diagnostics from "../Diagnostics.ts"
-import { propslessFirstEnhancers, untypedEnhancers } from "./enhancers.ts"
 import { unprovided } from "./requirements.ts"
 import type { Source } from "./requirements.ts"
 
@@ -11,8 +10,6 @@ export type Violation = {
     | "no-effect-run-in-views"
     | "views-need-a-schema"
     | "child-needs-a-service"
-    | "enhancers-typed-or-wrapped"
-    | "first-enhancer-takes-props"
   readonly code: Diagnostics.Code
   readonly message: string
   readonly file: string
@@ -32,30 +29,13 @@ const isEffectCall = Schema.is(
   }),
 )
 
-const isViewMake = Schema.is(
+const isComponentMake = Schema.is(
   Schema.Struct({
     type: Schema.Literal("CallExpression"),
     callee: Schema.Struct({
-      object: Schema.Struct({ name: Schema.Literal("View") }),
+      object: Schema.Struct({ name: Schema.Literal("Component") }),
       property: Schema.Struct({ name: Schema.Literal("make") }),
     }),
-  }),
-)
-
-const isComposedView = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      type: Schema.Literal("CallExpression"),
-      callee: Schema.Struct({ name: Schema.Literal("compose") }),
-    }),
-  }),
-)
-
-const isFor = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("JSXElement"),
-    openingElement: Schema.Struct({ name: Schema.Struct({ name: Schema.Literal("For") }) }),
   }),
 )
 
@@ -66,24 +46,19 @@ const codes = {
   "views-need-a-schema": "SPAR_VIEW_WITHOUT_SCHEMA",
   "no-effect-run-in-views": "SPAR_EFFECT_RUN_IN_VIEW",
   "child-needs-a-service": "SPAR_CHILD_NEEDS_A_SERVICE",
-  "enhancers-typed-or-wrapped": "SPAR_ENHANCER_UNTYPED",
-  "first-enhancer-takes-props": "SPAR_FIRST_ENHANCER_PROPSLESS",
 } as const satisfies Record<Violation["rule"], Diagnostics.Code>
 
-type Where = "outside" | "view" | "hole" | "listed"
+type Where = "outside" | "view" | "hole"
 
 const jsxRule: Readonly<Record<Where, ReadonlyArray<Violation["rule"]>>> = {
   outside: ["views-need-a-schema"],
   view: [],
   hole: ["jsx-only-in-views"],
-  listed: ["jsx-only-in-views"],
 }
 
 const inside = (node: unknown, type: string, key: string, where: Where): Where => {
-  if (isViewMake(node)) return key === "arguments" ? "view" : where
-  if (isComposedView(node)) return key === "arguments" ? "view" : where
-  if (isFor(node) && key === "children") return "listed"
-  if (type === "JSXExpressionContainer") return where === "listed" ? "view" : "hole"
+  if (isComponentMake(node)) return key === "arguments" ? "view" : where
+  if (type === "JSXExpressionContainer") return "hole"
   if (type === "CallExpression" && key === "arguments") return "hole"
 
   return where
@@ -125,16 +100,9 @@ const locate = (
 
 export const check = (file: string, source: string): ReadonlyArray<Violation> => {
   const program: unknown = parseSync(file, source).program
-  const found: ReadonlyArray<readonly [Violation["rule"], number]> = [
-    ...visit(program, "outside"),
-    ...untypedEnhancers(program).map((offset) => ["enhancers-typed-or-wrapped", offset] as const),
-    ...propslessFirstEnhancers(program).map(
-      (offset) => ["first-enhancer-takes-props", offset] as const,
-    ),
-  ]
 
   return [
-    ...found.map(([rule, offset]) => ({
+    ...visit(program, "outside").map(([rule, offset]) => ({
       rule,
       code: codes[rule],
       message: `${Diagnostics.all[codes[rule]].what} ${Diagnostics.all[codes[rule]].fix}`,

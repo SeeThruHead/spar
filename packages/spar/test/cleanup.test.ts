@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Exit, pipe, Schema, Scope, Stream, SubscriptionRef } from "effect"
-import { Events, Reactive, UiState, compose } from "spar"
+import { Component, Events, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { ListView, RowView } from "./cleanup.tsx"
 import type { Item } from "./cleanup.tsx"
 
-const List = (
+const makeList = (
   items: SubscriptionRef.SubscriptionRef<ReadonlyArray<Item>>,
   shared: SubscriptionRef.SubscriptionRef<string>,
 ) =>
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* List() {
       const marked = yield* UiState.make("marked", Schema.Boolean, false)
       const picks = yield* UiState.make("picks", Schema.Finite, 0)
       const sharedNow = Reactive.fromSubscriptionRef(shared)
@@ -40,8 +41,9 @@ const List = (
           ),
         ),
       }
-    }),
-  )(ListView)
+    },
+    ListView,
+  )
 
 const started = Effect.gen(function* () {
   const items = yield* SubscriptionRef.make<ReadonlyArray<Item>>([
@@ -51,7 +53,7 @@ const started = Effect.gen(function* () {
   const shared = yield* SubscriptionRef.make("first")
   const scope = yield* Scope.make()
 
-  yield* Scope.provide(Testing.mount(List(items, shared)), scope)
+  yield* Scope.provide(Testing.mount(makeList(items, shared)), scope)
   yield* Testing.findText("Alpha")
 
   return { items, shared, unmount: Scope.close(scope, Exit.void) }

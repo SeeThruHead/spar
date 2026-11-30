@@ -16,7 +16,7 @@ Use `effect/socket`. Decode each message with a Schema, then either show it
 
 ## Close something on Escape or an outside press
 
-<<< apps/demo/src/mail/Thread.ts#closedOnEscapeOrOutside
+<<< apps/demo/src/mail/Thread.tsx#closedOnEscapeOrOutside
 
 and stop presses inside from reaching the document: `<span onPointerdown={Events.stop([])}>`.
 For a layer above the page use `View.portal` with `Overlay.dismissable`.

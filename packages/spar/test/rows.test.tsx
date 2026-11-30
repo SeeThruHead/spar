@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
-import { Effect, Schema } from "effect"
-import { For, Reactive, Store, compose, withStore } from "spar"
+import { Effect, Schema, pipe } from "effect"
+import { Component, Props, Reactive, Store } from "spar"
 import * as Testing from "spar/testing"
 import * as Cell from "../src/internal/cell.ts"
 import { changedOne } from "../src/internal/rows.ts"
@@ -48,30 +48,51 @@ class Listed extends Store.Tag<Listed>()("test/Listed", {
   selectors: { rows: Store.selector(Schema.Array(Row), (state: State) => state.rows) },
 }) {}
 
-const List = compose(withStore(Listed, (store) => ({ rows: store.select.rows })))((props) => (
-  <ul>
-    <For each={props.rows} by={(row) => row.id}>
-      {(row) => <li>{Reactive.map(row, (now) => now.label)}</li>}
-    </For>
-  </ul>
-))
+const Label = Component.make({ row: Props.Reactive(Row) }, function Label({ row }) {
+  return <li>{Reactive.map(row, (now) => now.label)}</li>
+})
+
+const List = Component.make(
+  {},
+  function* List() {
+    const store = yield* Listed
+
+    return {
+      rows: yield* pipe(
+        store.select.rows,
+        Reactive.mapBy(
+          (row: Row) => row.id,
+          Label,
+          (row) => ({ row }),
+        ),
+      ),
+    }
+  },
+  (props) => <ul>{props.rows}</ul>,
+)
 
 const keyed = Cell.make(0)
 
-const Counted = compose(withStore(Listed, (store) => ({ rows: store.select.rows })))((props) => (
-  <ul>
-    <For
-      each={props.rows}
-      by={(row) => {
-        keyed.write(keyed.read() + 1)
+const countedKey = (row: Row): string => {
+  keyed.write(keyed.read() + 1)
 
-        return row.id
-      }}
-    >
-      {(row) => <li>{Reactive.map(row, (now) => now.label)}</li>}
-    </For>
-  </ul>
-))
+  return row.id
+}
+
+const Counted = Component.make(
+  {},
+  function* Counted() {
+    const store = yield* Listed
+
+    return {
+      rows: yield* pipe(
+        store.select.rows,
+        Reactive.mapBy(countedKey, Label, (row) => ({ row })),
+      ),
+    }
+  },
+  (props) => <ul>{props.rows}</ul>,
+)
 
 const keysSince = (before: number) => keyed.read() - before
 

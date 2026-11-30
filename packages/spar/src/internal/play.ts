@@ -74,8 +74,8 @@ const settledFrom = (body: HTMLElement, watch: Watch): Effect.Effect<void, NotSe
     )
   })
 
-export const play = Effect.fnUntraced(function* <R>(
-  component: View.Component<App.NoProps, never, R>,
+export const play = Effect.fnUntraced(function* <R = never>(
+  component: View.Mountable<App.NoProps, never, R>,
 ): Effect.fn.Return<Play, never, Scope.Scope | Exclude<R, App.Frame>> {
   const memory = page()
   const body = memory.target.ownerDocument.body

@@ -19,8 +19,8 @@ That is the whole of it. Provide `OrdersQuery.live` where the app is mounted and
 
 What Spar does with it:
 
-1. `ask` (which `withQuery` calls) returns at once with a handle: `result`, a reactive Effect
-   `AsyncResult`, and `refetch`. No enhancer waits for data.
+1. `yield* TheQuery.ask(input)` returns at once with a handle: `result`, a reactive Effect
+   `AsyncResult`, and `refetch`. No component's Effect waits for data.
 2. Because nothing waits, the parent goes straight on to draw its children, and they draw theirs.
    Every query in the tree is reached in one pass, and every query with an input starts then,
    together.
@@ -64,7 +64,9 @@ mounted while only its params change and gives it the params as a reactive value
 query wants as its input. In the showcase each segment asks for its own data from its params and
 places the next segment's outlet:
 
-<<< apps/sidebar/src/DeepPage.tsx#withInner
+<<< apps/sidebar/src/DeepPage.tsx#segment
+
+<<< apps/sidebar/src/DeepPage.tsx#inner
 
 <<< apps/sidebar/src/DeepPage.tsx#OrgSegment
 
@@ -94,7 +96,7 @@ a heading on the same page, and a click with a modifier key are left to the brow
 
 ## Loading a page's code when it is first shown
 
-<<< apps/sidebar/src/Shell.tsx#withPage
+<<< apps/sidebar/src/Shell.tsx#pages
 
 `View.split` shows the placeholder, a view that takes the same props, until the code has
 arrived. Routes, param Schemas and query classes stay in the main bundle because the query layers
@@ -115,12 +117,12 @@ and stays `loading` until the schedule gives up.
 One thing: a component whose Effect waits. Everything below it mounts late, so their queries
 start late.
 
-- The build refuses a wait written straight into an enhancer inside `compose(...)`: `yield*` of
+- The build refuses a wait written straight into a component's generator: `yield*` of
   `Effect.sleep`, `Effect.promise`, `Effect.tryPromise`, `Effect.callback`, `Deferred.await`,
   `Fiber.join` (rule `no-waiting-in-components`). A wait in a handler, in a service's Effect or
   anywhere outside a component is fine.
 - The build cannot see a wait behind a call such as `yield* server.describe(name)`, or in an
-  enhancer written outside the `compose(...)` call. For that,
+  Effect written outside the component and yielded in it. For that,
   any component that takes a frame or more before its children can mount gets a `waited` entry in
   the log with its name and the milliseconds, and `spar.waited_ms` on its span.
 

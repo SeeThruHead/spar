@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Deferred, Effect, Layer, Ref, Schema, pipe } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Reactive, Store, UiState, View, compose, withProps } from "spar"
+import { Component, Reactive, Store, UiState, View } from "spar"
 import { eventually, find, findText, gone, mount } from "spar/testing"
 import {
   BoardView,
@@ -79,8 +79,9 @@ const layer = Layer.mergeAll(Board.layer, Probe.layer).pipe(
   Layer.provide(SecureRandom.layerWebCrypto),
 )
 
-const BoardPanel = compose(
-  Effect.fnUntraced(function* () {
+const BoardPanel = Component.make(
+  {},
+  function* BoardPanel() {
     const board = yield* Board
     const probe = yield* Probe
 
@@ -98,39 +99,44 @@ const BoardPanel = compose(
       ),
       onAdd: board.commands.added({ label: "From the button" }),
     }
-  }),
-)(BoardView)
+  },
+  BoardView,
+)
 
-const Details = compose(
-  withProps({ note: Schema.String }),
-  Effect.fnUntraced(function* ({ note }) {
+const Details = Component.make(
+  { note: Schema.String },
+  function* Details({ note }) {
     const probe = yield* Probe
 
     yield* Ref.update(probe.mounts, (count) => count + 1)
     yield* Effect.addFinalizer(() => Ref.update(probe.unmounts, (count) => count + 1))
 
     return { note }
-  }),
-)(DetailsView)
+  },
+  DetailsView,
+)
 
-const Disclosure = compose(
-  Effect.fnUntraced(function* () {
+const Disclosure = Component.make(
+  {},
+  function* Disclosure() {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     return { open, details: yield* pipe(open, Reactive.when(Details, { note: "Now you see me" })) }
-  }),
-)(DisclosureView)
+  },
+  DisclosureView,
+)
 
-const Loaded = compose(
-  withProps({ id: Schema.String }),
-  Effect.fnUntraced(function* ({ id }) {
+const Loaded = Component.make(
+  { id: Schema.String },
+  function* Loaded({ id }) {
     const probe = yield* Probe
 
     yield* Effect.annotateCurrentSpan("report.id", id)
 
     return { title: yield* Deferred.await(probe.loaded) }
-  }),
-)(LoadedView)
+  },
+  LoadedView,
+)
 
 const Loader = pipe(Loaded, View.recover(LoadFailed, FailedView), View.pending(LoadingView))
 
@@ -143,7 +149,7 @@ const labels = Effect.sync(() => screen.getAllByRole("listitem").map((node) => n
 
 const LoaderStory = pipe(
   LoaderPage.view,
-  View.mapProps(() => ({ title: "Sample title" })),
+  View.mapProps(() => ({ id: "report", title: "Sample title" })),
 )
 
 const failedLoadIsShown = Effect.gen(function* () {

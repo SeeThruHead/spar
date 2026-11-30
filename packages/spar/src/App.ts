@@ -20,7 +20,8 @@ import { live } from "./internal/rendererIn.ts"
 import * as Renderer from "./Renderer.ts"
 import { Inspector } from "./Store.ts"
 import type { Router } from "./Router.ts"
-import type { Component } from "./View.ts"
+import type { Mountable } from "./View.ts"
+import { child } from "./internal/viewParts.ts"
 
 export { CrashReporter } from "./internal/crash.ts"
 export type { Where as CrashWhere } from "./internal/crash.ts"
@@ -62,10 +63,10 @@ const continued = (state: Dehydrated) =>
   })
 
 const rehearsal =
-  <R>(component: Component<NoProps, never, R>, context: Context.Context<Exclude<R, Frame>>) =>
+  <R>(component: Mountable<NoProps, never, R>, context: Context.Context<Exclude<R, Frame>>) =>
   (memory: Layer.Layer<Router>): Effect.Effect<void> =>
     Effect.flatMap(Layer.build(memory), (router) =>
-      Effect.flatMap(component.mount({}), toHtml).pipe(
+      Effect.flatMap(child(component, {}), toHtml).pipe(
         Effect.provide(router),
         Effect.provideService(Frame, noPage),
         Effect.provideService(OnServer, true),
@@ -120,7 +121,7 @@ const scheduled = <A, E, R>(running: Effect.Effect<A, E, R>): Effect.Effect<A, E
   )
 
 const started = <R, LayerError>(
-  component: Component<NoProps, never, R>,
+  component: Mountable<NoProps, never, R>,
   options: Options<R, LayerError>,
   existing: (target: Dom.Host) => Dom.Cursor | undefined,
   state: Dehydrated,
@@ -147,7 +148,7 @@ const started = <R, LayerError>(
 
       return Effect.andThen(
         Effect.map(Effect.service(UiTree), (tree) => tree.restore(state.ui)),
-        component.mount({}),
+        child(component, {}),
       ).pipe(
         Effect.flatMap((element) =>
           renderInto(element, { parent: target, before: null, namespace: "html" }, claim),
@@ -198,14 +199,14 @@ const started = <R, LayerError>(
   )
 }
 
-export const mount = <R, LayerError = never>(
-  component: Component<NoProps, never, R>,
+export const mount = <R = never, LayerError = never>(
+  component: Mountable<NoProps, never, R>,
   options: Options<R, LayerError>,
 ): Effect.Effect<never, LayerError> =>
   started(component, options, () => undefined, nothingSent, "App.mount")
 
-export const hydrate = <R, LayerError = never>(
-  component: Component<NoProps, never, R>,
+export const hydrate = <R = never, LayerError = never>(
+  component: Mountable<NoProps, never, R>,
   options: Options<R, LayerError>,
 ): Effect.Effect<never, LayerError> =>
   Effect.suspend(() =>

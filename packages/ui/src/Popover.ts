@@ -1,16 +1,16 @@
 import { Effect, pipe, Schema } from "effect"
-import { Handle, Overlay, Props, Reactive, UiState, View, compose, withProps } from "spar"
+import { Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import { PopoverPanelView, PopoverView } from "./PopoverView.tsx"
 
 const Panel = pipe(
-  compose(
-    withProps({
+  Component.make(
+    {
       label: Schema.String,
       content: Props.Element,
       anchor: Props.Handle,
       onClose: Props.Action,
-    }),
-    Effect.fnUntraced(function* ({ label, content, anchor, onClose }) {
+    },
+    function* PopoverPanel({ label, content, anchor, onClose }) {
       const panel = yield* Handle.make
       const place = yield* Overlay.position(anchor)
 
@@ -18,14 +18,15 @@ const Panel = pipe(
       yield* Effect.forkScoped(Handle.focus(panel))
 
       return { label, place, panel, content }
-    }),
-  )(PopoverPanelView),
+    },
+    PopoverPanelView,
+  ),
   View.portal,
 )
 
-export const Popover = compose(
-  withProps({ label: Schema.String, text: Schema.String, content: Props.Element }),
-  Effect.fnUntraced(function* (props) {
+export const Popover = Component.make(
+  { label: Schema.String, text: Schema.String, content: Props.Element },
+  function* Popover(props) {
     const open = yield* UiState.make("open", Schema.Boolean, false)
     const trigger = yield* Handle.make
     const panel = yield* pipe(
@@ -46,5 +47,6 @@ export const Popover = compose(
       onToggle: UiState.update(open, (shown) => !shown),
       panel,
     }
-  }),
-)(PopoverView)
+  },
+  PopoverView,
+)

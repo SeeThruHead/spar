@@ -26,7 +26,7 @@ import { fromCell, map } from "./internal/reactive.ts"
 import type { Reactive } from "./internal/reactive.ts"
 import * as Props from "./internal/props.ts"
 import * as Timeline from "./Timeline.ts"
-import { child } from "./View.ts"
+import { child } from "./internal/viewParts.ts"
 import type { Mountable } from "./View.ts"
 
 const TypeId = "~spar/Route"

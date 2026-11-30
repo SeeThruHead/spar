@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, SubscriptionRef } from "effect"
-import { App, Markup, Reactive, Renderer, Server, compose } from "spar"
+import { App, Component, Markup, Reactive, Renderer, Server } from "spar"
+import { jsx } from "spar/jsx-runtime"
 import * as Testing from "spar/testing"
 import { ArticleView } from "./markup.tsx"
 
@@ -16,9 +17,9 @@ describe("trusted markup", () => {
   it.live("is put in the element as HTML, and again when it changes", () =>
     Effect.gen(function* () {
       const body = yield* SubscriptionRef.make(first)
-      const Article = compose(() => Effect.succeed({ body: Reactive.fromSubscriptionRef(body) }))(
-        ArticleView,
-      )
+      const Article = Component.make({}, function Article() {
+        return jsx(ArticleView, { body: Reactive.fromSubscriptionRef(body) })
+      })
 
       yield* Testing.mount(Article)
       expect(article()?.innerHTML).toBe("<h2>Why</h2><p>Because <em>types</em>.</p>")
@@ -30,7 +31,9 @@ describe("trusted markup", () => {
 
   it.live("is drawn on the server, and hydrating keeps the nodes the server sent", () =>
     Effect.gen(function* () {
-      const Article = compose(() => Effect.succeed({ body: Reactive.succeed(first) }))(ArticleView)
+      const Article = Component.make({}, function Article() {
+        return jsx(ArticleView, { body: Reactive.succeed(first) })
+      })
       const html = yield* Server.renderToString(Article, { layer: Renderer.html })
       const target = document.createElement("div")
 

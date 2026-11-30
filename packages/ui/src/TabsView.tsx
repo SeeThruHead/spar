@@ -1,8 +1,7 @@
 import { Schema } from "effect"
-import { Props, View } from "spar"
+import { Component, Props } from "spar"
 
-export const TabView = View.make(
-  "TabView",
+export const TabView = Component.make(
   {
     id: Schema.String,
     title: Schema.String,
@@ -12,48 +11,52 @@ export const TabView = View.make(
     onSelect: Props.Handler("click"),
     onKey: Props.Handler("keydown"),
   },
-  (props) => (
-    <button
-      ref={props.handle}
-      type="button"
-      role="tab"
-      id={`${props.id}-tab`}
-      aria-controls={`${props.id}-panel`}
-      aria-selected={props.selected}
-      tabIndex={props.tabIndex}
-      onClick={props.onSelect}
-      onKeydown={props.onKey}
-    >
-      {props.title}
-    </button>
-  ),
+  function TabView(props) {
+    return (
+      <button
+        ref={props.handle}
+        type="button"
+        role="tab"
+        id={`${props.id}-tab`}
+        aria-controls={`${props.id}-panel`}
+        aria-selected={props.selected}
+        tabIndex={props.tabIndex}
+        onClick={props.onSelect}
+        onKeydown={props.onKey}
+      >
+        {props.title}
+      </button>
+    )
+  },
 )
 
-export const TabPanelView = View.make(
-  "TabPanelView",
+export const TabPanelView = Component.make(
   { id: Schema.String, hidden: Props.Reactive(Schema.Boolean), content: Props.Element },
-  ({ id, hidden, content }) => (
-    <div
-      role="tabpanel"
-      id={`${id}-panel`}
-      aria-labelledby={`${id}-tab`}
-      hidden={hidden}
-      tabIndex={0}
-    >
-      {content}
-    </div>
-  ),
+  function TabPanelView({ id, hidden, content }) {
+    return (
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-tab`}
+        hidden={hidden}
+        tabIndex={0}
+      >
+        {content}
+      </div>
+    )
+  },
 )
 
-export const TabsView = View.make(
-  "TabsView",
+export const TabsView = Component.make(
   { label: Schema.String, tabs: Schema.Array(Props.Element), panels: Schema.Array(Props.Element) },
-  ({ label, tabs, panels }) => (
-    <div class="spar-tabs">
-      <div role="tablist" aria-label={label}>
-        {tabs}
+  function TabsView({ label, tabs, panels }) {
+    return (
+      <div class="spar-tabs">
+        <div role="tablist" aria-label={label}>
+          {tabs}
+        </div>
+        {panels}
       </div>
-      {panels}
-    </div>
-  ),
+    )
+  },
 )

@@ -25,16 +25,15 @@ returns.
 Rules out: stale closures, dependency arrays, memoization, and every bug that comes from a
 component function running again.
 
-## 2. A component is enhancers that make its props, then a pure view
+## 2. A component is an Effect that builds its props, then a pure view
 
-`compose(...enhancers)((props) => <jsx />)`. Each enhancer is a plain function from the props so
-far to an Effect of the props it adds; `withProps(fields)` declares the props a parent gives, with
-a Schema for each, and a first enhancer that asks for props any other way does not compile. The
-enhancers are ordinary Effect code. They run once when the component mounts, in the component's
-own scope, and everything they started is cancelled when the component unmounts. The view comes
-last, inline, and only draws: it cannot reach a service, and outside `compose` the build rejects a
-view written as a plain function (use `View.make(name, fields, draw)` there). Every component keeps
-its view as `.view`, so a test or a story can render it with sample props.
+`Component.make(props, function* Name() { ... }, (props) => <jsx />)`. The props a parent gives are
+a record of Schemas. The generator is ordinary Effect code: it yields stores, UI state, queries and
+any Effect of your own, and returns the props for the view. It runs once when the component
+mounts, in the component's own scope, and everything it started is cancelled when the component
+unmounts. Shared behaviour is a plain Effect that returns props, yielded where it is wanted. The
+view comes last and only draws: it cannot reach a service. Every component keeps its view as
+`.view`, so a test or a story can render it with sample props.
 
 Rules out: hook ordering rules, effects that run again, leaked subscriptions and timers, views that
 fetch, and services smuggled into a view.
@@ -52,7 +51,7 @@ Rules out: a load failure nobody handles and a missing provider. Both are compil
 TypeScript gives every JSX expression the same type, so a child written as a tag cannot add its
 errors and services to its parent's type. Two things close that hole. A component that can still
 fail cannot be written as a tag at all: recover its error inside it with `View.recover`, or mount it
-from the parent's Effect with `View.child`, `Reactive.mapBy`, `Reactive.when` or `Router.outlet`,
+from the parent's Effect with `Child.mount(props)`, `Reactive.mapBy`, `Reactive.when` or `Router.outlet`,
 which keep its type. And the Vite build reads the code, follows components across files to the
 layer given to `App.mount`, and stops with `SPAR_CHILD_NEEDS_A_SERVICE` when a child written as a
 tag needs a service nothing above it provides.
@@ -130,7 +129,7 @@ Rules out: rules that hold only while everyone remembers them.
 
 ## 12. One way to do each thing
 
-The surface is `compose` with its enhancers, and these modules: App, Backend, Diagnostics, Events,
+The surface is `Component.make`, and these modules: App, Backend, Diagnostics, Events,
 Form, Handle, Markup, Outbox, Overlay, Props, Query, Reactive, Renderer, Router, Server, State,
 Store, Tabs, Timeline, UiState and View, plus `spar/testing` and the devtools under
 `spar/devtools`. Timers are Effect's schedules and websockets are `effect/socket`; Spar adds no
@@ -143,8 +142,8 @@ Rules out: two styles of the same app in one codebase.
 Nothing that is data can be declared with a TypeScript type alone. Each of these takes a Schema, and
 the plain form does not compile or does not build:
 
-- a view's props (`View.make(name, fields, draw)`; a function that just returns JSX is rejected by
-  the build outside `compose`), and a component's outer props (`withProps(fields)`);
+- a component's props (the first argument of `Component.make`; a function that just returns JSX
+  outside it is rejected by the build);
 - UI state (`UiState.make(name, schema, initial)`);
 - a store's state, each command's payload and each selector's output;
 - a route's params, whenever its path has any, and the Schema must name every one of them;
@@ -223,9 +222,9 @@ and agents do it over MCP or from a shell.
 - A reducer names its state type: `Store.action(Schema, (state: State, payload) => ...)`.
 - Two things types cannot catch were dropped: seeding UI state from a one-off read of a store, and
   an aliased `Effect.run` in a view file.
-- Refs are `Handle` values, not an enhancer, because the component's Effect has to hold the handle
-  to act on it.
-- A span per component is automatic (named after the view), so there is no `withSpan`.
+- Refs are `Handle` values made in the component's Effect, because that Effect has to hold the
+  handle to act on it.
+- A span per component is automatic (named after its generator), so there is no `withSpan`.
 - Two internal modules are allowed to mutate, each behind a pure-looking interface: `internal/dom.ts`
   (all DOM writes) and `internal/cell.ts` (the value cell under reactive values). The first
   benchmark took 10.7 seconds for 10,000 rows with a stream and a fiber per binding, but that

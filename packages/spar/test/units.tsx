@@ -1,94 +1,106 @@
 import { Schema } from "effect"
-import { Props, Router, View } from "spar"
+import { Component, Props, Router } from "spar"
 
-export const TallyView = View.make(
-  "Tally",
+export const TallyView = Component.make(
   { label: Schema.String, count: Props.Reactive(Schema.Finite), onAdd: Props.Action },
-  ({ label, count, onAdd }) => (
-    <p>
-      <output aria-label={`${label} count`}>{count}</output>
-      <button type="button" onClick={onAdd}>
-        Add to {label}
-      </button>
-    </p>
-  ),
+  function Tally({ label, count, onAdd }) {
+    return (
+      <p>
+        <output aria-label={`${label} count`}>{count}</output>
+        <button type="button" onClick={onAdd}>
+          Add to {label}
+        </button>
+      </p>
+    )
+  },
 )
 
-export const PairView = View.make(
-  "Pair",
+export const PairView = Component.make(
   { first: Props.Element, second: Props.Element },
-  ({ first, second }) => (
-    <section>
-      {first}
-      {second}
-    </section>
-  ),
+  function Pair({ first, second }) {
+    return (
+      <section>
+        {first}
+        {second}
+      </section>
+    )
+  },
 )
 
-export const OrdersView = View.make(
-  "Orders",
+export const OrdersView = Component.make(
   { status: Props.Reactive(Schema.String), count: Props.Reactive(Schema.Finite) },
-  ({ status, count }) => (
-    <p>
-      <output aria-label="Orders status">{status}</output>
-      <output aria-label="Orders count">{count}</output>
-    </p>
-  ),
+  function Orders({ status, count }) {
+    return (
+      <p>
+        <output aria-label="Orders status">{status}</output>
+        <output aria-label="Orders count">{count}</output>
+      </p>
+    )
+  },
 )
 
-export const FeedView = View.make(
-  "Feed",
+export const FeedView = Component.make(
   {
     items: Props.Reactive(Schema.String),
     state: Props.Reactive(Schema.String),
     more: Props.Reactive(Schema.String),
     onMore: Props.Action,
   },
-  ({ items, state, more, onMore }) => (
-    <p>
-      <output aria-label="Feed items">{items}</output>
-      <output aria-label="Feed state">{state}</output>
-      <output aria-label="Feed more">{more}</output>
-      <button type="button" onClick={onMore}>
-        More
-      </button>
-    </p>
-  ),
-)
-
-export const ShelfView = View.make("Shelf", { orders: Props.Element }, ({ orders }) => (
-  <section>{orders}</section>
-))
-
-export const MarkView = View.make(
-  "Mark",
-  { marked: Props.Reactive(Schema.Boolean), rows: Props.Element },
-  ({ marked, rows }) => (
-    <section>
-      <p aria-label="mark" class={{ on: marked }}>
-        mark
+  function Feed({ items, state, more, onMore }) {
+    return (
+      <p>
+        <output aria-label="Feed items">{items}</output>
+        <output aria-label="Feed state">{state}</output>
+        <output aria-label="Feed more">{more}</output>
+        <button type="button" onClick={onMore}>
+          More
+        </button>
       </p>
-      <ul>{rows}</ul>
-    </section>
-  ),
+    )
+  },
 )
 
-export const LineView = View.make("Line", { text: Props.Reactive(Schema.String) }, ({ text }) => (
-  <li>{text}</li>
-))
+export const ShelfView = Component.make({ orders: Props.Element }, function Shelf({ orders }) {
+  return <section>{orders}</section>
+})
 
-export const DoorView = View.make("Door", { orders: Router.Link }, ({ orders }) => (
-  <main>
-    <h1>Home</h1>
-    <a
-      href={orders.href}
-      onClick={orders.onClick}
-      onPointerenter={orders.onIntent}
-      onFocus={orders.onIntent}
-    >
-      Orders of 7
-    </a>
-  </main>
-))
+export const MarkView = Component.make(
+  { marked: Props.Reactive(Schema.Boolean), rows: Props.Element },
+  function Mark({ marked, rows }) {
+    return (
+      <section>
+        <p aria-label="mark" class={{ on: marked }}>
+          mark
+        </p>
+        <ul>{rows}</ul>
+      </section>
+    )
+  },
+)
 
-export const HallView = View.make("Hall", { page: Props.Element }, ({ page }) => <div>{page}</div>)
+export const LineView = Component.make(
+  { text: Props.Reactive(Schema.String) },
+  function Line({ text }) {
+    return <li>{text}</li>
+  },
+)
+
+export const DoorView = Component.make({ orders: Router.Link }, function Door({ orders }) {
+  return (
+    <main>
+      <h1>Home</h1>
+      <a
+        href={orders.href}
+        onClick={orders.onClick}
+        onPointerenter={orders.onIntent}
+        onFocus={orders.onIntent}
+      >
+        Orders of 7
+      </a>
+    </main>
+  )
+})
+
+export const HallView = Component.make({ page: Props.Element }, function Hall({ page }) {
+  return <div>{page}</div>
+})

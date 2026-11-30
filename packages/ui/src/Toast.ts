@@ -1,5 +1,5 @@
 import { Context, Duration, Effect, Layer, Schema, pipe } from "effect"
-import { Reactive, Store, compose } from "spar"
+import { Component, Reactive, Store } from "spar"
 import { ToastView, ToastsView } from "./ToastView.tsx"
 
 const Tone = Schema.Literals(["info", "success", "problem"])
@@ -70,8 +70,9 @@ export class Toasts extends Context.Service<
   ).pipe(Layer.provide(ToastStore.layer))
 }
 
-export const Viewport = compose(
-  Effect.fnUntraced(function* () {
+export const Viewport = Component.make(
+  {},
+  function* Viewport() {
     const service = yield* Toasts
     const toasts = yield* pipe(
       service.showing,
@@ -87,5 +88,6 @@ export const Viewport = compose(
     )
 
     return { toasts }
-  }),
-)(ToastsView)
+  },
+  ToastsView,
+)

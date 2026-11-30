@@ -1,6 +1,6 @@
 import { Cause, Effect, Option, Schedule, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Query, Reactive, Router, View, compose, withProps, withQuery, withStore } from "spar"
+import { Component, Query, Reactive, Router, View } from "spar"
 import { BoardStore } from "./BoardStore.ts"
 import type { Agent, Board } from "./domain.ts"
 import { Notes } from "./Notes.tsx"
@@ -40,19 +40,15 @@ const recordText = (
     onSuccess: ({ value }) => `The server started this agent as ${value.key}.`,
   })
 
-const withText = (props: {
-  readonly name: string
-  readonly record: Query.Handle<Started, NoRecord | ServerUnreachable>
-}) =>
-  Effect.succeed({
-    text: Reactive.map(props.record.result, (record) => recordText(props.name, record)),
-  })
+const ServerRecord = Component.make(
+  { name: Schema.String },
+  function* ServerRecord({ name }) {
+    const record: Query.Handle<Started, NoRecord | ServerUnreachable> = yield* RecordQuery.ask(name)
 
-const ServerRecordView = compose(
-  withProps({ name: Schema.String }),
-  withQuery("record", RecordQuery, (props) => props.name),
-  withText,
-)((props) => <p aria-label="Server record">{props.text}</p>)
+    return { text: Reactive.map(record.result, (result) => recordText(name, result)) }
+  },
+  (props) => <p aria-label="Server record">{props.text}</p>,
+)
 
 const projectOf = (board: Board, agent: Agent): string =>
   Option.match(Option.fromNullishOr(board.spaces.find((space) => space.id === agent.spaceId)), {
@@ -60,13 +56,13 @@ const projectOf = (board: Board, agent: Agent): string =>
     onSome: (space) => space.name,
   })
 
-const withAgent = Effect.fnUntraced(function* (props: { readonly id: string }) {
+const agentNamed = Effect.fnUntraced(function* (id: string) {
   const store = yield* BoardStore
   const board = yield* store.select.board.get
-  const found = board.agents.find((agent) => agent.id === props.id)
+  const found = board.agents.find((agent) => agent.id === id)
 
-  yield* Effect.annotateCurrentSpan("agent.id", props.id)
-  if (found === undefined) return yield* new AgentNotFound({ id: props.id })
+  yield* Effect.annotateCurrentSpan("agent.id", id)
+  if (found === undefined) return yield* new AgentNotFound({ id })
 
   const current = (now: Board): Agent =>
     Option.getOrElse(
@@ -87,38 +83,42 @@ const withAgent = Effect.fnUntraced(function* (props: { readonly id: string }) {
 })
 
 export const AgentPage = pipe(
-  compose(
-    withProps({ id: Schema.String }),
-    withAgent,
-    withStore(Router.Router, (router) => ({ home: router.link(home, {}) })),
-  )((props) => (
-    <section>
-      <p>
-        <a
-          href={props.home.href}
-          onClick={props.home.onClick}
-          onPointerenter={props.home.onIntent}
-          onFocus={props.home.onIntent}
-        >
-          All agents
-        </a>
-      </p>
-      <h1>{props.name}</h1>
-      <dl>
-        <dt>Status</dt>
-        <dd>{props.status}</dd>
-        <dt>Project</dt>
-        <dd>{props.project}</dd>
-        <dt>Tags</dt>
-        <dd>{props.tags}</dd>
-      </dl>
-      <ServerRecordView name={props.agentName} />
-      <Notes id="agent-note" title="Notes on this agent" />
-      <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
-        {props.pinLabel}
-      </button>
-    </section>
-  )),
+  Component.make(
+    { id: Schema.String },
+    function* AgentPage({ id }) {
+      const router = yield* Router.Router
+
+      return { home: router.link(home, {}), ...(yield* agentNamed(id)) }
+    },
+    (props) => (
+      <section>
+        <p>
+          <a
+            href={props.home.href}
+            onClick={props.home.onClick}
+            onPointerenter={props.home.onIntent}
+            onFocus={props.home.onIntent}
+          >
+            All agents
+          </a>
+        </p>
+        <h1>{props.name}</h1>
+        <dl>
+          <dt>Status</dt>
+          <dd>{props.status}</dd>
+          <dt>Project</dt>
+          <dd>{props.project}</dd>
+          <dt>Tags</dt>
+          <dd>{props.tags}</dd>
+        </dl>
+        <ServerRecord name={props.agentName} />
+        <Notes id="agent-note" title="Notes on this agent" />
+        <button type="button" class="spar-button spar-quiet" onClick={props.onPin}>
+          {props.pinLabel}
+        </button>
+      </section>
+    ),
+  ),
   View.recover(AgentNotFound, AgentMissingView),
   View.pending(AgentLoadingView),
 )

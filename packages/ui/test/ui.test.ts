@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema, SubscriptionRef, pipe } from "effect"
 import { TestClock } from "effect/testing"
-import { Form, Reactive, UiState, View, compose } from "spar"
+import { Component, Form, Reactive, UiState } from "spar"
 import * as Testing from "spar/testing"
 import { Dialog, Menu, Select, Tabs, Toast } from "../src/index.ts"
 import { KitView, TextView } from "./KitView.tsx"
@@ -15,8 +15,9 @@ const Profile = Schema.Struct({
   news: Schema.Boolean,
 })
 
-const Kit = compose(
-  Effect.fnUntraced(function* () {
+const Kit = Component.make(
+  {},
+  function* Kit() {
     const toasts = yield* Toast.Toasts
     const form = yield* Form.make(Profile, { name: "", plan: "team", news: false })
     const dark = yield* UiState.make("dark", Schema.Boolean, false)
@@ -44,7 +45,7 @@ const Kit = compose(
       onToggleDark: UiState.update(dark, (on) => !on),
       onOpen: UiState.set(open, true),
       onNotify: toasts.show("Saved your profile", "success"),
-      tabs: yield* View.child(Tabs, {
+      tabs: yield* Tabs.mount({
         label: "Sections",
         tabs: [
           { id: "one", title: "Overview", content: TextView({ text: "The overview" }) },
@@ -52,7 +53,7 @@ const Kit = compose(
           { id: "three", title: "Billing", content: TextView({ text: "The billing" }) },
         ],
       }),
-      menu: yield* View.child(Menu, {
+      menu: yield* Menu.mount({
         label: "More",
         text: "More",
         items: [
@@ -65,15 +66,16 @@ const Kit = compose(
         Reactive.when(
           Dialog(
             { id: "details", title: "Details" },
-            View.child(TextView, { text: "All the details" }),
+            Effect.sync(() => TextView({ text: "All the details" })),
           ),
           { onClose: UiState.set(open, false) },
         ),
       ),
-      toasts: yield* View.child(Toast.Viewport, {}),
+      toasts: yield* Toast.Viewport.mount({}),
     }
-  }),
-)(KitView)
+  },
+  KitView,
+)
 
 const saved = (): string | null => screen.getByLabelText("Saved").textContent
 

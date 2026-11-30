@@ -7,7 +7,7 @@ import type { Hook } from "../internal/hook.ts"
 import { renderInto } from "../internal/render.ts"
 import * as Timeline from "../Timeline.ts"
 import * as Trees from "../internal/uiTrees.ts"
-import * as View from "../View.ts"
+import { child } from "../internal/viewParts.ts"
 import * as Spans from "./spans.ts"
 
 const shown = Effect.fnUntraced(function* (
@@ -18,11 +18,7 @@ const shown = Effect.fnUntraced(function* (
     Effect.sync(() => Dom.addLayer(overlays)),
     (element) => Effect.sync(() => element.remove()),
   )
-  const tools = yield* Effect.provideService(
-    View.child(Devtools.Tools, {}),
-    Devtools.Registry,
-    registry,
-  )
+  const tools = yield* Effect.provideService(child(Devtools.Tools, {}), Devtools.Registry, registry)
 
   yield* renderInto(tools, { parent: host, before: null, namespace: "html" }, undefined)
 })

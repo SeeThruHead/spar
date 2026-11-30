@@ -1,5 +1,6 @@
 import { Context, Duration, Effect, Layer, Option, Scope } from "effect"
 import { TypeId, isComponent } from "./component.ts"
+import { drawingIn } from "./drawing.ts"
 import { placedHere } from "./placed.ts"
 import type { Element } from "./element.ts"
 import { RowKey, UiTree } from "./uiTree.ts"
@@ -33,7 +34,7 @@ export const child = <Props, E = never, R = never, ViewProps = never>(
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
   if (isComponent(mountable)) return mountable.mount(props)
 
-  return Effect.sync(() => mountable(props))
+  return Effect.flatMap(Effect.context(), (context) => drawingIn(context, () => mountable(props)))
 }
 
 type Outside<Requirements> = Exclude<Exclude<Requirements, ViewScope>, Scope.Scope>

@@ -15,7 +15,10 @@ const withNotes = Effect.fnUntraced(function* () {
   const router = yield* Router.Router
   return { router }
 })
-export const Label = compose(withStore(NotesStore, (notes) => notes), withNotes)((props) => <p />)
+export const Label = Component.make({}, function* Label() {
+  const notes = yield* NotesStore
+  return { notes, ...(yield* withNotes()) }
+}, (props) => <p />)
 `,
 }
 
@@ -27,8 +30,8 @@ import { Missing } from "./elsewhere"
 import { Folder } from "./Folder.tsx"
 import Whole from "./Label.tsx"
 import * as Everything from "./Label.tsx"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /><Label /><Missing /><Folder /></main>)
-const Shell = compose(withHandlers(() => ({ pages: Router.outlet({ routes: [Router.on(home, Page)] }) })))((props) => <div />)
+const Page = Component.make({}, (props) => <main><Label /><Label /><Missing /><Folder /></main>)
+const Shell = Component.make({}, (props) => <div>{Router.outlet({ routes: [Router.on(home, Page)] })}</div>)
 const layer = ${layer}
 App.mount(Shell, { target: document.body, layer })
 `,
@@ -36,7 +39,7 @@ App.mount(Shell, { target: document.body, layer })
 
 const folder = {
   file: "/app/src/Folder.tsx",
-  source: `export const Folder = compose(withProps({}))((props) => <ul><Folder /></ul>)`,
+  source: `export const Folder = Component.make({}, (props) => <ul><Folder /></ul>)`,
 }
 
 const messages = (layer: string) =>
@@ -54,7 +57,7 @@ const mounted = (call: string) =>
       file: "/app/src/main.tsx",
       source: `
 import { Label } from "./Label.tsx"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /></main>)
+const Page = Component.make({}, (props) => <main><Label /></main>)
 ${call}
 `,
     },
@@ -68,9 +71,9 @@ const shipped = (how: string) =>
       file: "/app/src/main.tsx",
       source: `
 import { Label } from "./Label.tsx"
-const Panel = compose(withHandlers(() => ({})))((props) => <section><Label /></section>)
+const Panel = Component.make({}, (props) => <section><Label /></section>)
 const Notes = NotesStore.${how}(Panel)
-const Page = compose(withHandlers(() => ({})))((props) => <main><Notes /></main>)
+const Page = Component.make({}, (props) => <main><Notes /></main>)
 App.mount(Page, { target: document.body, layer: Layer.empty })
 `,
     },
@@ -104,7 +107,7 @@ describe("what a component drawn inside another needs, checked at build time", (
       source: `
 import { Label } from "./Label.tsx"
 import { appLayer } from "./layers.ts"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /></main>)
+const Page = Component.make({}, (props) => <main><Label /></main>)
 App.mount(Page, { target: document.body, layer: appLayer })
 `,
     }
@@ -118,9 +121,9 @@ App.mount(Page, { target: document.body, layer: appLayer })
       source: `
 import { Label } from "./Label.tsx"
 import { NotesStore } from "./Notes.ts"
-const Panel = compose(withHandlers(() => ({})))((props) => <section><Label /></section>)
+const Panel = Component.make({}, (props) => <section><Label /></section>)
 const Notes = NotesStore.with(Panel)
-const Page = compose(withHandlers(() => ({})))((props) => <main><Notes /></main>)
+const Page = Component.make({}, (props) => <main><Notes /></main>)
 App.hydrate(Page, { target: document.body, layer: Router.Router.layerBrowser })
 `,
     }
@@ -133,7 +136,7 @@ App.hydrate(Page, { target: document.body, layer: Router.Router.layerBrowser })
       file: "/app/src/server.tsx",
       source: `
 import { Label } from "./Label.tsx"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /></main>)
+const Page = Component.make({}, (props) => <main><Label /></main>)
 Server.render(Page, { layer: Layer.empty })
 Server.renderToString(Page, { layer: Layer.empty })
 App.mount(Unknown, { layer: Layer.empty })
@@ -146,8 +149,8 @@ App.mount(Page)
     const cycle = {
       file: "/app/src/cycle.tsx",
       source: `
-const Ping = compose(withHandlers(() => ({})))((props) => <i><Pong /></i>)
-const Pong = compose(withHandlers(() => ({})))((props) => <b><Ping /></b>)
+const Ping = Component.make({}, (props) => <i><Pong /></i>)
+const Pong = Component.make({}, (props) => <b><Ping /></b>)
 App.mount(Ping, { target: document.body, layer: Layer.empty })
 `,
     }
@@ -159,7 +162,7 @@ App.mount(Ping, { target: document.body, layer: Layer.empty })
     const main = {
       file: "/app/src/main.tsx",
       source: `import { Label } from "./Label.tsx"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /></main>)
+const Page = Component.make({}, (props) => <main><Label /></main>)
 App.mount(Page, { target: document.body, layer: Layer.empty })
 `,
     }
@@ -211,8 +214,10 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
       file: "/app/src/main.tsx",
       source: `
 import { Label } from "./Label.tsx"
-const Lonely = compose(withStore(NotesStore, (notes) => notes))((props) => <i />)
-const Page = compose(withHandlers(() => ({})))((props) => (
+const Lonely = Component.make({}, function* Noted() {
+  return { notes: yield* NotesStore }
+}, (props) => <i />)
+const Page = Component.make({}, (props) => (
   <main>
     <Label />
     <Label />
@@ -226,8 +231,8 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
     expect(
       unprovided([store, label, main]).map((found) => [found.line, found.message.split(". ")[0]]),
     ).toEqual([
-      [6, "Label, drawn in Page, needs NotesStore, Router.Router"],
-      [8, "Lonely, drawn in Page, needs NotesStore"],
+      [8, "Label, drawn in Page, needs NotesStore, Router.Router"],
+      [10, "Lonely, drawn in Page, needs NotesStore"],
     ])
   })
 
@@ -235,8 +240,10 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
     const cycle = {
       file: "/app/src/cycle.tsx",
       source: `
-const Ping = compose(withStore(NotesStore, (notes) => notes))((props) => <i><Pong /></i>)
-const Pong = compose(withHandlers(() => ({})))((props) => <b><Ping /></b>)
+const Ping = Component.make({}, function* Noted() {
+  return { notes: yield* NotesStore }
+}, (props) => <i><Pong /></i>)
+const Pong = Component.make({}, (props) => <b><Ping /></b>)
 App.mount(Ping, { target: document.body, layer: Layer.empty })
 `,
     }
@@ -248,8 +255,10 @@ App.mount(Ping, { target: document.body, layer: Layer.empty })
     const main = {
       file: "/app/src/main.tsx",
       source: `
-const helper = compose(withStore(NotesStore, (notes) => notes))((props) => <i />)
-const Page = compose(withHandlers(() => ({ helper })))((props) => <main />)
+const helper = Component.make({}, function* Noted() {
+  return { notes: yield* NotesStore }
+}, (props) => <i />)
+const Page = Component.make({}, (props) => <main>{helper}</main>)
 App.mount(Page, { target: document.body, layer: Layer.empty })
 `,
     }
@@ -263,7 +272,7 @@ App.mount(Page, { target: document.body, layer: Layer.empty })
       source: `
 import { Label } from "./Label.tsx"
 import { appLayer } from "./layers"
-const Page = compose(withHandlers(() => ({})))((props) => <main><Label /></main>)
+const Page = Component.make({}, (props) => <main><Label /></main>)
 App.mount(Page, { target: document.body, layer: appLayer })
 `,
     }

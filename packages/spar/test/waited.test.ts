@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Ref, Schema } from "effect"
-import { Reactive, Timeline, compose } from "spar"
+import { Component, Reactive, Timeline } from "spar"
 import * as Testing from "spar/testing"
 import { check } from "spar/transform/app"
 import { OrdersView } from "./units.tsx"
@@ -9,7 +9,13 @@ const recording = (noted: Ref.Ref<ReadonlyArray<Timeline.Noted>>) =>
   Option.some((seen: Timeline.Noted) => Ref.update(noted, (all) => [...all, seen]))
 
 const page = (wait: Effect.Effect<void>) =>
-  compose(() => Effect.as(wait, { status: Reactive.succeed("shown"), count: Reactive.succeed(1) }))(
+  Component.make(
+    {},
+    function* Orders() {
+      yield* wait
+
+      return { status: Reactive.succeed("shown"), count: Reactive.succeed(1) }
+    },
     OrdersView,
   )
 
@@ -17,7 +23,7 @@ const rules = (source: string): ReadonlyArray<string> =>
   check("src/Page.tsx", source).map((violation) => violation.rule)
 
 const waiting = (call: string): string =>
-  `const Page = compose(Effect.fnUntraced(function* () {\n  yield* ${call}\n  return {}\n}))((props) => <p>{props.text}</p>)`
+  `const Page = Component.make({}, function* Page() {\n  yield* ${call}\n  return {}\n}, (props) => <p>{props.text}</p>)`
 
 const millisOf = Schema.decodeUnknownSync(Schema.Struct({ millis: Schema.Finite }))
 
@@ -66,7 +72,7 @@ describe("a component that makes everything below it wait", () => {
     ).toEqual(Array.from({ length: 6 }, () => ["no-waiting-in-components"]))
     expect(
       rules(
-        `const Page = compose(withProps({ id: Schema.String }), function* ({ id }) {\n  yield* Effect.sleep("1 second")\n  return { id }\n})(PageView)`,
+        `const Page = Component.make({ id: Schema.String }, function* Page({ id }) {\n  yield* Effect.sleep("1 second")\n  return { id }\n}, PageView)`,
       ),
     ).toEqual(["no-waiting-in-components"])
     expect(check("src/Page.tsx", waiting(`Effect.sleep("1 second")`))[0]?.message).toContain(
@@ -78,14 +84,14 @@ describe("a component that makes everything below it wait", () => {
     expect(
       rules(
         [
-          `const Page = compose(Effect.fnUntraced(function* () {`,
+          `const Page = Component.make({}, function* Page() {`,
           `  const store = yield* PageStore`,
           `  const orders = yield* OrdersQuery.ask(1)`,
           `  return { onSave: Effect.fnUntraced(function* () { yield* Effect.sleep("1 second") }) }`,
-          `}))(PageView)`,
+          `}, PageView)`,
           `const later = Effect.gen(function* () { yield* Effect.sleep("1 second") })`,
           `const reset = Store.after(action, function* () { yield* Deferred.await(ready) })`,
-          `const made = View.make("X", {}, () => null)`,
+          `const made = Component.make({}, function X() { return null })`,
         ].join("\n"),
       ),
     ).toEqual([])

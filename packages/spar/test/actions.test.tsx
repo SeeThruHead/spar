@@ -1,83 +1,83 @@
 import { describe, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { UiState, compose, withHandlers, withUiState } from "spar"
+import { Component, UiState } from "spar"
 import type { Action } from "spar"
 import * as Testing from "spar/testing"
 
-const Picker = compose(
-  withUiState("highlighted", Schema.String, "beta"),
-  withUiState("chosen", Schema.String, "nothing"),
-  withUiState("picks", Schema.Int, 0),
-  withHandlers(
-    (props: {
-      readonly highlighted: UiState.UiState<string>
-      readonly chosen: UiState.UiState<string>
-      readonly picks: UiState.UiState<number>
-    }) => {
-      const pick = (name: string): Action => [
-        UiState.set(props.chosen, name),
-        UiState.update(props.picks, (picks) => picks + 1),
-      ]
+const Picker = Component.make(
+  {},
+  function* Picker() {
+    const highlighted = yield* UiState.make("highlighted", Schema.String, "beta")
+    const chosen = yield* UiState.make("chosen", Schema.String, "nothing")
+    const picks = yield* UiState.make("picks", Schema.Int, 0)
+    const pick = (name: string): Action => [
+      UiState.set(chosen, name),
+      UiState.update(picks, (count) => count + 1),
+    ]
 
-      return {
-        onPick: Effect.gen(function* () {
-          const name = yield* props.highlighted.get
+    return {
+      chosen,
+      picks,
+      onPick: Effect.gen(function* () {
+        const name = yield* highlighted.get
 
-          return pick(name)
+        return pick(name)
+      }),
+      onSkip: Effect.gen(function* () {
+        const name = yield* highlighted.get
+
+        if (name === "beta") return
+
+        return pick(name)
+      }),
+      onClear: Effect.succeed(UiState.set(chosen, "cleared")),
+      onTen: Effect.succeed(
+        Effect.gen(function* () {
+          yield* UiState.update(picks, (count) => count + 5)
+          yield* UiState.update(picks, (count) => count + 5)
         }),
-        onSkip: Effect.gen(function* () {
-          const name = yield* props.highlighted.get
-
-          if (name === "beta") return
-
-          return pick(name)
-        }),
-        onClear: Effect.succeed(UiState.set(props.chosen, "cleared")),
-        onTen: Effect.succeed(
-          Effect.gen(function* () {
-            yield* UiState.update(props.picks, (picks) => picks + 5)
-            yield* UiState.update(props.picks, (picks) => picks + 5)
-          }),
-        ),
-      }
-    },
+      ),
+    }
+  },
+  (props) => (
+    <section>
+      <button onClick={props.onPick}>Pick</button>
+      <button onClick={props.onSkip}>Skip beta</button>
+      <button onClick={props.onClear}>Clear</button>
+      <button onClick={props.onTen}>Ten more</button>
+      <output>
+        Chose {props.chosen}, {props.picks} picks
+      </output>
+    </section>
   ),
-)((props) => (
-  <section>
-    <button onClick={props.onPick}>Pick</button>
-    <button onClick={props.onSkip}>Skip beta</button>
-    <button onClick={props.onClear}>Clear</button>
-    <button onClick={props.onTen}>Ten more</button>
-    <output>
-      Chose {props.chosen}, {props.picks} picks
-    </output>
-  </section>
-))
+)
 
-const Saver = compose(
-  withUiState("saves", Schema.Int, 0),
-  withUiState("taps", Schema.Int, 0),
-  withHandlers(
-    (props: {
-      readonly saves: UiState.UiState<number>
-      readonly taps: UiState.UiState<number>
-    }) => ({
+const Saver = Component.make(
+  {},
+  function* Saver() {
+    const saves = yield* UiState.make("saves", Schema.Int, 0)
+    const taps = yield* UiState.make("taps", Schema.Int, 0)
+
+    return {
+      saves,
+      taps,
       onSave: Effect.as(
         Effect.sleep("100 millis"),
-        UiState.update(props.saves, (saves) => saves + 1),
+        UiState.update(saves, (count) => count + 1),
       ),
-      onTap: UiState.update(props.taps, (taps) => taps + 1),
-    }),
+      onTap: UiState.update(taps, (count) => count + 1),
+    }
+  },
+  (props) => (
+    <section>
+      <button onClick={props.onSave}>Save</button>
+      <button onClick={props.onTap}>Tap</button>
+      <output>
+        {props.saves} saves, {props.taps} taps
+      </output>
+    </section>
   ),
-)((props) => (
-  <section>
-    <button onClick={props.onSave}>Save</button>
-    <button onClick={props.onTap}>Tap</button>
-    <output>
-      {props.saves} saves, {props.taps} taps
-    </output>
-  </section>
-))
+)
 
 describe("a second click while the first click's work runs", () => {
   it.live("is dropped, so slow work runs once per press, and quick work counts every click", () =>

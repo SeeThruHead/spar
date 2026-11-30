@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import { View } from "spar"
+import { Component } from "spar"
 
-export const LaterView = View.make("LaterView", { id: Schema.String }, ({ id }) => (
-  <h1>Loaded later: {id}</h1>
-))
+export const LaterView = Component.make({ id: Schema.String }, function LaterView({ id }) {
+  return <h1>Loaded later: {id}</h1>
+})

@@ -6,7 +6,7 @@ import type { Element } from "./internal/element.ts"
 import { map } from "./internal/reactive.ts"
 import { RowKey } from "./internal/uiTree.ts"
 import type { Reactive } from "./internal/reactive.ts"
-import { child } from "./View.ts"
+import { child } from "./internal/viewParts.ts"
 import type { Mountable } from "./View.ts"
 
 export { fromStream, fromSubscriptionRef, make, map, succeed, zip } from "./internal/reactive.ts"

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Context, Duration, Effect, Exit, Layer, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { TestClock } from "effect/testing"
-import { Query, Reactive, State, compose, withProps } from "spar"
+import { Component, Query, Reactive, State } from "spar"
 import * as Testing from "spar/testing"
 import { CounterStore, ResetCounter } from "./besideEffectUi.test.tsx"
 import { valueIn } from "./results.ts"
@@ -19,37 +19,39 @@ class Greeting extends Query.Tag<Greeting>()("test/Greeting", {
   load: (name: string) => Effect.flatMap(Greetings, (greetings) => greetings.greet(name)),
 }) {}
 
-const Greeted = compose(
-  withProps({}),
-  Effect.fnUntraced(function* () {
+const Greeted = Component.make(
+  {},
+  function* Greeted() {
     const greeting = yield* Greeting.ask("Ada")
 
     return {
       said: Reactive.map(greeting.result, (result) => valueIn(result) ?? "waiting"),
     }
-  }),
-)((props) => (
-  <section aria-label="Greeting">
-    <p>{props.said}</p>
-    <input aria-label="Name" />
-  </section>
-))
+  },
+  (props) => (
+    <section aria-label="Greeting">
+      <p>{props.said}</p>
+      <input aria-label="Name" />
+    </section>
+  ),
+)
 
 const slowly = Layer.succeed(Greetings, {
   greet: (name) => Effect.as(Effect.sleep(Duration.seconds(1)), `Hello, ${name}`),
 })
 
-const Restless = compose(
-  withProps({}),
-  Effect.fnUntraced(function* () {
+const Restless = Component.make(
+  {},
+  function* Restless() {
     const ticking = Stream.mapEffect(
       Stream.iterate(1, (tick) => tick + 1),
       (tick) => Effect.as(Effect.yieldNow, tick),
     )
 
     return { ticks: yield* Reactive.fromStream(0, ticking) }
-  }),
-)((props) => <p>{props.ticks}</p>)
+  },
+  (props) => <p>{props.ticks}</p>,
+)
 
 describe("a Play test", () => {
   it.effect("runs the store's real task on the test clock, with no browser", () =>

@@ -36,7 +36,7 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 A plain function that returns JSX has no Schema for its props.
 
-Fix: Make the view with View.make(name, props, draw), where props gives a Schema for each prop.
+Fix: Make it a component with Component.make(props, function Name(props) { return <jsx /> }), where props gives a Schema for each prop.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
@@ -44,7 +44,7 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 A view cannot run an Effect.
 
-Fix: Do the work in one of the component's enhancers and pass the result in as a prop.
+Fix: Yield the work in the component's Effect, the generator before the view, and return the result as a prop.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
@@ -53,22 +53,6 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 A Ref, a SubscriptionRef or a variable that is assigned again is state the log cannot see.
 
 Fix: Hold state in a Store (Store.Tag, placed with .layer or beside a view with .with) or in UiState.make, so every change is an action in the one log the devtools read.
-
-Reported by: The build (the Vite or Bun plugin), with the file, line and column.
-
-### SPAR_ENHANCER_UNTYPED
-
-An enhancer whose props parameter has no type: written inline as a function before more enhancers, or made with withEffectProps, withHandlers or withEffect outside compose. Inside compose TypeScript works such a function out last, and outside compose nothing tells it the props, so its props, and those of every enhancer after it, are unknown.
-
-Fix: Inside compose, wrap it: withEffectProps((props) => effect) for props made by an Effect, withHandlers((props) => values) for plain values. Outside compose, give its parameter a type: withEffectProps(Effect.fnUntraced(function* (props: { readonly filter: Reactive.Reactive<Filter> }) { ... })), or write it inline in compose.
-
-Reported by: The build (the Vite or Bun plugin), with the file, line and column.
-
-### SPAR_FIRST_ENHANCER_PROPSLESS
-
-compose starts with an enhancer that takes no props, followed by more enhancers. Nothing then tells TypeScript the props, so every enhancer after it sees them as unknown ('props' is of type 'unknown', TS18046).
-
-Fix: Start compose with withProps(...), withProps({}) when the component takes no props, and put the enhancer after it.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
@@ -164,7 +148,7 @@ Reported by: The running app: an error's message, or an entry in the log.
 
 A component was written in JSX that is not drawn by a component, so it has no services to run with.
 
-Fix: Put the component's JSX in the inline view at the end of a compose(...)(...), or in a For or Show inside one.
+Fix: Put the component's JSX in the view of a Component.make, the function after its Effect.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

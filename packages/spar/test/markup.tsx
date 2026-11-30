@@ -1,7 +1,8 @@
-import { Markup, Props, View } from "spar"
+import { Component, Markup, Props } from "spar"
 
-export const ArticleView = View.make(
-  "ArticleView",
+export const ArticleView = Component.make(
   { body: Props.Reactive(Markup.Markup) },
-  ({ body }) => <article aria-label="Body" markup={body} />,
+  function ArticleView({ body }) {
+    return <article aria-label="Body" markup={body} />
+  },
 )

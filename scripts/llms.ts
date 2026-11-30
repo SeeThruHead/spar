@@ -32,7 +32,7 @@ const examples: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "apps/sidebar/src/Notes.tsx",
-    "A composed component with its own enhancer (`withDraft`) and a store declared beside it, shipped as one unit. It is mounted twice in the app and each place has its own notes.",
+    "A component that yields a form Effect of its own (`drafting`) and a store declared beside it, shipped as one unit. It is mounted twice in the app and each place has its own notes.",
   ],
   [
     "apps/sidebar/src/ResetCounterStore.ts",
@@ -40,13 +40,16 @@ const examples: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "apps/sidebar/src/ResetCounter.tsx",
-    "Its component, composed with `withStore`. The buttons are never disabled; the store decides.",
+    "Its component, which yields the store. The buttons are never disabled; the store decides.",
   ],
   [
     "apps/sidebar/src/People.ts",
     "Server data in a query store, a second store for the selection, and Export CSV as an Effect that reads the people from the query store itself.",
   ],
-  ["apps/sidebar/src/PeoplePanel.tsx", "The people table, composed, its rows in a For."],
+  [
+    "apps/sidebar/src/PeoplePanel.tsx",
+    "The people table, its rows a keyed list made with Reactive.mapBy.",
+  ],
   [
     "apps/sidebar/test/people.test.ts",
     "Tests of the export: the file, what it says with nobody selected, one trace for the click and the result.",
@@ -61,7 +64,7 @@ const examples: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "apps/sidebar/src/DeepPage.tsx",
-    "Its components: each segment composed from small enhancers of its own, children written as JSX.",
+    "Its components: each segment yields two small Effects of its own, children written as JSX.",
   ],
   [
     "apps/sidebar/src/AgentPage.tsx",

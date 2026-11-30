@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent } from "@testing-library/dom"
 import { Effect, Option, pipe, Schema, SubscriptionRef } from "effect"
 import { TestClock } from "effect/testing"
-import { Handle, Reactive, UiState, compose } from "spar"
+import { Component, Handle, Reactive, UiState } from "spar"
 import { OptionsView, PickerView } from "./focus.tsx"
 import { eventually, find, gone, mount } from "spar/testing"
 
@@ -12,8 +12,9 @@ const describeBox = Option.match({
     `${box.width} by ${box.height}`,
 })
 
-const Picker = compose(
-  Effect.fnUntraced(function* () {
+const Picker = Component.make(
+  {},
+  function* Picker() {
     const open = yield* UiState.make("open", Schema.Boolean, false)
     const trigger = yield* Handle.make
     const first = yield* Handle.make
@@ -39,8 +40,9 @@ const Picker = compose(
       onFocusMissing: [Handle.focus(missing), SubscriptionRef.set(note, "gave up")],
       onFocusQuietly: Handle.focusInPlace(trigger),
     }
-  }),
-)(PickerView)
+  },
+  PickerView,
+)
 
 const click = (name: string) =>
   Effect.flatMap(find("button", name), (button) => Effect.sync(() => fireEvent.click(button)))

@@ -30,8 +30,8 @@ const named = (name: string | undefined): { readonly name?: string } =>
 const waitingFor = <A>(expected: string, look: () => Promise<A>): Effect.Effect<A, NotOnScreen> =>
   Effect.tryPromise({ try: look, catch: (cause) => new NotOnScreen({ expected, cause }) })
 
-export const mount = Effect.fnUntraced(function* <R>(
-  component: View.Component<App.NoProps, never, R>,
+export const mount = Effect.fnUntraced(function* <R = never>(
+  component: View.Mountable<App.NoProps, never, R>,
 ) {
   const target = yield* Effect.acquireRelease(
     Effect.sync(() => document.body.appendChild(document.createElement("div"))),

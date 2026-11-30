@@ -1,18 +1,7 @@
 import { describe, it } from "@effect/vitest"
-import { Context, Effect, Layer, Option, Schema } from "effect"
+import { Context, Effect, Layer, Option, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import {
-  For,
-  Props,
-  Query,
-  Reactive,
-  State,
-  Store,
-  compose,
-  withProps,
-  withQuery,
-  withStore,
-} from "spar"
+import { Component, Props, Query, Reactive, State, Store } from "spar"
 import * as Testing from "spar/testing"
 
 const Order = Schema.Struct({ id: Schema.Int })
@@ -65,24 +54,33 @@ export class OrdersQuery extends Query.Tag<OrdersQuery>()("shop/Orders", {
   staleAfter: "30 seconds",
 }) {}
 
-export const Orders = compose(
-  withProps({ userId: Props.Reactive(Schema.Int) }),
-  withQuery("orders", OrdersQuery, (props) => props.userId),
-)((props) => (
-  <p>
-    {Reactive.map(props.orders.result, (result) =>
-      AsyncResult.match(result, {
-        onInitial: () => "Loading orders",
-        onFailure: () => "The orders could not be loaded",
-        onSuccess: ({ value, waiting }) => `${value.length} orders${waiting ? ", updating" : ""}`,
-      }),
-    )}
-  </p>
-))
+export const Orders = Component.make(
+  { userId: Props.Reactive(Schema.Int) },
+  function* Orders({ userId }) {
+    return { orders: yield* OrdersQuery.ask(userId) }
+  },
+  (props) => (
+    <p>
+      {Reactive.map(props.orders.result, (result) =>
+        AsyncResult.match(result, {
+          onInitial: () => "Loading orders",
+          onFailure: () => "The orders could not be loaded",
+          onSuccess: ({ value, waiting }) => `${value.length} orders${waiting ? ", updating" : ""}`,
+        }),
+      )}
+    </p>
+  ),
+)
 
-export const Parent = compose(
-  withStore(PeopleStore, (people) => ({ selected: people.select.selectedId })),
-)((props) => <Orders userId={props.selected} />)
+export const Parent = Component.make(
+  {},
+  function* Parent() {
+    const people = yield* PeopleStore
+
+    return { selected: people.select.selectedId }
+  },
+  (props) => <Orders userId={props.selected} />,
+)
 
 export class PostsQuery extends Query.Tag<PostsQuery>()("blog/Posts", {
   input: Schema.Struct({ after: Schema.NullOr(Schema.String) }),
@@ -92,32 +90,45 @@ export class PostsQuery extends Query.Tag<PostsQuery>()("blog/Posts", {
     Effect.flatMap(Effect.service(Server), (found) => found.posts(after)),
 }) {}
 
-const withFeed = Effect.fnUntraced(function* () {
-  const feed = yield* PostsQuery.pages({
+const PostRow = Component.make({ post: Props.Reactive(Post) }, function PostRow({ post }) {
+  return <li>{Reactive.map(post, (now) => now.title)}</li>
+})
+
+const feed = Effect.fnUntraced(function* () {
+  const loaded = yield* PostsQuery.pages({
     first: { after: null },
     next: (page) => Option.map(Option.fromNullishOr(page.nextCursor), (after) => ({ after })),
   })
+  const posts = yield* pipe(
+    Reactive.map(loaded.pages, (all) => all.flatMap((page) => page.posts)),
+    Reactive.mapBy(
+      (post: typeof Post.Type) => post.id,
+      PostRow,
+      (post) => ({ post }),
+    ),
+  )
 
-  return {
-    posts: Reactive.map(feed.pages, (all) => all.flatMap((page) => page.posts)),
-    loading: feed.loading,
-    more: feed.more,
-    onMore: feed.loadMore,
-  }
+  return { posts, loading: loaded.loading, more: loaded.more, onMore: loaded.loadMore }
 })
 
-export const Feed = compose(withFeed)((props) => (
-  <section aria-label="Posts">
-    <ul>
-      <For each={props.posts} by={(post) => post.id}>
-        {(post) => <li>{Reactive.map(post, (now) => now.title)}</li>}
-      </For>
-    </ul>
-    <button type="button" hidden={Reactive.map(props.more, (more) => !more)} onClick={props.onMore}>
-      More
-    </button>
-  </section>
-))
+export const Feed = Component.make(
+  {},
+  function* Feed() {
+    return yield* feed()
+  },
+  (props) => (
+    <section aria-label="Posts">
+      <ul>{props.posts}</ul>
+      <button
+        type="button"
+        hidden={Reactive.map(props.more, (more) => !more)}
+        onClick={props.onMore}
+      >
+        More
+      </button>
+    </section>
+  ),
+)
 
 const layer = Layer.mergeAll(OrdersQuery.live, PostsQuery.live, PeopleStore.layer).pipe(
   Layer.provideMerge(server),

@@ -1,25 +1,25 @@
 import { Schema } from "effect"
-import { Overlay, Props, View } from "spar"
+import { Component, Overlay, Props } from "spar"
 
-export const PopoverPanelView = View.make(
-  "PopoverPanelView",
+export const PopoverPanelView = Component.make(
   { label: Schema.String, place: Overlay.Placement, panel: Props.Handle, content: Props.Element },
-  ({ label, place, panel, content }) => (
-    <div
-      ref={panel}
-      role="dialog"
-      aria-label={label}
-      tabIndex={-1}
-      class="spar-popover"
-      style={place}
-    >
-      {content}
-    </div>
-  ),
+  function PopoverPanelView({ label, place, panel, content }) {
+    return (
+      <div
+        ref={panel}
+        role="dialog"
+        aria-label={label}
+        tabIndex={-1}
+        class="spar-popover"
+        style={place}
+      >
+        {content}
+      </div>
+    )
+  },
 )
 
-export const PopoverView = View.make(
-  "PopoverView",
+export const PopoverView = Component.make(
   {
     label: Schema.String,
     text: Schema.String,
@@ -28,20 +28,22 @@ export const PopoverView = View.make(
     onToggle: Props.Action,
     panel: Props.Element,
   },
-  ({ label, text, trigger, open, onToggle, panel }) => (
-    <span class="spar-anchor">
-      <button
-        ref={trigger}
-        type="button"
-        class="spar-button spar-quiet"
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        {text}
-      </button>
-      {panel}
-    </span>
-  ),
+  function PopoverView({ label, text, trigger, open, onToggle, panel }) {
+    return (
+      <span class="spar-anchor">
+        <button
+          ref={trigger}
+          type="button"
+          class="spar-button spar-quiet"
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          {text}
+        </button>
+        {panel}
+      </span>
+    )
+  },
 )

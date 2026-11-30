@@ -2,26 +2,27 @@ import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Layer, pipe, Schema } from "effect"
-import { App, Handle, Overlay, Props, Reactive, UiState, View, compose, withProps } from "spar"
+import { App, Component, Handle, Overlay, Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 import { ConfirmView, DialogView, MenuView, PageView } from "./overlays.tsx"
 
 const Confirm = pipe(
-  compose(
-    withProps({ onClose: Props.Action }),
-    Effect.fnUntraced(function* ({ onClose }) {
+  Component.make(
+    { onClose: Props.Action },
+    function* Confirm({ onClose }) {
       yield* Overlay.modal({ onDismiss: onClose })
 
       return { onClose }
-    }),
-  )(ConfirmView),
+    },
+    ConfirmView,
+  ),
   View.portal,
 )
 
 const Dialog = pipe(
-  compose(
-    withProps({ onClose: Props.Action }),
-    Effect.fnUntraced(function* ({ onClose }) {
+  Component.make(
+    { onClose: Props.Action },
+    function* Dialog({ onClose }) {
       const close = yield* Handle.make
       const confirming = yield* UiState.make("confirming", Schema.Boolean, false)
 
@@ -37,38 +38,43 @@ const Dialog = pipe(
           Reactive.when(Confirm, { onClose: UiState.set(confirming, false) }),
         ),
       }
-    }),
-  )(DialogView),
+    },
+    DialogView,
+  ),
   View.portal,
 )
 
 const Menu = pipe(
-  compose(
-    withProps({ anchor: Props.Handle, onClose: Props.Action }),
-    Effect.fnUntraced(function* (props) {
+  Component.make(
+    { anchor: Props.Handle, onClose: Props.Action },
+    function* MenuPanel(props) {
       yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
 
       return { place: yield* Overlay.position(props.anchor), onPick: props.onClose }
-    }),
-  )(MenuView),
+    },
+    MenuView,
+  ),
   View.portal,
 )
 
 const LooseMenu = pipe(
-  compose(
-    Effect.fnUntraced(function* () {
+  Component.make(
+    {},
+    function* LooseMenu() {
       const nowhere = yield* Handle.make
 
       yield* Overlay.dismissable({ onDismiss: [] })
 
       return { place: yield* Overlay.position(nowhere), onPick: [] }
-    }),
-  )(MenuView),
+    },
+    MenuView,
+  ),
   View.portal,
 )
 
-const Page = compose(
-  Effect.fnUntraced(function* () {
+const Page = Component.make(
+  {},
+  function* Page() {
     const dialogOpen = yield* UiState.make("dialogOpen", Schema.Boolean, false)
     const menuOpen = yield* UiState.make("menuOpen", Schema.Boolean, false)
     const more = yield* Handle.make
@@ -86,8 +92,9 @@ const Page = compose(
         Reactive.when(Menu, { anchor: more, onClose: UiState.set(menuOpen, false) }),
       ),
     }
-  }),
-)(PageView)
+  },
+  PageView,
+)
 
 const overlays = (): Element | null => document.querySelector("[data-spar-overlays]")
 

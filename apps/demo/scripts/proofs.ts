@@ -105,7 +105,7 @@ const expectations: ReadonlyArray<Expectation> = [
     file: "mount-unhandled-error.ts",
     rule: "Mounting a component whose error nobody recovers",
     by: "types",
-    expect: "mount: (props: unknown) => Effect<Element, ThreadLoadFailed",
+    expect: "mount: (props: {}) => Effect<Element, ThreadLoadFailed",
   },
   {
     file: "pending-before-recover.ts",
@@ -130,12 +130,6 @@ const expectations: ReadonlyArray<Expectation> = [
     rule: "A view reaching a service through an event handler",
     by: "types",
     expect: "CounterStore",
-  },
-  {
-    file: "enhancer-untyped-inline.tsx",
-    rule: "Writing an enhancer inline as an untyped function before other enhancers, so their props become unknown",
-    by: "build",
-    expect: "enhancers-typed-or-wrapped",
   },
   {
     file: "child-needs-a-service.tsx",
@@ -181,15 +175,16 @@ const expectations: ReadonlyArray<Expectation> = [
   },
   {
     file: "component-props-without-a-schema.ts",
-    rule: "Giving a component outer props without withProps and a Schema for them",
+    rule: "Giving a component props without a Schema for each",
     by: "types",
-    expect: "is not assignable to parameter of type 'First<{ readonly start: number; }",
+    expect:
+      "component-props-without-a-schema.ts(4,41): error TS2769: No overload matches this call",
   },
   {
     file: "backend-error-unhandled.ts",
     rule: "Mounting a component that calls the backend without handling the failure its contract names",
     by: "types",
-    expect: "mount: (props: unknown) => Effect<Element, ThreadGone",
+    expect: "mount: (props: {}) => Effect<Element, ThreadGone",
   },
   {
     file: "store-without-a-state-schema.ts",

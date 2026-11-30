@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { View } from "spar"
-export const BadgeView = View.make("BadgeView", { unread: Schema.Boolean }, ({ unread }) => (
-  <span>{unread && "New"}</span>
-))
+import { Component } from "spar"
+export const BadgeView = Component.make({ unread: Schema.Boolean }, function BadgeView({ unread }) {
+  return <span>{unread && "New"}</span>
+})

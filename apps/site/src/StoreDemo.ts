@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Reactive, Store, compose, withStore } from "spar"
+import { Component, Reactive, Store } from "spar"
 import { StoreDemoView } from "./StoreDemoView.tsx"
 
 const State = Schema.Struct({ count: Schema.Finite })
@@ -26,15 +26,21 @@ export class CounterStore extends Store.Tag<CounterStore>()("site/Counter", {
   },
 }) {}
 
-const Panel = compose(
-  withStore(CounterStore, (store) => ({
-    count: store.select.count,
-    status: Reactive.map(store.running.reset, (resetting) =>
-      resetting ? "resetting" : "counting",
-    ),
-    onIncrement: store.commands.incremented(),
-    onReset: store.tasks.reset(),
-  })),
-)(StoreDemoView)
+const Panel = Component.make(
+  {},
+  function* Panel() {
+    const store = yield* CounterStore
+
+    return {
+      count: store.select.count,
+      status: Reactive.map(store.running.reset, (resetting) =>
+        resetting ? "resetting" : "counting",
+      ),
+      onIncrement: store.commands.incremented(),
+      onReset: store.tasks.reset(),
+    }
+  },
+  StoreDemoView,
+)
 
 export const StoreDemo = CounterStore.with(Panel)

@@ -1,16 +1,5 @@
 import { Effect, Option, Schema, pipe } from "effect"
-import {
-  Events,
-  Form,
-  Outbox,
-  Props,
-  Reactive,
-  Router,
-  UiState,
-  View,
-  compose,
-  withProps,
-} from "spar"
+import { Component, Events, Form, Outbox, Props, Reactive, Router, UiState } from "spar"
 import type { Action } from "spar"
 import { Dialog, Menu, Select, Toast } from "@spar/ui"
 import { AgentStarts, BoardStore } from "./BoardStore.ts"
@@ -76,9 +65,9 @@ const rowFields = {
   dragging: Dragging,
 }
 
-const AgentRow = compose(
-  withProps(rowFields),
-  Effect.fnUntraced(function* (props: Schema.Struct<typeof rowFields>["Type"]) {
+const AgentRow = Component.make(
+  rowFields,
+  function* AgentRow(props: Schema.Struct<typeof rowFields>["Type"]) {
     const store = yield* BoardStore
     const router = yield* Router.Router
     const id = AgentId.make(props.id)
@@ -94,7 +83,7 @@ const AgentRow = compose(
       ],
       onRest: settled(props.dragging),
       link: router.link(agentRoute, { id: props.id }),
-      menu: yield* View.child(Menu, {
+      menu: yield* Menu.mount({
         label: `Actions for ${first.name}`,
         text: "Actions",
         items: [
@@ -109,8 +98,9 @@ const AgentRow = compose(
         ],
       }),
     }
-  }),
-)(AgentRowView)
+  },
+  AgentRowView,
+)
 
 const sectionFields = {
   section: Props.Reactive(Section),
@@ -129,9 +119,9 @@ const agentRows = (props: Schema.Struct<typeof sectionFields>["Type"]) =>
     ),
   )
 
-const SectionPanel = compose(
-  withProps(sectionFields),
-  Effect.fnUntraced(function* (props: Schema.Struct<typeof sectionFields>["Type"]) {
+const SectionPanel = Component.make(
+  sectionFields,
+  function* SectionPanel(props: Schema.Struct<typeof sectionFields>["Type"]) {
     const store = yield* BoardStore
     const space = SpaceId.make(props.sectionKey)
     const rows = yield* agentRows(props)
@@ -164,16 +154,17 @@ const SectionPanel = compose(
       onUp: store.commands.spaceNudged({ id: space, by: -1 }),
       onDown: store.commands.spaceNudged({ id: space, by: 1 }),
     }
-  }),
-)(SectionView)
+  },
+  SectionView,
+)
 
 const formFields = { editing: Props.State(Editing), onClose: Props.Action }
 
 type FormProps = Schema.Struct<typeof formFields>["Type"]
 
-const StartForm = compose(
-  withProps(formFields),
-  Effect.fnUntraced(function* ({ onClose }: FormProps) {
+const StartForm = Component.make(
+  formFields,
+  function* StartForm({ onClose }: FormProps) {
     const starts = yield* AgentStarts
     const toasts = yield* Toast.Toasts
     const form = yield* Form.make(Named, { name: "" })
@@ -194,12 +185,13 @@ const StartForm = compose(
         onClose,
       ),
     }
-  }),
-)(NameFormView)
+  },
+  NameFormView,
+)
 
-const ProjectForm = compose(
-  withProps(formFields),
-  Effect.fnUntraced(function* ({ onClose }: FormProps) {
+const ProjectForm = Component.make(
+  formFields,
+  function* ProjectForm({ onClose }: FormProps) {
     const store = yield* BoardStore
     const form = yield* Form.make(Named, { name: "" })
 
@@ -215,8 +207,9 @@ const ProjectForm = compose(
         onClose,
       ),
     }
-  }),
-)(NameFormView)
+  },
+  NameFormView,
+)
 
 const editedAgent = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
   const store = yield* BoardStore
@@ -230,9 +223,9 @@ const editedAgent = Effect.fnUntraced(function* (editing: UiState.UiState<Editin
   )
 })
 
-const TagsForm = compose(
-  withProps(formFields),
-  Effect.fnUntraced(function* ({ editing, onClose }: FormProps) {
+const TagsForm = Component.make(
+  formFields,
+  function* TagsForm({ editing, onClose }: FormProps) {
     const store = yield* BoardStore
     const agent = yield* editedAgent(editing)
     const tags = Option.match(agent, { onNone: () => "", onSome: (found) => found.tags.join(", ") })
@@ -255,12 +248,13 @@ const TagsForm = compose(
         onClose,
       ),
     }
-  }),
-)(NameFormView)
+  },
+  NameFormView,
+)
 
-const MoveForm = compose(
-  withProps(formFields),
-  Effect.fnUntraced(function* ({ editing, onClose }: FormProps) {
+const MoveForm = Component.make(
+  formFields,
+  function* MoveForm({ editing, onClose }: FormProps) {
     const store = yield* BoardStore
     const agent = yield* editedAgent(editing)
     const spaces = yield* store.select.spaces.get
@@ -296,8 +290,9 @@ const MoveForm = compose(
         onClose,
       ),
     }
-  }),
-)(MoveFormView)
+  },
+  MoveFormView,
+)
 
 const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
   const onClose = UiState.set(editing, { _tag: "Nothing" })
@@ -309,36 +304,34 @@ const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) 
     yield* pipe(
       when("Starting"),
       Reactive.when(
-        Dialog({ id: "start", title: "Start an agent" }, View.child(StartForm, shared)),
+        Dialog({ id: "start", title: "Start an agent" }, StartForm.mount(shared)),
         closing,
       ),
     ),
     yield* pipe(
       when("AddingProject"),
       Reactive.when(
-        Dialog({ id: "project", title: "New project" }, View.child(ProjectForm, shared)),
+        Dialog({ id: "project", title: "New project" }, ProjectForm.mount(shared)),
         closing,
       ),
     ),
     yield* pipe(
       when("Tagging"),
-      Reactive.when(
-        Dialog({ id: "tags", title: "Edit tags" }, View.child(TagsForm, shared)),
-        closing,
-      ),
+      Reactive.when(Dialog({ id: "tags", title: "Edit tags" }, TagsForm.mount(shared)), closing),
     ),
     yield* pipe(
       when("Moving"),
       Reactive.when(
-        Dialog({ id: "move", title: "Move to a project" }, View.child(MoveForm, shared)),
+        Dialog({ id: "move", title: "Move to a project" }, MoveForm.mount(shared)),
         closing,
       ),
     ),
   ]
 })
 
-export const Sidebar = compose(
-  Effect.fnUntraced(function* () {
+export const Sidebar = Component.make(
+  {},
+  function* Sidebar() {
     const store = yield* BoardStore
     const outbox = yield* Outbox.Outbox
     const online = yield* Events.online
@@ -371,5 +364,6 @@ export const Sidebar = compose(
       onAddProject: UiState.set(editing, { _tag: "AddingProject" }),
       dialogs: yield* dialogs(editing),
     }
-  }),
-)(SidebarView)
+  },
+  SidebarView,
+)

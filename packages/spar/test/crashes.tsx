@@ -1,19 +1,19 @@
 import { Schema } from "effect"
-import { Props, Reactive, View } from "spar"
+import { Component, Props, Reactive } from "spar"
 import { Item } from "./views.tsx"
 
-export const BrokenPartView = View.make(
-  "BrokenPartView",
+export const BrokenPartView = Component.make(
   { defect: Schema.Unknown },
-  ({ defect }) => <p role="alert">This part is unavailable: {String(defect)}</p>,
+  function BrokenPartView({ defect }) {
+    return <p role="alert">This part is unavailable: {String(defect)}</p>
+  },
 )
 
-export const WidgetView = View.make("WidgetView", { title: Schema.String }, ({ title }) => (
-  <h2>{title}</h2>
-))
+export const WidgetView = Component.make({ title: Schema.String }, function WidgetView({ title }) {
+  return <h2>{title}</h2>
+})
 
-export const PageView = View.make(
-  "PageView",
+export const PageView = Component.make(
   {
     widget: Props.Element,
     label: Props.Reactive(Schema.String),
@@ -21,15 +21,17 @@ export const PageView = View.make(
     onBreak: Props.Action,
     onRename: Props.Action,
   },
-  ({ widget, label, reports, onBreak, onRename }) => (
-    <main>
-      {widget}
-      <button onClick={onBreak}>Break</button>
-      <button onClick={onRename}>Rename</button>
-      <output aria-label="Label">{label}</output>
-      <output aria-label="Reports">{reports}</output>
-    </main>
-  ),
+  function PageView({ widget, label, reports, onBreak, onRename }) {
+    return (
+      <main>
+        {widget}
+        <button onClick={onBreak}>Break</button>
+        <button onClick={onRename}>Rename</button>
+        <output aria-label="Label">{label}</output>
+        <output aria-label="Reports">{reports}</output>
+      </main>
+    )
+  },
 )
 
 const shownLabel = (item: Item): string => {
@@ -38,8 +40,9 @@ const shownLabel = (item: Item): string => {
   return item.label
 }
 
-export const FussyItemView = View.make(
-  "FussyItemView",
+export const FussyItemView = Component.make(
   { item: Props.Reactive(Item) },
-  ({ item }) => <li>{Reactive.map(item, shownLabel)}</li>,
+  function FussyItemView({ item }) {
+    return <li>{Reactive.map(item, shownLabel)}</li>
+  },
 )
