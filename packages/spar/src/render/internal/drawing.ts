@@ -32,14 +32,6 @@ export const drawingNow = <A>(context: Context.Context<never>, draw: () => A): A
 
 const viewName = (label: string): string => label.replace(/(#\d+|\[.*\])$/, "")
 
-export const drawingView = (): string | undefined =>
-  Option.getOrUndefined(
-    Option.map(
-      Option.flatMap(current.read(), (context) => Context.getOption(context, ViewScope)),
-      (mounted) => viewName(mounted.label),
-    ),
-  )
-
 const outside = () => new Error(Diagnostics.text("SPAR_COMPONENT_OUTSIDE_A_VIEW"))
 
 const isInComponent = (context: Context.Context<never>): boolean =>
@@ -49,6 +41,16 @@ const runningHere = (): Option.Option<Context.Context<never>> =>
   Option.fromUndefinedOr(Fiber.getCurrent()).pipe(
     Option.map((fiber) => fiber.context),
     Option.filter(isInComponent),
+  )
+
+export const drawingView = (): string | undefined =>
+  Option.getOrUndefined(
+    Option.map(
+      Option.flatMap(Option.orElse(current.read(), runningHere), (context) =>
+        Context.getOption(context, ViewScope),
+      ),
+      (mounted) => viewName(mounted.label),
+    ),
   )
 
 export const writtenHere = (): Context.Context<never> =>
