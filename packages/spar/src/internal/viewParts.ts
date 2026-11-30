@@ -1,12 +1,11 @@
-import { Context, Duration, Effect, Layer, Option, Scope } from "effect"
+import { Context, Duration, Effect, Scope } from "effect"
 import { TypeId, isBuilt, isComponent, nameOf } from "./component.ts"
 import { drawingIn, writtenHere } from "./drawing.ts"
 import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
 import { drawn, placed } from "./inspect.ts"
 import { placedIn } from "./placed.ts"
-import { RowKey, UiTree } from "./uiTree.ts"
-import { ViewScope, pathOf } from "./viewScope.ts"
+import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
 import * as Timeline from "../Timeline.ts"
 import type { Component, Declared, Mountable, View } from "../View.ts"
 
@@ -51,9 +50,6 @@ export const child = <Props, E = never, R = never, ViewProps = never>(
 
 export type Outside<Requirements> = Exclude<Exclude<Requirements, ViewScope>, Scope.Scope>
 
-const labelled = (name: string, key: string | undefined): string =>
-  key === undefined ? name : `${name}[${key}]`
-
 export const inViewScope = <A, E, Requirements>(
   effect: Effect.Effect<A, E, Requirements>,
   name: string,
@@ -68,7 +64,6 @@ export const inViewScope = <A, E, Requirements>(
         label: labelled(name, Context.get(context, RowKey)),
         at,
         scope,
-        tree: Context.get(context, UiTree),
       }),
       Effect.provideService(RowKey, undefined),
       Effect.provideService(Scope.Scope, scope),
@@ -139,39 +134,3 @@ export const mountedEffect = <E, R>(
   built: Effect.Effect<Element, E, R>,
 ): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
   mountedAt(name, "", (element) => drawn(name, {}, props, element), built)
-
-const placeOf = (parent: ReadonlyArray<string>, taken: string, mark: string): string =>
-  [...parent, taken.replace(` ${mark}`, "")].join(" / ")
-
-export const within =
-  <Provided, EL, RL>(layerAt: (place: string) => Layer.Layer<Provided, EL, RL>, mark: string) =>
-  <Props, E = never, R = never, ViewProps = never>(
-    self: Mountable<Props, E, R, ViewProps>,
-  ): Component<Props, E | EL, Exclude<R, Provided | Scope.Scope> | RL, ViewProps> =>
-    component(viewOf(self), (props) =>
-      Effect.flatMap(Effect.context<Scope.Scope>(), (context) => {
-        const scope = Context.get(context, Scope.Scope)
-        const tree = Context.get(context, UiTree)
-        const parent = Option.match(Context.getOption(context, ViewScope), {
-          onNone: () => [],
-          onSome: pathOf,
-        })
-        const label = labelled(viewOf(self).displayName, Context.get(context, RowKey))
-        const { place } = tree.enter({}, () => [...parent, `${label} ${mark}`])
-
-        return Scope.addFinalizer(
-          scope,
-          Effect.sync(() => tree.leave(place)),
-        ).pipe(
-          Effect.andThen(
-            Layer.buildWithScope(
-              layerAt(placeOf(parent, place.path.slice(parent.length).join(""), mark)),
-              scope,
-            ),
-          ),
-          Effect.flatMap((built) =>
-            Effect.provide(child(self, props), Context.add(built, Scope.Scope, scope)),
-          ),
-        )
-      }),
-    )

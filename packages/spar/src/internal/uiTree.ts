@@ -1,7 +1,9 @@
 import { Context, Option, Schema } from "effect"
 import * as Cell from "./cell.ts"
 
-export type Path = ReadonlyArray<string>
+import type { Path } from "./viewScope.ts"
+
+export type { Path }
 
 export const Entry = Schema.Struct({
   path: Schema.Array(Schema.String),
@@ -336,8 +338,4 @@ export class Tree {
 
 export const UiTree = Context.Reference<Tree>("spar/UiState/Tree", {
   defaultValue: () => new Tree(),
-})
-
-export const RowKey = Context.Reference<string | undefined>("spar/internal/RowKey", {
-  defaultValue: () => undefined,
 })

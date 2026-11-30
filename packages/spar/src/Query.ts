@@ -39,7 +39,7 @@ import * as Store from "./internal/store.ts"
 import * as Timeline from "./Timeline.ts"
 import * as UiState from "./UiState.ts"
 import type { Mountable } from "./View.ts"
-import { within } from "./internal/viewParts.ts"
+import { within } from "./internal/within.ts"
 
 export type Entry<A, E> = {
   readonly status: "loading" | "loaded" | "failed"

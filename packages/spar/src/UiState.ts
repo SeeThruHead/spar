@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Scope } from "effect"
+import { Context, Effect, Function, Option, Scope } from "effect"
 import type { Schema } from "effect"
 import { write } from "./internal/action.ts"
 import type { UiWrite } from "./internal/action.ts"
@@ -21,17 +21,19 @@ export const make = <A, Encoded>(
   schema: Schema.Codec<A, Encoded>,
   initial: NoInfer<A>,
 ): Effect.Effect<UiState<A>, never, ViewScope> =>
-  ViewScope.use((mounted) => {
-    const { place, fresh } = mounted.tree.enter(mounted, () => pathOf(mounted))
+  Effect.flatMap(Effect.context<ViewScope>(), (context) => {
+    const mounted = Context.get(context, ViewScope)
+    const tree = Context.get(context, Internal.UiTree)
+    const { place, fresh } = tree.enter(mounted, () => pathOf(mounted))
     const held = Effect.sync(() =>
-      backedBy<A, Internal.Kept<A>>(mounted.tree.hold(place, name, schema, initial)),
+      backedBy<A, Internal.Kept<A>>(tree.hold(place, name, schema, initial)),
     )
     if (!fresh) return held
 
     return Effect.andThen(
       Scope.addFinalizer(
         mounted.scope,
-        Effect.sync(() => mounted.tree.leave(place)),
+        Effect.sync(() => tree.leave(place)),
       ),
       held,
     )

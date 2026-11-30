@@ -2,8 +2,8 @@ import { Option, Predicate } from "effect"
 import * as Cell from "./cell.ts"
 import { TypeId, fragment, intrinsic, isElement } from "./element.ts"
 import type { Element } from "./element.ts"
-import type { Path } from "./uiTree.ts"
-import type { Fields } from "../Props.ts"
+import type { Fields } from "./props.ts"
+import type { Path } from "./viewScope.ts"
 
 export const mark = "data-spar-view"
 
