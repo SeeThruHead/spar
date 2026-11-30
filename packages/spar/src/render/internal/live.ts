@@ -1,10 +1,13 @@
-import { Effect, Function, Predicate, Queue, Stream } from "effect"
+import { Effect, Function, Queue, Stream } from "effect"
+import { toAction } from "./action.ts"
+import type { Action } from "./action.ts"
 import * as Cell from "./cell.ts"
 import { drawnHere } from "./drawing.ts"
 import { fragment, isElement, keyed } from "./element.ts"
 import type { Element } from "./element.ts"
 import { Direct, Observe, TypeId, isReactive, isWritable, map, succeed } from "./reactive.ts"
 import type { Now, Reactive } from "./reactive.ts"
+import { named } from "../named.ts"
 import { viewWith } from "./inspect.ts"
 import type { Fields } from "./props.ts"
 import * as Diagnostics from "./said.ts"
@@ -19,6 +22,12 @@ export const asLive = <V extends (props: never) => Element>(draw: V): V => {
 
   return draw
 }
+
+export const isBuilt = (draw: (props: never) => Element): boolean =>
+  views.has(draw) || draw.length === 0
+
+export const view = <V extends (props: never) => Element>(name: string, draw: V, at?: string): V =>
+  asLive(named(name, draw, at))
 
 export const liveWith = (
   fields: Fields,
@@ -244,8 +253,5 @@ export const givenAll = <Props extends object>(tag: object, props: Props): Props
 
 export const handler =
   (read: () => unknown) =>
-  (event: Event): unknown => {
-    const wanted = read()
-
-    return Predicate.isFunction(wanted) ? wanted(event) : wanted
-  }
+  (event: Event): Action =>
+    toAction(read(), event)

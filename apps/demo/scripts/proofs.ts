@@ -192,8 +192,20 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "is not assignable to type 'boolean | Derived<boolean>'",
   },
   {
+    file: "function-tag-wrong-prop.tsx",
+    rule: "Giving a function used as a tag a Reactive of another type than its prop",
+    by: "types",
+    expect: "is not assignable to type",
+  },
+  {
+    file: "reactive-prop-tested.tsx",
+    rule: "Testing a prop typed as a Reactive as if it were its value",
+    by: "build",
+    expect: "handle-read-as-value",
+  },
+  {
     file: "condition-in-an-old-view.tsx",
-    rule: "Choosing between JSX in a view the build does not follow",
+    rule: "Choosing between JSX in a function given to Effect.map without View.of",
     by: "build",
     expect: "jsx-only-in-views",
   },
@@ -325,13 +337,13 @@ const expectations: ReadonlyArray<Expectation> = [
   },
   {
     file: "jsx-map-in-hole.tsx",
-    rule: "Mapping a list to JSX inside a view",
+    rule: "Mapping a list to JSX in a function that is not a view",
     by: "build",
     expect: "jsx-only-in-views",
   },
   {
     file: "jsx-ternary-in-hole.tsx",
-    rule: "Choosing between JSX branches inside a view",
+    rule: "Choosing between JSX branches in a function that is not a view",
     by: "build",
     expect: "jsx-only-in-views",
   },

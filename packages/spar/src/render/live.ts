@@ -10,4 +10,5 @@ export {
   hole,
   now,
   valueOf as value,
+  view,
 } from "./internal/live.ts"

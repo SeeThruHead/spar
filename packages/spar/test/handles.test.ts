@@ -47,9 +47,25 @@ describe("UI state tested as if it were its value", () => {
     ).toHaveLength(1)
     expect(
       at(
-        "type Open = Reactive<boolean>\ntype B = UiState<x>\nconst A = View.of(({ open }: { open: Open }) => <p>{open ? 1 : 2}</p>)",
+        "type Open = Other<boolean>\ntype B = UiState<x>\nconst A = View.of(({ open }: { open: Open }) => <p>{open ? 1 : 2}</p>)",
       ),
     ).toEqual([])
+  })
+
+  it("is refused for a Reactive, and in a plain function", () => {
+    const refusedFor = (type: string) =>
+      at(`const A = ({ open }: { open: ${type} }) => <p>{open ? 1 : 2}</p>`)
+
+    expect(refusedFor("Reactive.Reactive<x>")).toHaveLength(1)
+    expect(refusedFor("Reactive.Derived<x>")).toHaveLength(1)
+    expect(refusedFor("Reactive<x>")).toHaveLength(1)
+    expect(refusedFor("UiState.UiState<x>")).toHaveLength(1)
+    expect(refusedFor("boolean")).toEqual([])
+    expect(refusedFor("Reactive.Other<x>")).toEqual([])
+    expect(
+      at("function A(props: { open: Reactive<x> }) { return <p>{props.open && 1}</p> }"),
+    ).toHaveLength(1)
+    expect(at("const a = ({ open }: { open: Reactive<x> }) => <p>{open ? 1 : 2}</p>")).toEqual([])
   })
 
   it("is refused where the view's Schemas say it is", () => {
@@ -116,7 +132,6 @@ describe("UI state tested as if it were its value", () => {
     expect(typed("<p>{props.a.open ? 1 : 2}</p>", "props: { open: UiState.UiState<x> }")).toEqual(
       [],
     )
-    expect(typed("<p>{open ? 1 : 2}</p>", "{ open }: { open: Reactive.Reactive<x> }")).toEqual([])
     expect(typed("<p>{open ? 1 : 2}</p>", "{ open }: { open: UiState.Other<x> }")).toEqual([])
     expect(typed("<p>{open ? 1 : 2}</p>", "{ open }: { open: Other.UiState<x> }")).toEqual([])
     expect(typed("<p>{open ? 1 : 2}</p>", "{ open }: { open: boolean; b: UiState<x> }")).toEqual([])

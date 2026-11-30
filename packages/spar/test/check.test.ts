@@ -10,8 +10,8 @@ const made = (name: string, params: string, body: string): string =>
 describe("the JSX build check", () => {
   it("says where each problem is, one to a line", () => {
     const source = [
-      made("List", "{ items }", "<ul>{items.map((item) => <li>{item}</li>)}</ul>"),
-      made("Panel", "{ open }", '<div>{open ? <p>Open</p> : "Closed"}</div>'),
+      made("List", "{ items }", "<ul>{f(<li />)}</ul>"),
+      made("Panel", "{ open }", "<div>{open || <p>Open</p>}</div>"),
     ].join("\n")
     const reports = format(check("src/Views.tsx", source)).split("\n\n")
 
@@ -115,16 +115,18 @@ describe("the JSX build check", () => {
     ).toEqual(["jsx-only-in-views"])
   })
 
-  it("rejects a list built by mapping to JSX inside a hole", () => {
-    const source = made("List", "{ items }", "<ul>{items.map((item) => <li>{item}</li>)}</ul>")
+  it("rejects a list built by mapping to JSX inside a hole of what is not a view", () => {
+    const list = "({ items }) => <ul>{items.map((item) => <li>{item}</li>)}</ul>"
 
-    expect(rules(source)).toEqual(["jsx-only-in-views"])
+    expect(rules(`const list = ${list}`)).toEqual(["jsx-only-in-views"])
+    expect(rules(`const List = ${list}`)).toEqual(["row-without-a-key"])
   })
 
-  it("rejects a conditional that picks JSX inside a hole", () => {
-    const source = made("Panel", "{ open }", '<div>{open ? <p>Open</p> : "Closed"}</div>')
+  it("rejects a conditional that picks JSX inside a hole of what is not a view", () => {
+    const panel = '({ open }) => <div>{open ? <p>Open</p> : "Closed"}</div>'
 
-    expect(rules(source)).toEqual(["jsx-only-in-views"])
+    expect(rules(`const panel = ${panel}`)).toEqual(["jsx-only-in-views"])
+    expect(rules(`const Panel = ${panel}`)).toEqual([])
   })
 
   it("rejects an inline function returning JSX passed to mapBy", () => {
@@ -134,7 +136,7 @@ describe("the JSX build check", () => {
   })
 
   it("rejects running an Effect from a view and reports where", () => {
-    const source = `export const Count = function Count({ count }) {\n  const now = Effect.runSync(count.get)\n  return <output>{now}</output>\n}`
+    const source = `export const Count = function Count({ count }) {\n  const now = Effect.runSync(held.get)\n  return <output>{now}</output>\n}`
 
     expect(check("Count.tsx", source)).toMatchObject([
       { rule: "no-effect-run-in-views", file: "Count.tsx", line: 2, column: 15 },

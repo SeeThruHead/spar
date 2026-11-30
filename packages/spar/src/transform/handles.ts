@@ -7,7 +7,6 @@ import {
   testsOf,
   unwrapped,
   viewOf,
-  viewsIn,
 } from "./syntax.ts"
 import { childrenOf, everyNode, isNode } from "./services.ts"
 
@@ -21,8 +20,8 @@ const isNamed = Schema.is(Named)
 
 const isStateType = Schema.is(
   Schema.Struct({
-    left: Schema.Struct({ name: Schema.Literal("UiState") }),
-    right: Schema.Struct({ name: Schema.Literal("UiState") }),
+    left: Schema.Struct({ name: Schema.Literals(["UiState", "Reactive"]) }),
+    right: Schema.Struct({ name: Schema.Literals(["UiState", "Reactive", "Derived"]) }),
   }),
 )
 
@@ -61,7 +60,7 @@ const isHandleType = (program: unknown, type: unknown): boolean => {
 }
 
 const isHandleName = (program: unknown, name: string): boolean => {
-  if (name === "UiState") return true
+  if (name === "UiState" || name === "Reactive") return true
 
   return everyNode(program).some(
     (node) => isAlias(node) && node.id.name === name && isHandleType(program, node.typeAnnotation),
@@ -304,9 +303,7 @@ export const handlesIn = (program: unknown): ((node: object) => ReadonlySet<stri
     )
 }
 
-export const handlesTested = (source: string, program: unknown): ReadonlyArray<number> => {
-  if (!viewsIn(source)) return []
-
+export const handlesTested = (program: unknown): ReadonlyArray<number> => {
   const nodes = everyNode(program)
 
   return [

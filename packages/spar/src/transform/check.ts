@@ -167,7 +167,7 @@ export const check = (file: string, source: string): ReadonlyArray<Violation> =>
   return [
     ...found.map(([rule, offset]) => violation(rule, file, source, offset)),
     ...checkNames(file, source, known),
-    ...handlesTested(source, program).map((offset) =>
+    ...handlesTested(program).map((offset) =>
       violation("handle-read-as-value", file, source, offset),
     ),
     ...live.problems.map(([rule, offset]) => violation(rule, file, source, offset)),

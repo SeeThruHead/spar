@@ -7,7 +7,7 @@ import {
   sparRenderWith,
 } from "spar/transform/vite"
 
-const mapped = `export const List = ({ items }) => <ul>{items.map((item) => <li>{item}</li>)}</ul>`
+const mapped = `export const rows = items.map((item) => <li>{item}</li>)`
 
 const clean = `export const Title = ({ title }) => <h1>{title}</h1>`
 
@@ -48,7 +48,7 @@ describe("the JSX build check in a build", () => {
 
   it("the Vite plugin names the components of a clean view file, and leaves the rest untouched", () => {
     expect(vitePlugin.transform(clean, "/app/Title.tsx?v=1")).toEqual({
-      code: expect.stringContaining(`__sparNamed("Title", ({ title }) =>`),
+      code: expect.stringContaining(`__sparLive.view("Title", ({ title }) =>`),
       map: null,
     })
     expect(vitePlugin.transform("export const size = 1", "/app/size.tsx")).toBeNull()

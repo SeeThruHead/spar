@@ -1254,27 +1254,28 @@ child that can still fail cannot be a JSX tag; recover its error first, or yield
 
 #### A view with plain props
 
-`View.of(view)` makes a view whose props have plain types, and each may be given plain or reactive.
-The view runs once. The build reads what each expression in its JSX reads, so only that text or
-attribute changes when a value does.
+A view is a function with a component's name that gives JSX. Its props have plain types, and as a tag
+each may be given plain or reactive: `<CountView count={count} />`. The view runs once. The build reads
+what each expression in its JSX reads, so only that text or attribute changes when a value does.
+
+`View.of` is only for handing a view to `Effect.map`.
 
 ```tsx
-const CountView = View.of(({ label, count, note }: CountProps) => (
-  <p class={{ high: count > 2, named: label !== "" }} data-count={`${count} of ${label}`}>
-    {label}: {count + 1} {note ?? ""}
-  </p>
-))
+const BareView = ({ count, onAdd }: BareProps) => (
+  <button onClick={onAdd}>{count > 2 ? <b>{count + 1}</b> : <i>{count}</i>}</button>
+)
 ```
 
 (`packages/spar/test/plainViews.test.tsx`)
 
-It is used as a tag, or as the last step of a component, inline or on its own:
-`Effect.map(View.of((props) => <output>{props.count + 1}</output>))`, `Effect.map(CountView)`.
+As the last step of a component, inline or by name:
+`Effect.map(View.of((props) => <output>{props.count + 1}</output>))`, `Effect.map(View.of(CountView))`.
 
-- Write the function inside `View.of`, and read props in the JSX. The build refuses a prop read
-  anywhere else (`SPAR_PROP_READ_ONCE`), an expression that changes something
-  (`SPAR_EFFECT_IN_A_HOLE`), and anything but a function written in place
-  (`SPAR_VIEW_OF_NEEDS_A_FUNCTION`). A handler reads a prop's value when it runs.
+- Read props in the JSX. The build refuses a prop read anywhere else (`SPAR_PROP_READ_ONCE`), an
+  expression that changes something (`SPAR_EFFECT_IN_A_HOLE`), and giving `View.of` anything but a
+  view's name or a function written in place (`SPAR_VIEW_OF_NEEDS_A_FUNCTION`). A handler reads a
+  prop's value when it runs. The JSX can be a choice itself: `props.open ? <Panel /> : <Closed />`.
+- A prop typed as a `Reactive` stays one, for `Reactive.map` and the like.
 - UI state stays a handle where the prop's type says `UiState`, so an input can bind to it:
   `value={props.draft}`, `UiState.set(props.draft, text)`. To show or test its value, give the view
   `UiState.value(open)` and type the prop as the value. A handle that arrives where the type is of a
@@ -1283,14 +1284,14 @@ It is used as a tag, or as the last step of a component, inline or on its own:
 - An expression that follows a change must give a value: one that gives a `Reactive` is refused
   (`SPAR_REACTIVE_IN_A_HOLE`).
 - A component reads its props once. Giving one a value that changes is refused when it mounts
-  (`SPAR_REACTIVE_GIVEN_ONCE`); make the child a `View.of` view, or have it take a `Reactive` and give
+  (`SPAR_REACTIVE_GIVEN_ONCE`); make the child a view with no Effect, or have it take a `Reactive` and give
   it `View.live(props.count)`.
 - Choose what to show with a ternary or `&&`: `{props.open ? <Panel /> : <p>Closed</p>}`,
   `{props.count > 0 && <Badge />}`. An arm can be JSX, text or nothing (`null`, `undefined`, `false`),
   and holds expressions and conditions of its own. It is drawn when it is first shown and closed when
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
 - UI state is a handle, so testing it would always hold. The build refuses it
-  (`SPAR_HANDLE_READ_AS_VALUE`) where a prop is typed as `UiState` in the file, declared with
+  (`SPAR_HANDLE_READ_AS_VALUE`) where a prop is typed as `UiState` or `Reactive` in the file, declared with
   `Props.State`, or made by the component's own Effect.
 - Draw a list with `.map` and a key:
   `{props.items.filter(isOpen).map((item) => <li key={item.id}>{item.name}</li>)}`. A row is followed
@@ -5008,9 +5009,9 @@ Reported by: The running app: an error's message, or an entry in the log.
 
 #### SPAR_HANDLE_READ_AS_VALUE
 
-A view tests UI state as if it were its value. It is a handle, so the test would always hold.
+A view tests UI state or a Reactive as if it were its value. It is a handle, so the test would always hold.
 
-Fix: Give the view the value from the component's Effect, UiState.value(open), and type the prop as the value.
+Fix: Type the prop as the value, which may be given reactive, and give it UiState.value(open) from the component's Effect.
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
