@@ -5,7 +5,7 @@ import { drawingNow } from "./internal/drawing.ts"
 import { keyed } from "./internal/element.ts"
 import type { Drawn, Element, Mounted } from "./internal/element.ts"
 import * as Cell from "./internal/cell.ts"
-import { drawn as inspected } from "./internal/inspect.ts"
+import { drawnPlainly } from "./internal/inspect.ts"
 import { map, succeed } from "./internal/reactive.ts"
 import { RowKey } from "./internal/viewScope.ts"
 import type { Reactive } from "./internal/reactive.ts"
@@ -57,7 +57,7 @@ export const mapBy = <A, Props, R = never>(
           drawingNow(context, () => {
             const given = toProps(item, rowKey)
 
-            return inspected(nameOf(component), undefined, given, component(given))
+            return drawnPlainly(component, nameOf(component), given, component(given))
           }),
       }
     }

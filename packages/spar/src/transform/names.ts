@@ -60,6 +60,20 @@ const isEffectMember = Schema.is(
   }),
 )
 
+const isPropsView = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("CallExpression"),
+    callee: Schema.Struct({
+      type: Schema.Literal("CallExpression"),
+      callee: Schema.Struct({
+        type: Schema.Literal("MemberExpression"),
+        object: Schema.Struct({ name: Schema.Literal("Props") }),
+        property: Schema.Struct({ name: Schema.Literal("view") }),
+      }),
+    }),
+  }),
+)
+
 const functions: ReadonlySet<string> = new Set(["ArrowFunctionExpression", "FunctionExpression"])
 
 const isEffectCall = (node: unknown): boolean =>
@@ -82,7 +96,7 @@ const editsFor = (node: object): ReadonlyArray<Edit> => {
   }
   if (!isConstant(node) || !isCapital(node.id.name)) return []
 
-  return functions.has(node.init.type) || isEffectCall(node.init)
+  return functions.has(node.init.type) || isEffectCall(node.init) || isPropsView(node.init)
     ? wrapped(node.id.name, node.init)
     : []
 }

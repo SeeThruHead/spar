@@ -5,6 +5,7 @@ import type { Reactive as Live } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
 import { Inspecting, inspecting } from "../src/render/internal/inspect.ts"
+import * as Shown from "../src/render/internal/props.ts"
 
 const Typed = Effect.fn("Typed")(
   function* (props: {
@@ -43,6 +44,10 @@ const Building = Effect.fn("Building")(
 
 const Plain = ({ text }: { readonly text: string }) => <b>{text}</b>
 
+const Priced = Props.view({ price: Schema.FiniteFromString, onBuy: Props.Action })(
+  ({ price, onBuy }) => <button onClick={onBuy}>{price}</button>,
+)
+
 const item = Reactive.succeed("rope")
 
 const Page = Effect.fn("Page")(() =>
@@ -53,6 +58,8 @@ const Page = Effect.fn("Page")(() =>
       <>
         <Plain text="plain" />
         <Building label="given" />
+        <Priced price={7} onBuy={Effect.void} />
+        {Priced({ price: 8, onBuy: Effect.void })}
       </>
     </main>
   )),
@@ -126,6 +133,22 @@ describe("what the inspector knows about an Effect component", () => {
 
         expect(seenAs(inspector, "Plain").map(({ props }) => props)).toEqual([{ text: "plain" }])
         expect(seenAs(inspector, "Fragment")).toEqual([])
+      }),
+    ),
+  )
+
+  it.live("a plain view with its Schemas, once, as a tag and as a call", () =>
+    inspected(
+      Effect.fnUntraced(function* (inspector) {
+        yield* Testing.mount(Page)
+        yield* Testing.find("button", "rope")
+
+        expect(
+          seenAs(inspector, "Priced").map(({ fields, props }) => Shown.allShown(fields, props)),
+        ).toEqual([
+          { price: "7", onBuy: "action" },
+          { price: "8", onBuy: "action" },
+        ])
       }),
     ),
   )

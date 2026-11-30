@@ -1,4 +1,5 @@
 import { Option, Predicate } from "effect"
+import { named } from "../named.ts"
 import * as Cell from "./cell.ts"
 import { TypeId, fragment, intrinsic, isElement } from "./element.ts"
 import type { Element } from "./element.ts"
@@ -84,6 +85,28 @@ export const drawn = (
     onNone: () => element,
     onSome: (inspector) => inspector.draw(name, fields, props, element, built),
   })
+
+const showsItself = new WeakSet<object>()
+
+export const viewWith = <Props>(
+  fields: Fields,
+  view: (props: Props) => Element,
+): ((props: Props) => Element) => {
+  const given = named(view.name, (props: Props): Element =>
+    drawn(given.name, fields, props, view(props)),
+  )
+
+  showsItself.add(given)
+
+  return given
+}
+
+export const drawnPlainly = (
+  view: { readonly name: string },
+  name: string,
+  props: unknown,
+  element: Element,
+): Element => (showsItself.has(view) ? element : drawn(name, undefined, props, element))
 
 const markOf = (target: unknown): Option.Option<number> => {
   if (!(target instanceof globalThis.Element)) return Option.none()

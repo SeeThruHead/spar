@@ -1,52 +1,38 @@
-import { Form, Reactive } from "spar"
-import type { Action, Element } from "spar"
+import { Form, Props } from "spar"
+import type { Element } from "spar"
 import { Schema } from "effect"
 
 export const Tone = Schema.Literals(["primary", "quiet", "danger"])
 
 export type Tone = typeof Tone.Type
 
-export const Button = ({
-  label,
-  tone,
-  disabled,
-  onPress,
-}: {
-  readonly label: string
-  readonly tone: Tone
-  readonly disabled: Reactive.Reactive<boolean>
-  readonly onPress: Action
-}) => (
+export const Button = Props.view({
+  label: Schema.String,
+  tone: Tone,
+  disabled: Props.Reactive(Schema.Boolean),
+  onPress: Props.Action,
+})(({ label, tone, disabled, onPress }) => (
   <button type="button" class={`spar-button spar-${tone}`} disabled={disabled} onClick={onPress}>
     {label}
   </button>
-)
+))
 
-export const SubmitButton = ({
-  label,
-  busy,
-}: {
-  readonly label: string
-  readonly busy: Reactive.Reactive<boolean>
-}) => (
+export const SubmitButton = Props.view({
+  label: Schema.String,
+  busy: Props.Reactive(Schema.Boolean),
+})(({ label, busy }) => (
   <button type="submit" class="spar-button spar-primary" disabled={busy} aria-busy={busy}>
     {label}
   </button>
-)
+))
 
-export const TextField = ({
-  id,
-  label,
-  hint,
-  type,
-  field,
-}: {
-  readonly id: string
-  readonly label: string
-  readonly hint: string
-  readonly type: "text" | "email" | "password" | "search" | "number" | "tel" | "url"
-  readonly field: Form.Field<string>
-}) => (
+export const TextField = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  hint: Schema.String,
+  type: Schema.Literals(["text", "email", "password", "search", "number", "tel", "url"]),
+  field: Form.Field(Schema.String),
+})(({ id, label, hint, type, field }) => (
   <div class="spar-field">
     <label for={id}>{label}</label>
     <input
@@ -62,7 +48,7 @@ export const TextField = ({
       {field.error}
     </p>
   </div>
-)
+))
 
 export const OptionView = ({
   value,
@@ -94,15 +80,11 @@ export const SelectView = ({
   </div>
 )
 
-export const Checkbox = ({
-  id,
-  label,
-  field,
-}: {
-  readonly id: string
-  readonly label: string
-  readonly field: Form.Field<boolean>
-}) => (
+export const Checkbox = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  field: Form.Field(Schema.Boolean),
+})(({ id, label, field }) => (
   <div class="spar-field">
     <label class="spar-check" for={id}>
       <input id={id} type="checkbox" aria-describedby={`${id}-problem`} {...Form.checkbox(field)} />
@@ -112,19 +94,15 @@ export const Checkbox = ({
       {field.error}
     </p>
   </div>
-)
+))
 
-export const Switch = ({
-  label,
-  on,
-  onToggle,
-}: {
-  readonly label: string
-  readonly on: Reactive.Reactive<boolean>
-  readonly onToggle: Action
-}) => (
+export const Switch = Props.view({
+  label: Schema.String,
+  on: Props.Reactive(Schema.Boolean),
+  onToggle: Props.Action,
+})(({ label, on, onToggle }) => (
   <button type="button" role="switch" class="spar-switch" aria-checked={on} onClick={onToggle}>
     <span class="spar-switch-thumb" />
     {label}
   </button>
-)
+))

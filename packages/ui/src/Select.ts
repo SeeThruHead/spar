@@ -1,9 +1,10 @@
-import type { Element, Form } from "spar"
+import { Schema } from "effect"
+import { Form, Props } from "spar"
 import { OptionView, SelectView } from "./Controls.tsx"
 
-export const Select = (props: {
-  readonly id: string
-  readonly label: string
-  readonly field: Form.Field<string>
-  readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>
-}): Element => SelectView({ ...props, options: props.options.map(OptionView) })
+export const Select = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  field: Form.Field(Schema.String),
+  options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+})((props) => SelectView({ ...props, options: props.options.map(OptionView) }))

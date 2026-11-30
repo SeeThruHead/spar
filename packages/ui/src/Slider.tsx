@@ -1,20 +1,14 @@
-import { Form } from "spar"
+import { Schema } from "effect"
+import { Form, Props } from "spar"
 
-export const Slider = ({
-  id,
-  label,
-  min,
-  max,
-  step,
-  field,
-}: {
-  readonly id: string
-  readonly label: string
-  readonly min: number
-  readonly max: number
-  readonly step: number
-  readonly field: Form.Field<string>
-}) => (
+export const Slider = Props.view({
+  id: Schema.String,
+  label: Schema.String,
+  min: Schema.Finite,
+  max: Schema.Finite,
+  step: Schema.Finite,
+  field: Form.Field(Schema.String),
+})(({ id, label, min, max, step, field }) => (
   <div class="spar-field spar-slider">
     <span class="spar-slider-head">
       <label for={id}>{label}</label>
@@ -33,4 +27,4 @@ export const Slider = ({
       {field.error}
     </p>
   </div>
-)
+))
