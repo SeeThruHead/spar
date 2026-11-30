@@ -204,6 +204,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "jsx-only-in-views",
   },
   {
+    file: "row-without-a-key.tsx",
+    rule: "A row of a list in a plain view with no key",
+    by: "build",
+    expect: "row-without-a-key",
+  },
+  {
+    file: "row-not-followed.tsx",
+    rule: "A row of a list in a plain view told apart by its place",
+    by: "build",
+    expect: "row-not-followed",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",

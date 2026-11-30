@@ -65,6 +65,7 @@ export type Classes = Readonly<Record<string, Attribute<boolean>>>
 type Common = {
   readonly children?: Children
   readonly ref?: Handle
+  readonly key?: string | number
   readonly class?: Attribute<string> | Classes
   readonly style?: Attribute<string> | Styles
   readonly for?: Attribute<string>
@@ -169,6 +170,7 @@ type SvgElements = {
 export declare namespace JSX {
   type Element = SparElement
   type ElementType = keyof IntrinsicElements | View<never> | Built<never, never, unknown>
+  type IntrinsicAttributes = { readonly key?: string | number }
   type ElementChildrenAttribute = { readonly children: unknown }
   type IntrinsicElements = HtmlElements & SvgElements
 }

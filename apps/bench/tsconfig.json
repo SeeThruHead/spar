@@ -3,6 +3,7 @@
   "include": [
     "src/spar",
     "src/spar-composed",
+    "src/spar-plain",
     "src/nav-spar",
     "src/foldkit",
     "src/nav-foldkit",

@@ -1,9 +1,9 @@
-import { Effect, Predicate, Stream } from "effect"
+import { Effect, Function, Predicate, Queue, Stream } from "effect"
 import * as Cell from "./cell.ts"
 import { drawnHere } from "./drawing.ts"
 import { fragment, isElement, keyed } from "./element.ts"
 import type { Element } from "./element.ts"
-import { Direct, Observe, TypeId, isReactive, isWritable, make, map, succeed } from "./reactive.ts"
+import { Direct, Observe, TypeId, isReactive, isWritable, map, succeed } from "./reactive.ts"
 import type { Now, Reactive } from "./reactive.ts"
 import * as Diagnostics from "./said.ts"
 
@@ -64,9 +64,6 @@ class TogetherNow implements Now<unknown> {
   }
 }
 
-const changesOf = (value: unknown): Stream.Stream<unknown> =>
-  isLive(value) ? Stream.concat(Stream.fromEffect(value.get), value.changes) : Stream.succeed(value)
-
 class Together implements Reactive<unknown> {
   readonly [TypeId] = TypeId
   readonly values: Values
@@ -85,9 +82,15 @@ class Together implements Reactive<unknown> {
   }
 
   get changes(): Stream.Stream<unknown> {
-    const each = this.values.map(changesOf)
-
-    return Stream.changes(Stream.map(Stream.zipLatestAll(...each), (now) => this.draw(...now)))
+    return Stream.callback<unknown>((queue) =>
+      Effect.acquireRelease(
+        Effect.tap(
+          this[Observe]((value) => Queue.offerUnsafe(queue, value), Function.constVoid),
+          () => Effect.map(this.get, (value) => Queue.offerUnsafe(queue, value)),
+        ),
+        (stop) => Effect.sync(stop),
+      ),
+    ).pipe(Stream.changes)
   }
 
   [Observe](
@@ -97,7 +100,27 @@ class Together implements Reactive<unknown> {
     const direct = this[Direct]
     if (direct !== undefined) return Effect.sync(() => direct.watch(listener, onError))
 
-    return make(this.get, this.changes)[Observe](listener, onError)
+    return Effect.flatMap(
+      Effect.forEach(this.values, (value) => (isLive(value) ? value.get : Effect.succeed(value))),
+      (first) => {
+        const held = Cell.make<Values>(first)
+        const told = held.subscribe(
+          Cell.guarded(
+            Cell.mapped((all) => this.draw(...all), listener, this.draw(...first)),
+            onError,
+          ),
+        )
+
+        return Effect.map(
+          Effect.forEach(this.values, (value, index) =>
+            isLive(value)
+              ? value[Observe]((now) => held.write(held.read().with(index, now)), onError)
+              : Effect.succeed(Function.constVoid),
+          ),
+          (stops) => () => [told, ...stops].forEach((stop) => stop()),
+        )
+      },
+    )
   }
 
   get [Direct](): Now<unknown> | undefined {
@@ -119,6 +142,30 @@ export const hole = (values: Values, draw: Draw): unknown => {
 }
 
 export const now = readNow
+
+const rowsIn = (list: unknown): ReadonlyArray<unknown> => (Array.isArray(list) ? list : [])
+
+export const field = (item: unknown, name: string): unknown =>
+  hole([item], (current) => fieldOf(current, name))
+
+const fieldOf = (item: unknown, name: string): unknown => Reflect.get(Object(item), name)
+
+export const each = (
+  list: unknown,
+  key: (item: unknown) => unknown,
+  row: (item: unknown, key: unknown) => Element,
+): Element => {
+  if (!isLive(list)) return fragment(rowsIn(list).map((item) => row(item, key(item))))
+
+  const inPlace = drawnHere()
+
+  return keyed({
+    kind: "drawn",
+    items: map(list, rowsIn),
+    key: (item) => String(key(item)),
+    draw: (id, item, first) => inPlace(() => row(item, key(first)), id),
+  })
+}
 
 export const plain = (read: unknown): unknown => {
   if (isReactive(read)) throw refused("SPAR_HANDLE_READ_AS_VALUE")
