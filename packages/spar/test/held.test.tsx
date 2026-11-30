@@ -117,21 +117,31 @@ describe("state that is a component's own, or its app's", () => {
       yield* says("asked", "2 key, 5 press, ")
       yield* Testing.click("button", "own five")
       yield* says("own count", "5")
+      yield* Testing.click("button", "own more")
+      yield* says("own count", "6")
       yield* Effect.sleep("20 millis")
 
       const all = yield* Ref.get(noted)
 
       expect(
-        all.filter(({ kind }) => kind === "asked").map(({ name, detail }) => [name, detail]),
+        all
+          .filter(({ kind }) => kind === "asked")
+          .map(({ name, detail, why }) => [name, why, detail]),
       ).toEqual([
-        ["Page / Counter . count", { to: 2, reason: "key", taken: true }],
-        ["Page / Counter . count", { to: 5, reason: "press", taken: false }],
+        ["Page / Counter . count", "key", { to: 2, taken: true }],
+        ["Page / Counter . count", "press", { to: 5, taken: false }],
       ])
       expect(
         all
           .filter(({ kind, name }) => kind === "ui" && name.endsWith(". count"))
-          .map(({ detail }) => detail),
-      ).toEqual([5])
+          .map(({ detail, why }) => [why, detail]),
+      ).toEqual([
+        ["press", 5],
+        ["key", 6],
+      ])
+      expect(
+        all.filter(({ name }) => name.endsWith(". held")).map((each) => "why" in each),
+      ).toEqual([false])
     }),
   )
 })

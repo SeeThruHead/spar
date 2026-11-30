@@ -4,6 +4,7 @@ import type { Action } from "./render/build/action.ts"
 import { ViewScope, pathOf } from "./render/build/place.ts"
 import { kind, named } from "./render/build/props.ts"
 import type { Derived, Reactive } from "./render/build/reactive.ts"
+import { uiWrite } from "./internal/uiWrite.ts"
 import * as Timeline from "./render/Timeline.ts"
 import * as UiState from "./UiState.ts"
 
@@ -44,7 +45,7 @@ const asking =
     write(Effect.flatMap(get, (now) => run(ask(change(now), reason))))
 
 const own = <A>(state: UiState.UiState<A>): Held<A> => {
-  const ask: Held<A>["ask"] = (next) => UiState.set(state, next)
+  const ask: Held<A>["ask"] = (next, reason) => uiWrite(state, () => next, reason)
 
   return { value: UiState.value(state), get: state.get, ask, askWith: asking(state.get, ask) }
 }
@@ -60,11 +61,12 @@ const lent = Effect.fnUntraced(function* <A>(
   const isSame = Schema.toEquivalence(schema)
   const answered = (next: A, reason: Reason): Action =>
     Effect.flatMap(given.value.get, (now) =>
-      Timeline.note("asked", place, () => ({
-        to: Option.getOrNull(encoded(next)),
+      Timeline.note(
+        "asked",
+        place,
+        () => ({ to: Option.getOrNull(encoded(next)), taken: isSame(now, next) }),
         reason,
-        taken: isSame(now, next),
-      })),
+      ),
     )
   const ask: Held<A>["ask"] = (next, reason) =>
     write(run([given.onAsk(next, reason), answered(next, reason)]))

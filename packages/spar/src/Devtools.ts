@@ -561,8 +561,11 @@ const detailOfMoment = (moment: Timeline.Moment): string => {
   return shortened(Formatter.formatJson(moment.detail))
 }
 
+const namedWhy = ({ name, why }: Timeline.Moment): string =>
+  why === undefined ? name : `${name} (${why})`
+
 export const summaryOfMoment = (moment: Timeline.Moment): string =>
-  `${moment.name} ${detailOfMoment(moment)}`.trim()
+  `${namedWhy(moment)} ${detailOfMoment(moment)}`.trim()
 
 export const detailOfBranch = (branch: Branch): string =>
   branch.from === null
@@ -734,7 +737,7 @@ export const eventShown = (moments: ReadonlyArray<Timeline.Moment>, viewing: num
   Option.match(chosenMoment(moments, viewing), {
     onNone: () => noEvent,
     onSome: (moment) => ({
-      heading: `#${moment.seq} ${moment.name}`,
+      heading: `#${moment.seq} ${namedWhy(moment)}`,
       kind: moment.kind,
       detail: moment.detail === null ? "" : Formatter.formatJson(moment.detail, { space: 2 }),
       traceId: moment.traceId,

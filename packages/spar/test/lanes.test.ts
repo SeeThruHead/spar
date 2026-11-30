@@ -53,6 +53,12 @@ describe("an event's row", () => {
       summaryOfMoment({ ...moment(1, "call", "POST /rpc/"), detail: { method: "POST" } }),
     ).toBe("POST /rpc/")
     expect(summaryOfMoment(moment(2, "command", "a/b"))).toBe("a/b")
+    expect(
+      summaryOfMoment({ ...moment(2, "ui", "Menu . open"), detail: false, why: "escape" }),
+    ).toBe("Menu . open (escape) false")
+    expect(eventShown([{ ...moment(2, "ui", "Menu . open"), why: "escape" }], null).heading).toBe(
+      "#2 Menu . open (escape)",
+    )
     expect(summaryOfMoment({ ...moment(3, "ui", "Shell . draft"), detail: "x".repeat(100) })).toBe(
       `Shell . draft "${"x".repeat(78)}…`,
     )
