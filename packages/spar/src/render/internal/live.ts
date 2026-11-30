@@ -1,5 +1,7 @@
 import { Effect, Predicate, Stream } from "effect"
 import * as Cell from "./cell.ts"
+import { drawnHere } from "./drawing.ts"
+import { fragment, isElement, keyed } from "./element.ts"
 import type { Element } from "./element.ts"
 import { Direct, Observe, TypeId, isReactive, isWritable, make, map, succeed } from "./reactive.ts"
 import type { Now, Reactive } from "./reactive.ts"
@@ -117,6 +119,37 @@ export const hole = (values: Values, draw: Draw): unknown => {
 }
 
 export const now = readNow
+
+export const plain = (read: unknown): unknown => {
+  if (isReactive(read)) throw refused("SPAR_HANDLE_READ_AS_VALUE")
+
+  return read
+}
+
+const asElement = (drawn: unknown): Element => (isElement(drawn) ? drawn : fragment([drawn]))
+
+type Arm = () => unknown
+
+const armAt = (arms: ReadonlyArray<Arm>, at: unknown): Element => {
+  const arm = arms[Number(at)]
+
+  return arm === undefined ? fragment([]) : asElement(arm())
+}
+
+const shownAt = (at: unknown): ReadonlyArray<unknown> => (at === -1 ? [] : [at])
+
+export const choose = (index: unknown, arms: ReadonlyArray<Arm>): Element => {
+  if (!isReactive(index)) return armAt(arms, index)
+
+  const inPlace = drawnHere()
+
+  return keyed({
+    kind: "drawn",
+    items: map(index, shownAt),
+    key: String,
+    draw: (key) => inPlace(() => armAt(arms, key)),
+  })
+}
 
 export const handed = (value: unknown): Reactive<unknown> =>
   isReactive(value) ? value : succeed(value)

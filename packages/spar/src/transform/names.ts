@@ -3,7 +3,7 @@ import { isAbsolute, relative } from "node:path"
 import { parseSync } from "oxc-parser"
 import { locate } from "./check.ts"
 import { everyNode, isCapital } from "./services.ts"
-import { imported, liveIn } from "./live.ts"
+import { applied, imported, liveIn } from "./live.ts"
 import type { Edit } from "./live.ts"
 
 const Placed = { start: Schema.Finite, end: Schema.Finite }
@@ -183,16 +183,12 @@ export const nameComponents = (
       others || isEffectFn(node) ? editsFor({ file, source, locations }, node) : [],
     )
     .concat(others ? liveIn(source, program).edits : [])
-    .toSorted((left, right) => right.at - left.at)
   const declared = (others ? declaredIn(program.body) : []).map(
     (name) => `__sparNamed("${name}", ${name}); `,
   )
   if (edits.length === 0 && declared.length === 0) return source
 
-  const edited = edits.reduce(
-    (text, edit) => `${text.slice(0, edit.at)}${edit.text}${text.slice(edit.end ?? edit.at)}`,
-    source,
-  )
+  const edited = applied(source, { start: 0, end: source.length }, edits)
 
   const live = imported(edited)
   if (!edited.includes("__sparNamed(") && declared.length === 0) return `${live}${edited}`

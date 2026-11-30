@@ -53,5 +53,11 @@ export const drawingView = (): string | undefined =>
     ),
   )
 
+export const drawnHere = (): (<A>(draw: () => A) => A) => {
+  const context = Option.orElse(current.read(), runningHere)
+
+  return (draw) => Option.match(context, { onNone: draw, onSome: (here) => drawingNow(here, draw) })
+}
+
 export const writtenHere = (): Context.Context<never> =>
   Option.getOrThrowWith(Option.orElse(current.read(), runningHere), outside)

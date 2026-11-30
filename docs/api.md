@@ -78,8 +78,13 @@ It is used as a tag, or as the last step of a component, inline or on its own:
 - A component reads its props once. Giving one a value that changes is refused when it mounts
   (`SPAR_REACTIVE_GIVEN_ONCE`); make the child a `View.of` view, or have it take a `Reactive` and give
   it `View.live(props.count)`.
-- Choosing what to show and drawing a list are still made in the Effect, with `Reactive.when` and
-  `Reactive.mapBy`.
+- Choose what to show with a ternary or `&&`: `{props.open ? <Panel /> : <p>Closed</p>}`,
+  `{props.count > 0 && <Badge />}`. An arm can be JSX, text or nothing (`null`, `undefined`, `false`),
+  and holds expressions and conditions of its own. It is drawn when it is first shown and closed when
+  it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
+- UI state is a handle, so testing it would always hold. That is refused when it is drawn
+  (`SPAR_HANDLE_READ_AS_VALUE`).
+- A list is still made in the Effect, with `Reactive.mapBy`.
 
 ### Services and layers
 
