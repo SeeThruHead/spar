@@ -7,8 +7,6 @@ fileGroups:
     - /packages/lint/house-rules.ts
     - /packages/spar/package.json
     - /packages/spar/src/**/*
-    - /packages/ui/package.json
-    - /packages/ui/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck
