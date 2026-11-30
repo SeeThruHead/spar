@@ -3,7 +3,7 @@ import { run, write } from "./render/build/action.ts"
 import type { Action } from "./render/build/action.ts"
 import { ViewScope, pathOf } from "./render/build/place.ts"
 import { kind, named } from "./render/build/props.ts"
-import type { Derived, Reactive } from "./render/build/reactive.ts"
+import type { Derived, Reactive, Typed } from "./render/build/reactive.ts"
 import { uiWrite } from "./internal/uiWrite.ts"
 import * as Timeline from "./render/Timeline.ts"
 import * as UiState from "./UiState.ts"
@@ -37,6 +37,11 @@ export type Held<A> = {
   readonly get: Effect.Effect<A>
   readonly ask: (next: A, reason: Reason) => UiState.Write
   readonly askWith: (change: (now: A) => A, reason: Reason) => UiState.Write
+}
+
+export type GivenText = {
+  readonly value: Typed<string>
+  readonly onAsk: Given<string>["onAsk"]
 }
 
 const asking =
@@ -87,3 +92,19 @@ export const make = <A>(
   given: Given<A> | null,
 ): Effect.Effect<Held<A>, never, ViewScope> =>
   given === null ? Effect.map(UiState.make(name, schema, initial), own) : lent(name, schema, given)
+
+export type HeldText = Held<string> & { readonly text: Typed<string> }
+
+const ownText = (state: UiState.UiState<string>): HeldText => ({ ...own(state), text: state })
+
+const lentText = (name: string, given: GivenText): Effect.Effect<HeldText, never, ViewScope> =>
+  Effect.map(lent(name, Schema.String, given), (held) => ({ ...held, text: given.value }))
+
+export const makeText = (
+  name: string,
+  initial: string,
+  given: GivenText | null,
+): Effect.Effect<HeldText, never, ViewScope> =>
+  given === null
+    ? Effect.map(UiState.make(name, Schema.String, initial), ownText)
+    : lentText(name, given)

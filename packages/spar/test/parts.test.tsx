@@ -155,6 +155,15 @@ describe("what parts make together", () => {
     expect(refusedFor(Reactive.succeed(a))).toContain("SPAR_ATTRIBUTE_NOT_SET")
   })
 
+  it("are told apart from an input's by their Schemas, and join with it on an input", () => {
+    const field = Part.forInput({ type: "hidden", value: Reactive.succeed("x") })
+
+    expect([a, field, {}, null].map(Schema.is(Part.Part))).toEqual([true, false, false, false])
+    expect([a, field, {}, null].map(Schema.is(Part.InputPart))).toEqual([false, true, false, false])
+    expect(withParts({ use: [field, a] })["type"]).toBe("hidden")
+    expect(withParts({ use: [field, a] })["title"]).toBe("a")
+  })
+
   it("dies when two parts set one attribute differently, unless the element sets it", () => {
     expect(refusedFor([a, b])).toContain("SPAR_PARTS_DISAGREE")
     expect(refusedFor([a, b])).toContain("title")

@@ -69,6 +69,50 @@ describe("state an app gives", () => {
   })
 })
 
+const Words = Effect.fn("Words")(
+  function* ({ name, given }: { readonly name: string; readonly given: Held.GivenText | null }) {
+    const held = yield* Held.makeText("words", "a", given)
+
+    return { name, text: held.text, onMore: held.askWith((now) => `${now}b`, "type") }
+  },
+  Effect.map(
+    View.of((props) => (
+      <section>
+        <input aria-label={props.name} value={props.text} />
+        <button onClick={props.onMore}>{`${props.name} more`}</button>
+      </section>
+    )),
+  ),
+)
+
+const Writing = Effect.fn("Writing")(
+  function* () {
+    const held = yield* UiState.make("held", Schema.String, "x")
+
+    return { given: { value: held, onAsk: (next: string) => UiState.set(held, `${next}!`) } }
+  },
+  Effect.map((props) => (
+    <main>
+      <Words name="own" given={null} />
+      <Words name="lent" given={props.given} />
+    </main>
+  )),
+)
+
+describe("text that is a component's own, or its app's", () => {
+  it.live("is bound to an input, and is asked of the app when it is the app's", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Writing)
+      yield* Testing.click("button", "own more")
+      yield* Testing.click("button", "lent more")
+      yield* Testing.eventually(() => {
+        expect(screen.getByLabelText("own")).toHaveProperty("value", "ab")
+        expect(screen.getByLabelText("lent")).toHaveProperty("value", "xb!")
+      })
+    }),
+  )
+})
+
 describe("why another value was asked for", () => {
   it("is one of these", () => {
     expect(Held.Reason.literals).toEqual([

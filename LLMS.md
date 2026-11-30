@@ -1586,6 +1586,9 @@ Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), becaus
 replaces what both have. So is a spread after a handler, a ref or a `use`
 (`SPAR_SPREAD_AFTER_HANDLER`); a spread before them leaves them as written. A part given as a component's prop has the Schema `Part.Part`.
 
+`Part.forInput({ ... })` makes a part that only an `<input>` takes: its handlers are given an input, and the
+text it is bound to has to be UI state or a form's field, as an input's own has (`Part.InputPart`).
+
 ### Reactive
 
 A `Reactive<A>` is a value that changes: `get` reads it and `changes` is a stream that starts with
@@ -1695,6 +1698,9 @@ const Counter = Effect.fn("Counter")(
 - With `{ value, onAsk }` the value is the app's and the component can only ask for another:
   `onAsk(next, reason)` is the app's to act on, or not. Each ask is an `asked` entry in the log, with
   what was asked, why, and whether it was taken. The reason is an entry's `why` in both.
+
+`Held.makeText(name, initial, given)` is the same for what is typed, with `held.text` for an input to be
+bound to. What an app gives has to be UI state or a form's field.
 
 `held.value` is what the view follows, `held.ask(next, reason)` and `held.askWith(change, reason)` are
 handlers. The reason is one of `Held.Reason`. The component is written once, for both.
@@ -2455,8 +2461,8 @@ handler that only sometimes takes a key over.
 
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
-`Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu` and `Table`. `make` is yielded
-in a component and gives parts for what is always there. `popup` is yielded in a component of yours
+`Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox` and
+`Autocomplete`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
 
 ```tsx
@@ -2488,6 +2494,8 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
 - `make` takes what is held, such as `open`, `selected`, `value` or `sort`: `null`, or a `Held.Given` when the
   app holds it. The components take it as an optional prop. The app may refuse: the component stays as it
   was, and so does the focus.
+- The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
+  that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
 - `Toggle.part({ pressed, onToggle })` and `RadioGroup.make({ id, field, choices })` hold nothing and are not
   Effects.
 

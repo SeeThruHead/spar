@@ -7,7 +7,7 @@ import type { Element as SparElement } from "./internal/element.ts"
 import type { Handle } from "./internal/handle.ts"
 import { drawnPlainly } from "./internal/inspect.ts"
 import { withParts } from "./internal/parts.ts"
-import type { Part } from "./internal/parts.ts"
+import type { InputPart, Part } from "./internal/parts.ts"
 import { placedIn } from "./internal/placed.ts"
 import type { Derived, Reactive, TypeId as ReactiveId, Typed } from "./internal/reactive.ts"
 import { mountedEffect } from "./internal/viewParts.ts"
@@ -64,7 +64,7 @@ export type Styles = { readonly [K in StyleNames]?: Attribute<string | number | 
 
 export type Classes = Readonly<Record<string, Attribute<boolean>>>
 
-type Used = Part | Nothing | ReadonlyArray<Part | Nothing>
+type Used<Taken = Part> = Taken | Nothing | ReadonlyArray<Taken | Nothing>
 
 type PartNames =
   | "autocomplete"
@@ -93,16 +93,26 @@ type PartNames =
 
 type Placed = Omit<Html<"input">, "value"> & Html<"form"> & Html<"a">
 
-export type PartAttributes = Partial<Pick<Placed, PartNames>> &
-  Events<HTMLElement, HTMLElementEventMap> &
+type PartOf<Node extends HTMLElement> = Partial<Pick<Placed, Exclude<PartNames, "type">>> &
+  Events<Node, HTMLElementEventMap> &
   Pick<Common, "for" | "ref" | "role"> & {
     readonly style?: Styles
-    readonly value?: TypedValue
   } & {
     readonly [name: `aria-${string}` | `data-${string}`]: Attribute<
       string | number | boolean | null
     >
   }
+
+export type PartAttributes = PartOf<HTMLElement> & {
+  readonly type?: Attribute<string>
+  readonly value?: TypedValue
+}
+
+type InputValue =
+  | { readonly type: "hidden"; readonly value?: Attribute<string> }
+  | { readonly type?: Attribute<string>; readonly value?: TypedValue }
+
+export type InputPartAttributes = PartOf<HTMLInputElement> & InputValue
 
 type Common = {
   readonly children?: Children
@@ -184,11 +194,9 @@ type Html<Tag extends keyof HTMLElementTagNameMap> = Common &
 
 type TypedValue = string | Typed<string>
 
-type InputElement = Omit<Html<"input">, "type" | "value"> &
-  (
-    | { readonly type: "hidden"; readonly value?: Attribute<string> }
-    | { readonly type?: Attribute<string>; readonly value?: TypedValue }
-  )
+type InputElement = Omit<Html<"input">, "type" | "use" | "value"> & {
+  readonly use?: Used<Part | InputPart>
+} & InputValue
 
 type TextareaElement = Omit<Html<"textarea">, "readOnly" | "value"> &
   (
