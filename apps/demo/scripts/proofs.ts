@@ -376,8 +376,12 @@ const expectations: ReadonlyArray<Expectation> = [
 const compilerOutput = async (): Promise<ReadonlyArray<string>> => {
   const child = Bun.spawn(["bun", "run", "typecheck:forbidden"], { cwd: root, stdout: "pipe" })
   const text = await new Response(child.stdout).text()
+  const code = await child.exited
+  const found = text.split("\n").filter((line) => line.includes("error TS"))
+  if (found.length > 0) return found
 
-  return text.split("\n").filter((line) => line.includes("error TS"))
+  console.error(`The type checker found nothing in forbidden/, exit ${code}. It said: ${text}`)
+  process.exit(1)
 }
 
 const typeErrors = (lines: ReadonlyArray<string>, file: string): ReadonlyArray<string> =>
