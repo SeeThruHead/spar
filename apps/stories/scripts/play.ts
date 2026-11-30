@@ -89,6 +89,100 @@ const optionHasFocus = (page: Page, name: string): Promise<unknown> =>
 
 const stories: ReadonlyArray<Story> = [
   {
+    path: "/meter",
+    title: "Meter",
+    play: async (page) => {
+      await page.locator('[role="meter"][aria-valuenow="30"]').waitFor()
+    },
+  },
+  {
+    path: "/separator",
+    title: "Separator",
+    play: async (page) => {
+      await page.getByRole("separator").waitFor()
+    },
+  },
+  {
+    path: "/field",
+    title: "Field and input",
+    play: async (page) => {
+      await page.getByRole("textbox", { name: "Nickname" }).fill("a")
+      await page.getByText("Two letters or more").waitFor()
+      await page.getByRole("textbox", { name: "Nickname" }).fill("ab")
+      await page.getByText("Two letters or more").waitFor({ state: "detached" })
+    },
+  },
+  {
+    path: "/fieldset",
+    title: "Fieldset",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Lock or unlock" }).click()
+      await page.locator("#company:disabled").waitFor()
+    },
+  },
+  {
+    path: "/form",
+    title: "Form",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Save account" }).click()
+      await page.locator("#email:focus").waitFor()
+      await page.getByRole("textbox", { name: "Email" }).fill("ada@example.com")
+      await page.keyboard.press("Enter")
+      await page.locator("#city:focus").waitFor()
+      await page.keyboard.type("London")
+      await page.keyboard.press("Enter")
+      await shows(page, "Saved", "your account")
+    },
+  },
+  {
+    path: "/checkbox-group",
+    title: "Checkbox group",
+    play: async (page) => {
+      await page.getByRole("checkbox", { name: "Olives" }).check()
+      await shows(page, "Picked", "basil, olives")
+      await page.getByRole("checkbox", { name: "All toppings" }).click()
+      await shows(page, "Picked", "basil, capers, olives")
+    },
+  },
+  {
+    path: "/otp-field",
+    title: "One-time code",
+    play: async (page) => {
+      await page.getByRole("textbox", { name: "Code from the app" }).click()
+      await page.keyboard.type("12x34")
+      await page.getByText("4 of 6 characters").waitFor()
+      await page.keyboard.press("Backspace")
+      await page.keyboard.type("956")
+      await shows(page, "Given", "123956")
+    },
+  },
+  {
+    path: "/date-field",
+    title: "Date field",
+    play: async (page) => {
+      await page.getByRole("textbox", { name: "Born" }).fill("31/02/2026")
+      await page.keyboard.press("Tab")
+      await page.getByText("Write the date as dd/mm/yyyy").waitFor()
+      await page.getByRole("textbox", { name: "Born" }).fill("3/2/2026")
+      await page.keyboard.press("Enter")
+      await shows(page, "Kept", "2026-02-03")
+    },
+  },
+  {
+    path: "/autocomplete",
+    title: "Autocomplete",
+    play: async (page) => {
+      await page.getByRole("combobox", { name: "City" }).pressSequentially("pa")
+      await staysOnScreen(page, "listbox")
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await shows(page, "Chosen", "Parma")
+      await page.getByRole("combobox", { name: "City" }).fill("Pisa")
+      await shows(page, "Chosen", "Pisa")
+    },
+  },
+  {
     path: "/virtual-list",
     title: "Virtual list",
     play: async (page) => {

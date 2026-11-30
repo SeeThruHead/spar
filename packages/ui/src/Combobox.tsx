@@ -20,13 +20,13 @@ export const steppedTo = (key: string, active: number, count: number): number =>
 const idOf = (listId: string, choices: ReadonlyArray<Choice>, value: string): string =>
   `${listId}-${choices.findIndex((choice) => choice.value === value)}`
 
-const activeId = (
+export const activeId = (
   listId: string,
   choices: ReadonlyArray<Choice>,
   active: Choice | undefined,
 ): string | null => (active === undefined ? null : idOf(listId, choices, active.value))
 
-const List = pipe(
+export const ComboboxList = pipe(
   Effect.fn("ComboboxList")(
     function* (props: {
       readonly id: string
@@ -170,7 +170,7 @@ export const Combobox = Effect.fn("Combobox")(
         />
         <input type="hidden" name={props.name} value={props.value} />
         {props.open ? (
-          <List
+          <ComboboxList
             id={props.listId}
             label={props.label}
             choices={props.choices}

@@ -39,6 +39,17 @@ import {
   TableStory,
   VirtualListStory,
 } from "./DataStories.tsx"
+import {
+  AutocompleteStory,
+  CheckboxGroupStory,
+  DateFieldStory,
+  FieldStory,
+  FieldsetStory,
+  FormStory,
+  MeterStory,
+  OTPFieldStory,
+  SeparatorStory,
+} from "./FormStories.tsx"
 import { LinkView, MissingView, ShellView, WelcomeView } from "./StoryViews.tsx"
 
 const home = Router.route("/")
@@ -72,6 +83,15 @@ const virtualList = Router.route("/virtual-list")
 const table = Router.route("/table")
 const fileDrop = Router.route("/file-drop")
 const dateRangePicker = Router.route("/date-range-picker")
+const meter = Router.route("/meter")
+const separator = Router.route("/separator")
+const field = Router.route("/field")
+const fieldset = Router.route("/fieldset")
+const form = Router.route("/form")
+const checkboxGroup = Router.route("/checkbox-group")
+const otpField = Router.route("/otp-field")
+const dateField = Router.route("/date-field")
+const autocomplete = Router.route("/autocomplete")
 
 export const Shell = Effect.fn("Shell")(function* () {
   const router = yield* Router.Router
@@ -112,6 +132,15 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Table", link: router.link(table, {}) }),
       LinkView({ title: "File drop", link: router.link(fileDrop, {}) }),
       LinkView({ title: "Date range picker", link: router.link(dateRangePicker, {}) }),
+      LinkView({ title: "Meter", link: router.link(meter, {}) }),
+      LinkView({ title: "Separator", link: router.link(separator, {}) }),
+      LinkView({ title: "Field and input", link: router.link(field, {}) }),
+      LinkView({ title: "Fieldset", link: router.link(fieldset, {}) }),
+      LinkView({ title: "Form", link: router.link(form, {}) }),
+      LinkView({ title: "Checkbox group", link: router.link(checkboxGroup, {}) }),
+      LinkView({ title: "One-time code", link: router.link(otpField, {}) }),
+      LinkView({ title: "Date field", link: router.link(dateField, {}) }),
+      LinkView({ title: "Autocomplete", link: router.link(autocomplete, {}) }),
     ],
     page: yield* Router.outlet({
       routes: [
@@ -146,6 +175,15 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(table, TableStory),
         Router.on(fileDrop, FileDropStory),
         Router.on(dateRangePicker, DateRangePickerStory),
+        Router.on(meter, MeterStory),
+        Router.on(separator, SeparatorStory),
+        Router.on(field, FieldStory),
+        Router.on(fieldset, FieldsetStory),
+        Router.on(form, FormStory),
+        Router.on(checkboxGroup, CheckboxGroupStory),
+        Router.on(otpField, OTPFieldStory),
+        Router.on(dateField, DateFieldStory),
+        Router.on(autocomplete, AutocompleteStory),
       ],
       otherwise: MissingView,
     }),
