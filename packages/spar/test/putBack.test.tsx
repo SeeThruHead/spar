@@ -84,6 +84,25 @@ const Controls = Effect.fn("Controls")(
           max="9"
           value={props.kept.pick === "x" ? "3" : "5"}
         />
+        <input aria-label="tint" type="color" value={props.kept.box ? "#ffffff" : "#112233"} />
+        <input aria-label="words" value={props.kept.letter} />
+        <input
+          aria-label="switch"
+          type="checkbox"
+          checked={props.kept.box}
+          value={props.kept.letter}
+          title={props.kept.letter}
+        />
+        <input aria-label="other name" type="radio" name="pick" checked={props.kept.pick === "x"} />
+        <form aria-label="form">
+          <input
+            aria-label="other form"
+            type="radio"
+            name="letter"
+            checked={props.kept.letter === "a"}
+          />
+        </form>
+        <dialog aria-label="dialog" open={props.kept.box} />
         <details aria-label="more" open={props.kept.box}>
           <summary>More</summary>
         </details>
@@ -164,13 +183,66 @@ describe("a control whose change an app does not take", () => {
       yield* Testing.find("slider", "level")
       yield* Effect.sync(() => {
         fireEvent.input(screen.getByLabelText("level"), { target: { value: "8" } })
+        fireEvent.change(screen.getByLabelText("tint"), { target: { value: "#abcdef" } })
         screen.getByLabelText("more").toggleAttribute("open", true)
         fireEvent(screen.getByLabelText("more"), new Event("toggle"))
       })
       expect(Reflect.get(screen.getByLabelText("level"), "value")).toBe("8")
       yield* frames
       expect(Reflect.get(screen.getByLabelText("level"), "value")).toBe("3")
+      expect(Reflect.get(screen.getByLabelText("tint"), "value")).toBe("#112233")
       expect(screen.getByLabelText("more").hasAttribute("open")).toBe(false)
+    }),
+  )
+
+  it.live("is put back when a slider is let go, as when it moves", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Controls)
+      yield* Testing.find("slider", "level")
+      yield* Effect.sync(() => {
+        Reflect.set(screen.getByLabelText("level"), "value", "7")
+        fireEvent(screen.getByLabelText("level"), new Event("change"))
+      })
+      yield* frames
+      expect(Reflect.get(screen.getByLabelText("level"), "value")).toBe("3")
+    }),
+  )
+
+  it.live("leaves text being typed, and what is not bound to what the user moves", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Controls)
+      yield* Testing.find("textbox", "words")
+      yield* Effect.sync(() => {
+        fireEvent.input(screen.getByLabelText("words"), { target: { value: "typed" } })
+        fireEvent.change(screen.getByLabelText("words"), { target: { value: "typed" } })
+        Reflect.set(screen.getByLabelText("switch"), "value", "mine")
+        Reflect.set(screen.getByLabelText("switch"), "title", "mine")
+        screen.getByLabelText("switch").click()
+        screen.getByLabelText("dialog").toggleAttribute("open", true)
+        fireEvent(screen.getByLabelText("dialog"), new Event("toggle"))
+      })
+      yield* frames
+      expect(Reflect.get(screen.getByLabelText("words"), "value")).toBe("typed")
+      expect(checked("switch")).toBe(false)
+      expect(Reflect.get(screen.getByLabelText("switch"), "value")).toBe("mine")
+      expect(Reflect.get(screen.getByLabelText("switch"), "title")).toBe("mine")
+      expect(screen.getByLabelText("dialog").hasAttribute("open")).toBe(true)
+    }),
+  )
+
+  it.live("leaves the radios of another name, and of another form", () =>
+    Effect.gen(function* () {
+      pages.set("rule", () => false)
+      yield* Testing.mount(Controls)
+      yield* Testing.find("radio", "a")
+      yield* Effect.sync(() => {
+        Reflect.set(screen.getByLabelText("other name"), "checked", false)
+        Reflect.set(screen.getByLabelText("other form"), "checked", false)
+        screen.getByLabelText("b").click()
+      })
+      yield* frames
+      expect(checked("a")).toBe(true)
+      expect([checked("other name"), checked("other form")]).toEqual([false, false])
     }),
   )
 

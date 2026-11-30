@@ -244,6 +244,8 @@ describe("forking the running program", () => {
       yield* Testing.mount(Desk)
       yield* shows("0", "")
       yield* Timeline.note("waited", "Desk", () => ({ took: 20 }))
+      yield* Timeline.note("noticed", "Desk", () => ({}))
+      yield* Timeline.note("asked", "Desk . open", () => ({ taken: false }))
       yield* registry.fork
       expect(yield* branches).toEqual([["Main", null, 0, true]])
     }).pipe(Effect.provide(layer)),

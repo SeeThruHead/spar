@@ -55,6 +55,21 @@ const Page = Effect.fn("Page")(
 const says = (label: string, text: string) =>
   Testing.eventually(() => expect(screen.getByLabelText(label).textContent).toBe(text))
 
+describe("why another value was asked for", () => {
+  it("is one of these", () => {
+    expect(Held.Reason.literals).toEqual([
+      "press",
+      "choose",
+      "key",
+      "escape",
+      "outside",
+      "focus",
+      "hover",
+      "type",
+    ])
+  })
+})
+
 describe("state that is a component's own, or its app's", () => {
   it.live("is its own when none is given, and is asked of the app when it is", () =>
     Effect.gen(function* () {
