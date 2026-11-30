@@ -1,6 +1,5 @@
 import { Effect, Function, Queue, Stream } from "effect"
 import { toAction } from "./action.ts"
-import type { Action } from "./action.ts"
 import * as Cell from "./cell.ts"
 import { drawnHere } from "./drawing.ts"
 import { fragment, isElement, keyed } from "./element.ts"
@@ -253,5 +252,5 @@ export const givenAll = <Props extends object>(tag: object, props: Props): Props
 
 export const handler =
   (read: () => unknown) =>
-  (event: Event): Action =>
+  (event: Event): unknown =>
     toAction(read(), event)

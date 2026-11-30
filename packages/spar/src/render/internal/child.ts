@@ -4,6 +4,7 @@ import type { Element } from "./element.ts"
 import { isReactive } from "./reactive.ts"
 import type { Reactive } from "./reactive.ts"
 import * as Diagnostics from "./said.ts"
+import { whatIs } from "./whatIs.ts"
 
 type Written = string | number | bigint
 
@@ -22,16 +23,10 @@ const isNothing = (child: unknown): boolean => Predicate.isNullish(child) || chi
 
 const isMany = (child: unknown): child is ReadonlyArray<unknown> => Array.isArray(child)
 
-const named = (child: unknown): string => {
-  if (!Predicate.isObject(child)) return `${typeof child} (${String(child)})`
-
-  return Object.getPrototypeOf(child)?.constructor?.name ?? "object"
-}
-
 const refused = (child: unknown): Error =>
   new Error(
     Diagnostics.text("SPAR_CHILD_NOT_DRAWN", {
-      said: `A view was given something to show that cannot be drawn: ${named(child)}.`,
+      said: `A view was given something to show that cannot be drawn: ${whatIs(child)}.`,
     }),
   )
 

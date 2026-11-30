@@ -1302,7 +1302,9 @@ As the last step of a component, inline or by name:
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
 - What a view shows is text, a number, JSX, nothing, a list of these, or a `Reactive` of them. Anything
   else (a record, a function, `true`, an Effect, a Stream) is refused when it is drawn
-  (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing.
+  (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing. The same goes for an attribute, a class, a
+  style, `ref`, `markup` and a handler (`SPAR_ATTRIBUTE_NOT_SET`), and for what a handler gives
+  (`SPAR_NOT_AN_ACTION`).
 - UI state is a handle, so testing it would always hold. The build refuses it
   (`SPAR_HANDLE_READ_AS_VALUE`) where a prop is typed as `UiState` or `Reactive` in the file, declared with
   `Props.State`, or made by the component's own Effect.
@@ -5076,6 +5078,22 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 A view gave UI state or a form's value to a call or on as it is, where its type is of a plain value or is not in the view's file, so it cannot tell whether the value or the handle is meant.
 
 Fix: Give the view the value, UiState.value(open), or write the prop's type as UiState in the view's file.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_ATTRIBUTE_NOT_SET
+
+An element was given an attribute, class, style, ref, markup or handler that it cannot be.
+
+Fix: An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_NOT_AN_ACTION
+
+A handler gave something that cannot be run.
+
+Fix: Give an Effect, a UI write (UiState.set, UiState.update), a list of them, or nothing.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

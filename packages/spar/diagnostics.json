@@ -175,6 +175,20 @@
     "reportedBy": "The running app: an error's message, or an entry in the log."
   },
   {
+    "code": "SPAR_ATTRIBUTE_NOT_SET",
+    "kind": "run",
+    "what": "An element was given an attribute, class, style, ref, markup or handler that it cannot be.",
+    "fix": "An attribute takes text, a number, true, false or nothing; a class or style record takes those of each name; ref takes a Handle, markup takes Markup, and a handler an Effect, a UI write, a list of them or a function that gives one. Each but ref and a handler may be a Reactive of it.",
+    "reportedBy": "The running app: an error's message, or an entry in the log."
+  },
+  {
+    "code": "SPAR_NOT_AN_ACTION",
+    "kind": "run",
+    "what": "A handler gave something that cannot be run.",
+    "fix": "Give an Effect, a UI write (UiState.set, UiState.update), a list of them, or nothing.",
+    "reportedBy": "The running app: an error's message, or an entry in the log."
+  },
+  {
     "code": "SPAR_CHILD_NOT_DRAWN",
     "kind": "run",
     "what": "A view was given something to show that cannot be drawn, such as a record, a function, true, an Effect or a Stream.",

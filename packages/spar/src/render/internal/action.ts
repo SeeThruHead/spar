@@ -1,4 +1,6 @@
 import { Effect, Predicate } from "effect"
+import * as Diagnostics from "./said.ts"
+import { whatIs } from "./whatIs.ts"
 
 export const WriteTypeId: unique symbol = Symbol.for("~spar/UiWrite")
 
@@ -30,29 +32,39 @@ export const modify = <Event>(before: Before, handler: Handler<Event>): Modified
   handler,
 })
 
-const isWrite = (action: Action): action is UiWrite => Predicate.hasProperty(action, WriteTypeId)
+const isWrite = (action: unknown): action is UiWrite => Predicate.hasProperty(action, WriteTypeId)
 
 const isModified = (handler: unknown): handler is Modified<Event> =>
   Predicate.hasProperty(handler, ModifiedTypeId)
 
-const isTrustedAction = (handler: unknown): handler is Action => Predicate.isNotNullish(handler)
-
 const isTrustedListener = (handler: unknown): handler is (event: Event) => Action =>
   Predicate.isFunction(handler)
 
-const isAction = (value: unknown): value is Action => {
-  if (Array.isArray(value)) return true
-  if (Effect.isEffect(value)) return true
+const isEffect = (value: unknown): value is Effect.Effect<unknown> => Effect.isEffect(value)
 
-  return Predicate.hasProperty(value, WriteTypeId)
-}
+const isList = (value: unknown): value is ReadonlyArray<unknown> => Array.isArray(value)
 
-export const run = (action: Action): Effect.Effect<void> => {
+const isAction = (value: unknown): value is Action =>
+  isList(value) || isEffect(value) || isWrite(value)
+
+export const isHandler = (value: unknown): boolean =>
+  isTrustedListener(value) || isModified(value) || isAction(value)
+
+const refused = (value: unknown): Error =>
+  new Error(
+    Diagnostics.text("SPAR_NOT_AN_ACTION", {
+      said: `A handler gave something that cannot be run: ${whatIs(value)}.`,
+    }),
+  )
+
+export const run = (action: unknown): Effect.Effect<void> => {
   if (isWrite(action)) return action[WriteTypeId]
-  if (Effect.isEffect(action))
+  if (isEffect(action))
     return Effect.flatMap(action, (next) => (isAction(next) ? run(next) : Effect.void))
+  if (isList(action)) return Effect.forEach(action, run, { discard: true })
+  if (Predicate.isNullish(action)) return Effect.void
 
-  return Effect.forEach(action, run, { discard: true })
+  return Effect.die(refused(action))
 }
 
 const isPlainClick = (event: Event): boolean => {
@@ -108,16 +120,14 @@ const takesOver: Readonly<Record<Before, (event: Event) => boolean>> = {
   },
 }
 
-const modified = (handler: Modified<Event>, event: Event): Action => {
+const modified = (handler: Modified<Event>, event: Event): unknown => {
   if (!takesOver[handler[ModifiedTypeId]](event)) return []
 
   return toAction(handler.handler, event)
 }
 
-export const toAction = (handler: unknown, event: Event): Action => {
+export const toAction = (handler: unknown, event: Event): unknown => {
   if (isModified(handler)) return modified(handler, event)
-  if (isTrustedListener(handler)) return handler(event)
-  if (isTrustedAction(handler)) return handler
 
-  return []
+  return isTrustedListener(handler) ? handler(event) : handler
 }

@@ -92,7 +92,9 @@ As the last step of a component, inline or by name:
   it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
 - What a view shows is text, a number, JSX, nothing, a list of these, or a `Reactive` of them. Anything
   else (a record, a function, `true`, an Effect, a Stream) is refused when it is drawn
-  (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing.
+  (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing. The same goes for an attribute, a class, a
+  style, `ref`, `markup` and a handler (`SPAR_ATTRIBUTE_NOT_SET`), and for what a handler gives
+  (`SPAR_NOT_AN_ACTION`).
 - UI state is a handle, so testing it would always hold. The build refuses it
   (`SPAR_HANDLE_READ_AS_VALUE`) where a prop is typed as `UiState` or `Reactive` in the file, declared with
   `Props.State`, or made by the component's own Effect.

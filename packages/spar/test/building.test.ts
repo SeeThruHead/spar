@@ -68,7 +68,7 @@ const makeListed = (
 const LooseView = () =>
   jsx("p", {
     role: "note",
-    title: { not: "text" },
+    title: undefined,
     onClick: undefined,
     children: [null, "kept", Reactive.map(Reactive.succeed(1), () => null)],
   })
@@ -122,7 +122,7 @@ describe("components", () => {
     }),
   )
 
-  it.live("values that are not text, attributes or handlers are left out", () =>
+  it.live("nothing, as a child, an attribute or a handler, is left out", () =>
     Effect.gen(function* () {
       yield* mount(
         pipe(
