@@ -756,7 +756,7 @@ export const Tag =
 
       yield* store.commands.invalidated()
       yield* Effect.forEach(
-        Record.toEntries(before.entries),
+        Record.toEntries(before.entries).filter(([, held]) => held.unusedSince === null),
         ([name, held]) =>
           begun(store, { key: name, input: held.input }, null, { traceId: "", spanId: "" }),
         { discard: true },

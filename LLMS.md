@@ -1938,7 +1938,7 @@ in the log, the devtools and the traces like any other.
 | `Self.read(input)`                                                             | The loaded value for an input, or null. For another store's after-effect.                                                                                                                                                                    |
 | `Self.live`                                                                    | Its layer, for the whole app.                                                                                                                                                                                                                |
 | `Self.beside(component)`                                                       | The query beside one component, as `.with` does for a store.                                                                                                                                                                                 |
-| `Self.invalidate`                                                              | An Effect: load everything it holds again.                                                                                                                                                                                                   |
+| `Self.invalidate`                                                              | An Effect: load again what a component is using. What none is using is loaded when it is next asked for.                                                                                                                                     |
 | `Self.patch(input, change)`                                                    | An Effect: change the loaded value for `input` at once. `Self.sending` pairs it with a send; use it alone for a change that is not sent.                                                                                                     |
 | `Self.sending(channel, payload, { input, patch, send })`                       | An optimistic update, declared once in a layer. Returns `(payload) => Effect`: it patches the value for `input(payload)` at once and queues `send` in the outbox, and the query loads again when the send succeeds or the outbox gives up.   |
 
@@ -3228,6 +3228,25 @@ describe("server data in a store", () => {
       yield* answer("users", [grace])
       expect(yield* valueOf(shown).get).toEqual([grace])
     }),
+  )
+
+  it.effect(
+    "invalidating it loads again only what is in use, and the rest when it is asked for",
+    () =>
+      Effect.gen(function* () {
+        const { built, whats, answer } = yield* opened
+
+        yield* Effect.scoped(Effect.provide(Users.ask(), built))
+        yield* Effect.yieldNow
+        yield* answer("users", [ada])
+        yield* Effect.provide(Users.invalidate, built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users"])
+
+        yield* Effect.provide(Users.ask(), built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users", "users"])
+      }),
   )
 
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
@@ -7070,6 +7089,25 @@ describe("server data in a store", () => {
       yield* answer("users", [grace])
       expect(yield* valueOf(shown).get).toEqual([grace])
     }),
+  )
+
+  it.effect(
+    "invalidating it loads again only what is in use, and the rest when it is asked for",
+    () =>
+      Effect.gen(function* () {
+        const { built, whats, answer } = yield* opened
+
+        yield* Effect.scoped(Effect.provide(Users.ask(), built))
+        yield* Effect.yieldNow
+        yield* answer("users", [ada])
+        yield* Effect.provide(Users.invalidate, built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users"])
+
+        yield* Effect.provide(Users.ask(), built)
+        yield* Effect.yieldNow
+        expect(yield* whats).toEqual(["users", "users"])
+      }),
   )
 
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
