@@ -33,6 +33,7 @@ import {
   ScrollAreaStory,
   ToolbarStory,
 } from "./MenuStories.tsx"
+import { ControlledStory, HeadlessStory } from "./HeadlessStories.tsx"
 import {
   DateRangePickerStory,
   FileDropStory,
@@ -83,6 +84,8 @@ const avatar = Router.route("/avatar")
 const breadcrumb = Router.route("/breadcrumb")
 const pagination = Router.route("/pagination")
 const contextMenu = Router.route("/context-menu")
+const headless = Router.route("/headless")
+const controlled = Router.route("/controlled")
 const navigationMenu = Router.route("/navigation-menu")
 const toolbar = Router.route("/toolbar")
 const scrollArea = Router.route("/scroll-area")
@@ -138,6 +141,8 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Breadcrumb", link: router.link(breadcrumb, {}) }),
       LinkView({ title: "Pagination", link: router.link(pagination, {}) }),
       LinkView({ title: "Context menu", link: router.link(contextMenu, {}) }),
+      LinkView({ title: "Headless", link: router.link(headless, {}) }),
+      LinkView({ title: "Controlled", link: router.link(controlled, {}) }),
       LinkView({ title: "Navigation menu", link: router.link(navigationMenu, {}) }),
       LinkView({ title: "Toolbar", link: router.link(toolbar, {}) }),
       LinkView({ title: "Scroll area", link: router.link(scrollArea, {}) }),
@@ -187,6 +192,8 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(breadcrumb, BreadcrumbStory),
         Router.on(pagination, PaginationStory),
         Router.on(contextMenu, ContextMenuStory),
+        Router.on(headless, HeadlessStory),
+        Router.on(controlled, ControlledStory),
         Router.on(navigationMenu, NavigationMenuStory),
         Router.on(toolbar, ToolbarStory),
         Router.on(scrollArea, ScrollAreaStory),

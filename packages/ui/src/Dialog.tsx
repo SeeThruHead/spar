@@ -1,7 +1,8 @@
-import { Events, Handle, Overlay, Props, View } from "spar"
-import type { Action, Element } from "spar"
 import { Effect, pipe } from "effect"
 import type { Scope } from "effect"
+import { Props, View } from "spar"
+import type { Action, Element } from "spar"
+import * as Headless from "./headless/Dialog.ts"
 
 export const Dialog = <R = never,>(
   frame: { readonly id: string; readonly title: string },
@@ -10,30 +11,17 @@ export const Dialog = <R = never,>(
   pipe(
     Effect.fn("Modal")(
       function* ({ onClose }: { readonly onClose: Action }) {
-        const close = yield* Handle.make
+        const popup = yield* Headless.popup({ id: frame.id, onClose: () => onClose })
 
-        yield* Overlay.modal({ onDismiss: onClose, initialFocus: close })
-
-        return { id: frame.id, title: frame.title, close, onClose, content: yield* content }
+        return { title: frame.title, popup, content: yield* content }
       },
       Effect.map(
         View.of((props) => (
-          <div class="spar-backdrop" onClick={props.onClose}>
-            <div
-              class="spar-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`${props.id}-title`}
-              onClick={Events.stop([])}
-            >
-              <h2 id={`${props.id}-title`}>{props.title}</h2>
+          <div use={props.popup.backdrop} class="spar-backdrop">
+            <div use={props.popup.part} class="spar-dialog">
+              <h2 use={props.popup.title}>{props.title}</h2>
               {props.content}
-              <button
-                ref={props.close}
-                type="button"
-                class="spar-button spar-quiet"
-                onClick={props.onClose}
-              >
+              <button use={props.popup.close} class="spar-button spar-quiet">
                 Close
               </button>
             </div>

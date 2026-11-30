@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { engine, launch } from "@spar/browsers"
-import type { Browser, Page } from "playwright"
+import type { Browser, Locator, Page } from "playwright"
 
 type Size = { readonly name: string; readonly width: number; readonly height: number }
 
@@ -51,6 +51,28 @@ const dayHasFocus = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction(
     (expected) => document.activeElement?.getAttribute("aria-label") === expected,
     name,
+  )
+
+const putBack = (
+  control: Locator,
+  property: "checked" | "value",
+  expected: string | boolean,
+): Promise<unknown> =>
+  control.evaluate(
+    (node, held) =>
+      new Promise<void>((resolve, reject) => {
+        const until = performance.now() + 2000
+        const look = (): void => {
+          if (Reflect.get(node, held.property) === held.expected) return resolve()
+          if (performance.now() > until)
+            return reject(new Error(`${held.property} was not put back`))
+
+          requestAnimationFrame(look)
+        }
+
+        look()
+      }),
+    { property, expected },
   )
 
 const staysOnScreen = async (
@@ -331,6 +353,49 @@ const stories: ReadonlyArray<Story> = [
       await shows(page, "Dates", "2026-11-17 to 2026-11-18")
       await page.getByRole("button", { name: /^Stay/ }).click()
       await page.getByRole("grid").waitFor()
+    },
+  },
+  {
+    path: "/headless",
+    title: "Headless",
+    play: async (page) => {
+      const trigger = page.getByRole("button", { name: "Notes" })
+
+      await trigger.click()
+      await page.getByRole("dialog", { name: "Notes" }).waitFor()
+      await staysOnScreen(page, "dialog")
+      await page.keyboard.press("Escape")
+      await page.getByRole("dialog").waitFor({ state: "detached" })
+      await focusIsOn(page, "Notes")
+      await trigger.press("Enter")
+      await page.getByRole("dialog", { name: "Notes" }).waitFor()
+    },
+  },
+  {
+    path: "/controlled",
+    title: "Controlled",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Held open" }).click()
+      await page.getByRole("dialog", { name: "Held open" }).waitFor()
+      await page.keyboard.press("Escape")
+      await shows(page, "Last asked", "false escape")
+      await page.getByRole("dialog", { name: "Held open" }).waitFor()
+      await page.getByRole("checkbox", { name: "May close" }).check()
+      await shows(page, "Last asked", "false outside")
+      await page.keyboard.press("Escape")
+      await page.getByRole("dialog").waitFor({ state: "detached" })
+      await page.getByRole("checkbox", { name: "Box" }).click()
+      await putBack(page.getByRole("checkbox", { name: "Box" }), "checked", false)
+      await page.getByRole("radio", { name: "Letter B" }).click()
+      await putBack(page.getByRole("radio", { name: "Letter B" }), "checked", false)
+      await putBack(page.getByRole("radio", { name: "Letter A" }), "checked", true)
+      await page.getByRole("combobox", { name: "Size" }).selectOption("l")
+      await putBack(page.getByRole("combobox", { name: "Size" }), "value", "s")
+      await page.getByRole("slider", { name: "Level" }).press("ArrowRight")
+      await putBack(page.getByRole("slider", { name: "Level" }), "value", "3")
+      await page.getByText("Details", { exact: true }).click()
+      await page.getByText("Never shown.").waitFor({ state: "hidden" })
+      await shows(page, "Last asked", "a control")
     },
   },
   {

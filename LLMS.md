@@ -1997,6 +1997,7 @@ and after back or forward it leaves the scroll position alone. Layers: `Router.R
 
 Inside a component wrapped in `View.portal`: `Overlay.modal({ onDismiss, initialFocus? })` makes
 everything beneath inert, locks scrolling, keeps Tab inside, dismisses on Escape and returns focus;
+`onDismiss` is an action, or a function that is told `"escape"` or `"outside"`;
 `Overlay.initialFocus(handle)` focuses something once the layer is on the page, and leaves focus alone
 if it is already inside; `Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor)` gives styles
 that place the layer by its anchor: below it or above, whichever has more room, from the left edge
@@ -2369,7 +2370,7 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   its value shown. The field holds text, as a form's fields do.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
-- `Tooltip.make(text)`: gives `trigger`, props to spread on the button it describes, and `bubble`,
+- `Tooltip.make(text)`: gives `trigger`, a part for the button it describes (`use={tip.trigger}`), and `bubble`,
   an element to put next to it. Shown on hover and on focus, put away on leave, blur or Escape.
 - `Listbox` (`label`, `name`, `choices`, `value`, `onChange`): a select drawn by the kit, for when
   the native control will not do. Arrow keys, Home, End, typing a first letter, Enter or Space to
@@ -2448,6 +2449,42 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 
 `Events.cancel(event)` is an action that stops what the browser would do with an event, for a
 handler that only sometimes takes a key over.
+
+#### Headless
+
+`@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
+`AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu` and `Menubar`. `make` is yielded
+in a component and gives parts for what is always there. `popup` is yielded in a component of yours
+wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
+
+```tsx
+export const HeadlessStory = Effect.fn("HeadlessStory")(
+  function* () {
+    const popover = yield* Headless.Popover.make({ open: null })
+
+    return { popover, open: popover.open }
+  },
+  Effect.map(
+    View.of((props) => (
+      <section>
+        <h1>Headless</h1>
+        <button use={props.popover.trigger} class="own-button">
+          Notes
+        </button>
+        {props.open ? <OwnPanel popover={props.popover} /> : null}
+      </section>
+    )),
+  ),
+)
+```
+
+(`apps/stories/src/HeadlessStories.tsx`)
+
+- A part has no class and no style, but for where a popup is placed and how far a drawer is pulled. What
+  to style by is `data-state` (`open` or `closed`), and a drawer's `data-side`.
+- The components above are these with the kit's classes.
+- `make` takes `open`: `null`, or a `Held.Given` when the app holds it. The components take it as an
+  optional `open`. The app may refuse: the overlay stays as it was, and so does the focus.
 
 
 # State, events that interleave, and server data

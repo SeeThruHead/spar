@@ -1,84 +1,64 @@
-import { Handle, Overlay, Props, UiState, View } from "spar"
 import { Effect, pipe, Schema } from "effect"
-import type { Action, Element } from "spar"
+import { Held, Props, View } from "spar"
+import type { Element } from "spar"
+import * as Headless from "./headless/Popover.ts"
 
 const Panel = pipe(
   Effect.fn("PopoverPanel")(
     function* (props: {
       readonly label: string
       readonly content: Element
-      readonly anchor: Handle.Handle
-      readonly onClose: Action
+      readonly popover: Headless.Popover
     }) {
-      const panel = yield* Handle.make
-      const place = yield* Overlay.position(props.anchor)
+      const popup = yield* Headless.popup(props.popover, { label: props.label })
 
-      yield* Overlay.dismissable({ onDismiss: props.onClose, anchor: props.anchor })
-      yield* Overlay.initialFocus(panel)
-
-      return { label: props.label, place, panel, content: props.content }
+      return { popup, content: props.content }
     },
     Effect.map(
-      View.of(({ label, place, panel, content }) => (
-        <div
-          ref={panel}
-          role="dialog"
-          aria-label={label}
-          tabIndex={-1}
-          class="spar-popover"
-          style={place}
-        >
+      View.of(({ popup, content }) => (
+        <div use={popup} class="spar-popover">
           {content}
         </div>
       )),
     ),
-    Props.of({
-      label: Schema.String,
-      content: Props.Element,
-      anchor: Props.Handle,
-      onClose: Props.Action,
-    }),
+    Props.of({ label: Schema.String, content: Props.Element, popover: Headless.Popover }),
   ),
   View.portal,
 )
 
 export const Popover = Effect.fn("Popover")(
-  function* (props: { readonly label: string; readonly text: string; readonly content: Element }) {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const trigger = yield* Handle.make
+  function* (props: {
+    readonly label: string
+    readonly text: string
+    readonly content: Element
+    readonly open?: Held.Given<boolean>
+  }) {
+    const popover = yield* Headless.make({ open: props.open ?? null })
 
     return {
-      ...props,
-      trigger,
-      open: UiState.value(open),
-      onToggle: UiState.update(open, (shown) => !shown),
-      onClose: [UiState.set(open, false), Handle.focus(trigger)],
+      label: props.label,
+      text: props.text,
+      content: props.content,
+      popover,
+      open: popover.open,
     }
   },
   Effect.map(
     View.of((props) => (
       <span class="spar-anchor">
-        <button
-          ref={props.trigger}
-          type="button"
-          class="spar-button spar-quiet"
-          aria-label={props.label}
-          aria-haspopup="dialog"
-          aria-expanded={props.open}
-          onClick={props.onToggle}
-        >
+        <button use={props.popover.trigger} class="spar-button spar-quiet" aria-label={props.label}>
           {props.text}
         </button>
         {props.open ? (
-          <Panel
-            label={props.label}
-            content={props.content}
-            anchor={props.trigger}
-            onClose={props.onClose}
-          />
+          <Panel label={props.label} content={props.content} popover={props.popover} />
         ) : null}
       </span>
     )),
   ),
-  Props.of({ label: Schema.String, text: Schema.String, content: Props.Element }),
+  Props.of({
+    label: Schema.String,
+    text: Schema.String,
+    content: Props.Element,
+    open: Schema.optionalKey(Held.Given(Schema.Boolean)),
+  }),
 )

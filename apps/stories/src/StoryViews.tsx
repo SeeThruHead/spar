@@ -202,7 +202,7 @@ export const SliderStoryView = ({ volume }: { readonly volume: Form.Field<string
 export const TooltipStoryView = ({ tip }: { readonly tip: Tooltip.Tooltip }) => (
   <section>
     <h1>Tooltip</h1>
-    <button type="button" class="spar-button" {...tip.trigger}>
+    <button type="button" class="spar-button" use={tip.trigger}>
       Delete project
     </button>
     {tip.bubble}

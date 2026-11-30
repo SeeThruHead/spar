@@ -1,81 +1,26 @@
-import { Handle, Overlay, Props, UiState, View } from "spar"
-import type { Action } from "spar"
-import { Array, Effect, Option, pipe, Schema } from "effect"
-import { Direction, facing, focusAt, target } from "./roving.ts"
+import { Effect, pipe, Schema } from "effect"
+import { Held, Props, View } from "spar"
+import * as Headless from "./headless/Menu.ts"
 
-export const Item = Schema.Struct({ label: Schema.String, onChoose: Props.Action })
+export const Item = Headless.Item
 
-export type Item = typeof Item.Type
-
-const across: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 }
-
-type Across = ((by: number) => Action) | null
-
-const sideways = (onAcross: Across, key: string): Option.Option<Action> =>
-  Option.flatMap(Option.fromNullOr(onAcross), (move) =>
-    Option.map(Option.fromUndefinedOr(across[key]), move),
-  )
+export type Item = Headless.Item
 
 export const MenuList = pipe(
   Effect.fn("MenuList")(
-    function* ({
-      label,
-      items,
-      anchor,
-      onAcross,
-      onClose,
-    }: {
+    function* (props: {
       readonly label: string
       readonly items: ReadonlyArray<Item>
-      readonly anchor: Handle.Handle
-      readonly onAcross: Across
-      readonly onClose: Action
+      readonly opener: Headless.Opener
     }) {
-      const direction = yield* Direction
-      const handles = yield* Effect.forEach(items, () => Handle.make)
-      const place = yield* Overlay.position(anchor)
-
-      yield* Overlay.dismissable({ onDismiss: onClose, anchor })
-      yield* Effect.forEach(Array.take(handles, 1), Overlay.initialFocus)
-
-      return {
-        label,
-        place,
-        items: Array.zip(items, handles).map(([item, handle], index) => ({
-          index,
-          label: item.label,
-          handle,
-          onChoose: [item.onChoose, onClose],
-          onKey: (event: KeyboardEvent) => {
-            if (event.key === "Tab") return onClose
-
-            const key = facing(direction, event.key)
-
-            return Option.getOrElse(sideways(onAcross, key), () =>
-              Option.match(target(key, index, items.length), {
-                onNone: () => [],
-                onSome: (next) => focusAt(handles, next),
-              }),
-            )
-          },
-        })),
-      }
+      return yield* Headless.popup(props.opener, { label: props.label, items: props.items })
     },
     Effect.map(
-      View.of(({ label, place, items }) => (
-        <ul role="menu" class="spar-menu" aria-label={label} style={place}>
+      View.of(({ part, items }) => (
+        <ul use={part} class="spar-menu">
           {items.map((item) => (
             <li key={item.index} role="none">
-              <button
-                ref={item.handle}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                onClick={item.onChoose}
-                onKeydown={item.onKey}
-              >
-                {item.label}
-              </button>
+              <button use={item.part}>{item.label}</button>
             </li>
           ))}
         </ul>
@@ -84,9 +29,7 @@ export const MenuList = pipe(
     Props.of({
       label: Schema.String,
       items: Schema.Array(Item),
-      anchor: Props.Handle,
-      onAcross: Schema.NullOr(Props.Callback(Schema.Int)),
-      onClose: Props.Action,
+      opener: Headless.Opener,
     }),
   ),
   View.portal,
@@ -97,43 +40,28 @@ export const Menu = Effect.fn("Menu")(
     readonly label: string
     readonly text: string
     readonly items: ReadonlyArray<Item>
+    readonly open?: Held.Given<boolean>
   }) {
-    const open = yield* UiState.make("open", Schema.Boolean, false)
-    const trigger = yield* Handle.make
+    const menu = yield* Headless.make({ open: props.open ?? null })
 
-    return {
-      ...props,
-      trigger,
-      open: UiState.value(open),
-      onToggle: UiState.update(open, (shown) => !shown),
-      onClose: [UiState.set(open, false), Handle.focus(trigger)],
-    }
+    return { label: props.label, text: props.text, items: props.items, menu, open: menu.open }
   },
   Effect.map(
     View.of((props) => (
       <span class="spar-menu-anchor">
-        <button
-          ref={props.trigger}
-          type="button"
-          class="spar-button spar-quiet"
-          aria-label={props.label}
-          aria-haspopup="menu"
-          aria-expanded={props.open}
-          onClick={props.onToggle}
-        >
+        <button use={props.menu.trigger} class="spar-button spar-quiet" aria-label={props.label}>
           {props.text}
         </button>
         {props.open ? (
-          <MenuList
-            label={props.label}
-            items={props.items}
-            anchor={props.trigger}
-            onAcross={null}
-            onClose={props.onClose}
-          />
+          <MenuList label={props.label} items={props.items} opener={props.menu} />
         ) : null}
       </span>
     )),
   ),
-  Props.of({ label: Schema.String, text: Schema.String, items: Schema.Array(Item) }),
+  Props.of({
+    label: Schema.String,
+    text: Schema.String,
+    items: Schema.Array(Item),
+    open: Schema.optionalKey(Held.Given(Schema.Boolean)),
+  }),
 )

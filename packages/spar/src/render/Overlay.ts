@@ -14,14 +14,21 @@ import * as Props from "./internal/props.ts"
 
 export type { OverlayLayer } from "./internal/frame.ts"
 
+export type DismissReason = "escape" | "outside"
+
+export type Dismiss = Action | ((reason: DismissReason) => Action)
+
+const told = (onDismiss: Dismiss, reason: DismissReason): Action =>
+  Predicate.isFunction(onDismiss) ? onDismiss(reason) : onDismiss
+
 const isEscape = (event: Event): boolean => event instanceof KeyboardEvent && event.key === "Escape"
 
-const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Action) =>
+const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Dismiss) =>
   listen(document, "keydown", (event: Event): Action => {
     if (!isEscape(event)) return []
     if (!Dom.isTopLayer(overlays, layer)) return []
 
-    return onDismiss
+    return told(onDismiss, "escape")
   })
 
 const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
@@ -73,7 +80,7 @@ export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) 
 })
 
 export const modal = Effect.fnUntraced(function* (options: {
-  readonly onDismiss: Action
+  readonly onDismiss: Dismiss
   readonly initialFocus?: Handle.Handle
 }) {
   yield* ViewScope
@@ -103,7 +110,7 @@ const anchorNodes = (anchor: Handle.Handle | undefined): ReadonlyArray<Node> =>
   )
 
 export const dismissable = Effect.fnUntraced(function* (options: {
-  readonly onDismiss: Action
+  readonly onDismiss: Dismiss
   readonly anchor?: Handle.Handle
 }) {
   yield* ViewScope
@@ -116,7 +123,7 @@ export const dismissable = Effect.fnUntraced(function* (options: {
     const inside = [layer.element, ...anchorNodes(options.anchor)]
     if (inside.some((node) => Dom.holds(node, event.target))) return []
 
-    return options.onDismiss
+    return told(options.onDismiss, "outside")
   })
 })
 

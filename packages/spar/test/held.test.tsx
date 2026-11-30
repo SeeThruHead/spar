@@ -55,6 +55,20 @@ const Page = Effect.fn("Page")(
 const says = (label: string, text: string) =>
   Testing.eventually(() => expect(screen.getByLabelText(label).textContent).toBe(text))
 
+describe("state an app gives", () => {
+  it("has a Schema, so that a component can take it as a prop", () => {
+    const isGiven = Schema.is(Held.Given(Schema.Int))
+
+    expect(isGiven({ value: Reactive.succeed(1), onAsk: () => [] })).toBe(true)
+    expect([{ value: 1 }, { onAsk: () => [] }, null, 1].map((each) => isGiven(each))).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ])
+  })
+})
+
 describe("why another value was asked for", () => {
   it("is one of these", () => {
     expect(Held.Reason.literals).toEqual([

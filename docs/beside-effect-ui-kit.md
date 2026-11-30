@@ -6,12 +6,16 @@ of the 44, and 7 they do not have. Theirs was read from its source at 092046a. O
 
 ## What differs in kind
 
-- **Theirs is headless.** A component gives parts (`root`, `trigger`, `popup`) with behaviour and ARIA,
-  and the app draws and styles the markup. Ours draws its markup and takes its look from CSS
-  variables and classes in one stylesheet. Theirs fits a design of your own better.
+- **Theirs is headless, and ours is for the overlays so far.** A component gives parts (`root`,
+  `trigger`, `popup`) with behaviour and ARIA, and the app draws and styles the markup. Ours does that
+  from `@spar/ui/headless` for Popover, Dialog, AlertDialog, Drawer, Tooltip, PreviewCard, Menu,
+  ContextMenu and Menubar, with parts an element takes by `use`, and the drawn components are the same
+  parts with classes. The rest draw their markup and take their look from one stylesheet.
 - **Theirs is controlled.** The app's Model holds whether a menu is open. Ours keeps that as the
   component's own UI state, in the log and the devtools with nothing wired, and takes values
-  (`value`, `onChange`) from the app. Theirs lets the app refuse an open or a close; ours does not.
+  (`value`, `onChange`) from the app. Theirs lets the app refuse an open or a close. Ours does in
+  Popover, Tooltip, PreviewCard, Menu, ContextMenu and Menubar, when given `open`; a dialog is shown
+  and hidden by its app.
 - **Theirs has more options in nearly every row below:** disabled parts, orientation, locale, enter and
   exit transitions, focus overrides, portals and placement.
 - **Ours is checked by a Schema for every prop, and in three browsers.** Each component has tests by
