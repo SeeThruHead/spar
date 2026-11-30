@@ -2221,6 +2221,11 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   named group that says the field's problem. The browser gives the arrow keys.
 - `Accordion` (`sections`, `several`): sections under headers that open and close, one at a time
   or several. The arrow keys, Home and End move along the headers. Headers are level 3 headings.
+- `AlertDialog` (`id`, `title`, `text`, `confirm`, `cancel`, `onConfirm`, `onCancel`): a question that
+  has to be answered, mounted with `Reactive.when`. Focus starts on cancel, Escape cancels, and a
+  press outside does nothing.
+- `Slider` (`id`, `label`, `min`, `max`, `step`, `field`): a native range for one field of a form, with
+  its value shown. The field holds text, as a form's fields do.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, props to spread on the button it describes, and `bubble`,
@@ -4583,9 +4588,9 @@ docs show.
 - **A larger component kit.** At 87a704b, `@effect/ui-kit` exports 44 unstyled components
   (among them Accordion, Calendar, Combobox, DatePicker, Drawer, NumberField, Slider and
   VirtualList) and 4 helper modules (ListNavigation, Positioning, Typeahead, VirtualKeyboard).
-  Spar's kit, `@spar/ui`, has 18: Button, SubmitButton, TextField, Checkbox, Switch, Select,
-  Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup
-  and Accordion.
+  Spar's kit, `@spar/ui`, has 20: Button, SubmitButton, TextField, Checkbox, Switch, Select,
+  Listbox, Menu, Tabs, Dialog, Popover, Tooltip, Toast, Combobox, Calendar, DatePicker, RadioGroup,
+  Accordion, AlertDialog and Slider.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
   `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
   and components by role in a page.

@@ -630,6 +630,11 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   named group that says the field's problem. The browser gives the arrow keys.
 - `Accordion` (`sections`, `several`): sections under headers that open and close, one at a time
   or several. The arrow keys, Home and End move along the headers. Headers are level 3 headings.
+- `AlertDialog` (`id`, `title`, `text`, `confirm`, `cancel`, `onConfirm`, `onCancel`): a question that
+  has to be answered, mounted with `Reactive.when`. Focus starts on cancel, Escape cancels, and a
+  press outside does nothing.
+- `Slider` (`id`, `label`, `min`, `max`, `step`, `field`): a native range for one field of a form, with
+  its value shown. The field holds text, as a form's fields do.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, props to spread on the button it describes, and `bubble`,
