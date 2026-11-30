@@ -3,6 +3,7 @@ import { Effect, Layer, Ref, Schema, SubscriptionRef } from "effect"
 import { App, Reactive, Renderer, Server, UiState, View } from "spar"
 import type { Element } from "spar"
 import * as Testing from "spar/testing"
+import type { OpenProps } from "./handleProps.ts"
 
 const closed = Ref.makeUnsafe<ReadonlyArray<string>>([])
 
@@ -89,13 +90,9 @@ const Fixed = () => <Chooses open size={1} name="ada" />
 
 const FixedShut = () => <Chooses open={false} size={0} name="ada" />
 
-const Tests = View.of(({ open }: { readonly open: UiState.UiState<boolean> }) => (
-  <p>{open ? <b>always</b> : <i>never</i>}</p>
-))
+const Tests = View.of(({ open }: OpenProps) => <p>{open ? <b>always</b> : <i>never</i>}</p>)
 
-const Negates = View.of(({ open }: { readonly open: UiState.UiState<boolean> }) => (
-  <p title={!open ? "a" : "b"}>x</p>
-))
+const Negates = View.of(({ open }: OpenProps) => <p title={!open ? "a" : "b"}>x</p>)
 
 const testing = (view: typeof Tests) =>
   Effect.fn("Testing")(function* () {

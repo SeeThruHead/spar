@@ -162,10 +162,10 @@
   },
   {
     "code": "SPAR_HANDLE_READ_AS_VALUE",
-    "kind": "run",
+    "kind": "build",
     "what": "A view tested UI state or a form's value as if it were the value. It is a handle, so the test would always hold.",
     "fix": "Give the view the value: Reactive.map(open, (now) => now) in the component's Effect.",
-    "reportedBy": "The running app: an error's message, or an entry in the log."
+    "reportedBy": "The build (the Vite or Bun plugin), with the file, line and column."
   },
   {
     "code": "SPAR_NO_VALUE_NOW",

@@ -216,6 +216,18 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "row-not-followed",
   },
   {
+    file: "ui-state-tested-in-a-view.tsx",
+    rule: "Testing UI state the component made as if it were its value",
+    by: "build",
+    expect: "handle-read-as-value",
+  },
+  {
+    file: "ui-state-prop-tested.tsx",
+    rule: "Testing a prop that is UI state as if it were its value",
+    by: "build",
+    expect: "handle-read-as-value",
+  },
+  {
     file: "jsx-before-its-effect.tsx",
     rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
     by: "build",
