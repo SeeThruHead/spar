@@ -299,6 +299,12 @@ export const addLayer = (overlays: HTMLElement): HTMLElement => {
 export const isTopLayer = (overlays: HTMLElement, layer: HTMLElement): boolean =>
   overlays.lastElementChild === layer
 
+export const layersFrom = (overlays: HTMLElement, layer: HTMLElement): ReadonlyArray<Element> => {
+  const layers = [...overlays.children]
+
+  return layers.slice(layers.indexOf(layer))
+}
+
 export const holds = (node: Node, target: EventTarget | null): boolean =>
   target instanceof Node && node.contains(target)
 
