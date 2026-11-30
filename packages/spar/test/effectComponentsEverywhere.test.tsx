@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Context, Deferred, Effect, Layer, Schema, pipe } from "effect"
+import { Context, Deferred, Effect, Layer, Ref, Schema, pipe } from "effect"
 import { screen } from "@testing-library/dom"
 import { App, Reactive, Renderer, Server, Store, UiState, View } from "spar"
 import type { Element } from "spar"
@@ -39,6 +39,12 @@ const OnlyUi = Effect.fn("OnlyUi")(
   },
   Effect.map(({ text }) => <p>{text}</p>),
 )
+
+const died = (): string => {
+  throw "gone"
+}
+
+const DyingView = () => <p>{died()}</p>
 
 const Row = Effect.fn("Row")(
   (props: { readonly item: Reactive.Reactive<string> }) => Effect.succeed(props),
@@ -217,6 +223,30 @@ describe("an Effect component", () => {
     Effect.gen(function* () {
       yield* Testing.mount(Twice)
       yield* reads("panelpanelplain")
+    }),
+  )
+
+  it.live("is said by file and line when it crashes, a plain view too", () =>
+    Effect.gen(function* () {
+      const reports = yield* Ref.make<ReadonlyArray<string>>([])
+      const reporter = (_defect: unknown, where: { readonly at: string }) =>
+        Ref.update(reports, (all) => [...all, where.at])
+
+      const guarded = (part: View.Mountable<App.NoProps>) =>
+        Effect.provideService(
+          Testing.mount(pipe(part, View.crash(Crashed))),
+          App.CrashReporter,
+          reporter,
+        )
+
+      yield* guarded(Dying)
+      yield* guarded(DyingView)
+      yield* Testing.eventually(() => expect(screen.getAllByText("crashed, gone")).toHaveLength(2))
+
+      expect(yield* Ref.get(reports)).toEqual([
+        expect.stringMatching(/^test\/effectComponentsEverywhere\.test\.tsx:\d+:\d+$/),
+        expect.stringMatching(/^test\/effectComponentsEverywhere\.test\.tsx:\d+:\d+$/),
+      ])
     }),
   )
 

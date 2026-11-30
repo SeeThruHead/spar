@@ -32,9 +32,16 @@ const markedElement = (element: Element, id: number): Element => {
 const marked = (child: unknown, id: number): unknown =>
   isElement(child) ? markedElement(child, id) : child
 
+const markIn = (element: Element): Option.Option<number> => {
+  if (element[TypeId] !== "Intrinsic") return Option.none()
+
+  return Option.filter(Option.some(element.props[mark]), Predicate.isNumber)
+}
+
 export class Inspecting {
   readonly seen = new Map<number, Seen>()
   readonly last = Cell.make(0)
+  readonly about = Cell.make(0)
 
   draw(
     name: string,
@@ -43,22 +50,30 @@ export class Inspecting {
     element: Element,
     built?: unknown,
   ): Element {
+    const shown = Option.filter(markIn(element), (id) => this.seen.has(id))
+    if (Option.isSome(shown)) {
+      this.about.write(shown.value)
+
+      return element
+    }
+
     const id = this.last.read() + 1
 
     this.last.write(id)
+    this.about.write(id)
     this.seen.set(id, { id, name, fields, props, built, placed: Option.none(), recovers: [] })
 
     return markedElement(element, id)
   }
 
   place(placed: Placed): void {
-    Option.map(Option.fromUndefinedOr(this.seen.get(this.last.read())), (last) =>
+    Option.map(Option.fromUndefinedOr(this.seen.get(this.about.read())), (last) =>
       this.seen.set(last.id, { ...last, placed: Option.some(placed) }),
     )
   }
 
   recover(how: string): void {
-    Option.map(Option.fromUndefinedOr(this.seen.get(this.last.read())), (last) =>
+    Option.map(Option.fromUndefinedOr(this.seen.get(this.about.read())), (last) =>
       this.seen.set(last.id, { ...last, recovers: [...last.recovers, how] }),
     )
   }

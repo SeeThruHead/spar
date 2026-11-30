@@ -108,7 +108,7 @@ const visit = (
     .flatMap((child) => visit(child, whereInside(node, node.type, where)))
 }
 
-const locate = (
+export const locate = (
   source: string,
   offset: number,
 ): { readonly line: number; readonly column: number } => {

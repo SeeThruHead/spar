@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Scope } from "effect"
 import type { Layer } from "effect"
-import { TypeId, isComponent, isPlainView, nameOf } from "./component.ts"
+import { TypeId, atOf, isComponent, isPlainView, nameOf } from "./component.ts"
 import { drawingIn, writtenHere } from "./drawing.ts"
 import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
@@ -38,7 +38,7 @@ export const viewOf = <Props, E, R, ViewProps>(
   return Object.assign(() => fragment([]), {
     displayName: nameOf(mountable),
     props: {},
-    at: "",
+    at: atOf(mountable),
   })
 }
 
@@ -50,7 +50,7 @@ const placedOnce = <E, R>(
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
   if (!Effect.isEffect(made)) return Effect.succeed(drawnPlainly(mountable, name, props, made))
 
-  return mountedEffect(name, props, made)
+  return mountedEffect(name, props, made, atOf(mountable))
 }
 
 export const child = <Props, E = never, R = never, ViewProps = never>(
@@ -160,10 +160,11 @@ export const mountedEffect = <E, R>(
   name: string,
   props: unknown,
   built: Effect.Effect<Element, E, R>,
+  at: string,
 ): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
   mountedAt(
     name,
-    "",
+    at,
     (element, mounted) =>
       drawn(name, knownOf(mounted).fields, props, element, knownOf(mounted).built),
     built,

@@ -1,5 +1,7 @@
 import { Schema } from "effect"
+import { relative } from "node:path"
 import { parseSync } from "oxc-parser"
+import { locate } from "./check.ts"
 import { everyNode, isCapital } from "./services.ts"
 
 const Placed = { start: Schema.Finite, end: Schema.Finite }
@@ -105,28 +107,39 @@ type Edit = { readonly at: number; readonly text: string }
 
 type Span = { readonly start: number; readonly end: number }
 
-const wrapped = (name: string, { start, end }: Span): ReadonlyArray<Edit> => [
+type Written = { readonly file: string; readonly source: string }
+
+const placeOf = ({ file, source }: Written, offset: number): string => {
+  const { line, column } = locate(source, offset)
+
+  return `"${relative(process.cwd(), file).replaceAll("\\", "/")}:${line}:${column}"`
+}
+
+const wrapped = (written: Written, name: string, { start, end }: Span): ReadonlyArray<Edit> => [
   { at: start, text: `/* @__PURE__ */ __sparNamed("${name}", ` },
-  { at: end, text: ")" },
+  { at: end, text: `, ${placeOf(written, start)})` },
 ]
 
-const saying = (name: string, { start, end }: Span): ReadonlyArray<Edit> => [
-  { at: start, text: "/* @__PURE__ */ Object.defineProperty(" },
-  { at: end, text: `, "name", { value: "${name}", configurable: true })` },
+const saying = (written: Written, name: string, { start, end }: Span): ReadonlyArray<Edit> => [
+  { at: start, text: "/* @__PURE__ */ Object.defineProperties(" },
+  {
+    at: end,
+    text: `, { name: { value: "${name}", configurable: true }, "~spar/at": { value: ${placeOf(written, start)}, configurable: true } })`,
+  },
 ]
 
-const editsFor = (node: object): ReadonlyArray<Edit> => {
+const editsFor = (written: Written, node: object): ReadonlyArray<Edit> => {
   if (isComponentMade(node)) {
     const [, build] = node.arguments
 
-    return isNamedFunction(build) ? wrapped(build.id.name, build) : []
+    return isNamedFunction(build) ? wrapped(written, build.id.name, build) : []
   }
-  if (isEffectFn(node)) return saying(node.callee.arguments[0].value, node)
+  if (isEffectFn(node)) return saying(written, node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
   if (isEffectFn(node.init)) return []
 
   return functions.has(node.init.type) || isEffectCall(node.init) || isPropsView(node.init)
-    ? wrapped(node.id.name, node.init)
+    ? wrapped(written, node.id.name, node.init)
     : []
 }
 
@@ -154,7 +167,7 @@ export const nameComponents = (file: string, source: string): string => {
 
   const { program } = parseSync(file, source)
   const edits = everyNode(program)
-    .flatMap((node) => (others || isEffectFn(node) ? editsFor(node) : []))
+    .flatMap((node) => (others || isEffectFn(node) ? editsFor({ file, source }, node) : []))
     .toSorted((left, right) => right.at - left.at)
   const declared = (others ? declaredIn(program.body) : []).map(
     (name) => `__sparNamed("${name}", ${name}); `,

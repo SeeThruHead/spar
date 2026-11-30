@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option, Schema } from "effect"
-import { Component, Props, Reactive, UiState } from "spar"
+import { Effect, Option, Schema, pipe } from "effect"
+import { Component, Props, Reactive, UiState, View } from "spar"
 import type { Reactive as Live } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
@@ -47,6 +47,20 @@ const Plain = ({ text }: { readonly text: string }) => <b>{text}</b>
 const Priced = Props.view({ price: Schema.FiniteFromString, onBuy: Props.Action })(
   ({ price, onBuy }) => <button onClick={onBuy}>{price}</button>,
 )
+
+class Lost extends Schema.TaggedError<Lost, { readonly brand: unique symbol }>()("Lost", {}) {}
+
+const Gone = () => <p>gone</p>
+
+const Ended = Effect.fn("Ended")(
+  function* () {
+    return yield* Effect.succeed({ price: 5, onBuy: Effect.void })
+  },
+  Effect.map(Priced),
+  Component.using(["Clock"]),
+)
+
+const Tagged = pipe(Ended, View.recover(Lost, Gone))
 
 const item = Reactive.succeed("rope")
 
@@ -121,6 +135,24 @@ describe("what the inspector knows about an Effect component", () => {
         const building = Devtools.components([]).find(({ name }) => name === "Building")
 
         expect(building?.props).toEqual({ text: "now", label: "given" })
+      }),
+    ),
+  )
+
+  it.live("its place, its services and its recoveries on the view it ends in", () =>
+    inspected(
+      Effect.fnUntraced(function* (inspector) {
+        yield* Testing.mount(Tagged)
+        yield* Testing.find("button", "5")
+
+        const [priced] = seenAs(inspector, "Priced")
+
+        expect(seenAs(inspector, "Ended")).toEqual([])
+        expect(priced?.placed).toEqual(Option.some({ path: ["Ended"], services: ["Clock"] }))
+        expect(priced?.recovers).toEqual(["Lost is shown by Gone"])
+        expect(Devtools.components([])).toMatchObject([
+          { name: "Priced", place: "Ended", props: { price: "5" }, services: ["Clock"] },
+        ])
       }),
     ),
   )
