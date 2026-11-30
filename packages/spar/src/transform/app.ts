@@ -195,7 +195,7 @@ export const check = (file: string, source: string): ReadonlyArray<Violation> =>
   }))
 
 const outside =
-  /\/(node_modules|packages\/(spar|ui|browsers|lint|devtools-mcp)|server|test|scripts)\//
+  /\/(node_modules|vendor|packages\/(spar|ui|browsers|lint|devtools-mcp)|server|test|scripts)\//
 
 export const isAppFile = (path: string): boolean => {
   if (!/\.tsx?(\?|$)/.test(path)) return false
