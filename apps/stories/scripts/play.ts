@@ -53,6 +53,18 @@ const dayHasFocus = (page: Page, name: string): Promise<unknown> =>
     name,
   )
 
+const inked = (page: Page, x: number, expected: boolean): Promise<unknown> =>
+  page.waitForFunction(
+    (looked) => {
+      const canvas = document.querySelector("canvas")
+      const ink = canvas?.getContext("2d")?.getImageData(looked.x, 25, 1, 1).data[3]
+
+      return (ink === 255) === looked.expected && ink !== undefined
+    },
+    { x, expected },
+    { timeout: 5000 },
+  )
+
 const putBack = (
   control: Locator,
   property: "checked" | "value",
@@ -353,6 +365,23 @@ const stories: ReadonlyArray<Story> = [
       await shows(page, "Dates", "2026-11-17 to 2026-11-18")
       await page.getByRole("button", { name: /^Stay/ }).click()
       await page.getByRole("grid").waitFor()
+    },
+  },
+  {
+    path: "/host",
+    title: "Host",
+    play: async (page) => {
+      await inked(page, 15, true)
+      await inked(page, 75, false)
+      await page.getByRole("button", { name: "Move" }).click()
+      await inked(page, 75, true)
+      await inked(page, 15, false)
+      await page.getByRole("button", { name: "Show or hide" }).click()
+      await page.getByRole("img", { name: "A square" }).waitFor({ state: "detached" })
+      await page.getByRole("button", { name: "Move" }).click()
+      await page.getByRole("button", { name: "Show or hide" }).click()
+      await inked(page, 135, true)
+      await inked(page, 75, false)
     },
   },
   {

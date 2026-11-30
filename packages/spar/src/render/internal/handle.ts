@@ -12,7 +12,7 @@ export const isHandle = (value: unknown): value is Handle =>
 
 const attachWait = "1 second"
 
-const onThePage = (node: Host): Effect.Effect<Host> =>
+export const onThePage = (node: Host): Effect.Effect<Host> =>
   Effect.as(
     Effect.repeat(
       Effect.sync(() => node.isConnected),

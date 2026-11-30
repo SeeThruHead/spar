@@ -120,7 +120,7 @@ const b = Part.make({ title: "b" })
 
 const refusedFor = (use: unknown) => {
   try {
-    return String(Object.keys(withParts({ use })))
+    return String(Object.keys(withParts({ use }, "a")))
   } catch (defect) {
     return String(defect)
   }
@@ -143,8 +143,8 @@ const plain = ["title", "data-x", "data-y"] as const
 
 describe("what parts make together", () => {
   it("has nothing of what is left out, and refuses what is not a part", () => {
-    expect(withParts({ use: null, id: "x" })).toEqual({ id: "x" })
-    expect(withParts({ use: [undefined, false, [a]], id: "x" })).toEqual({
+    expect(withParts({ use: null, id: "x" }, "a")).toEqual({ id: "x" })
+    expect(withParts({ use: [undefined, false, [a]], id: "x" }, "a")).toEqual({
       title: "a",
       "data-x": "1",
       id: "x",
@@ -160,19 +160,19 @@ describe("what parts make together", () => {
 
     expect([a, field, {}, null].map(Schema.is(Part.Part))).toEqual([true, false, false, false])
     expect([a, field, {}, null].map(Schema.is(Part.InputPart))).toEqual([false, true, false, false])
-    expect(withParts({ use: [field, a] })["type"]).toBe("hidden")
-    expect(withParts({ use: [field, a] })["title"]).toBe("a")
+    expect(withParts({ use: [field, a] }, "input")["type"]).toBe("hidden")
+    expect(withParts({ use: [field, a] }, "input")["title"]).toBe("a")
   })
 
   it("dies when two parts set one attribute differently, unless the element sets it", () => {
     expect(refusedFor([a, b])).toContain("SPAR_PARTS_DISAGREE")
     expect(refusedFor([a, b])).toContain("title")
-    expect(withParts({ use: [a, b], title: "own" })["title"]).toBe("own")
-    expect(withParts({ use: [a, a] })["title"]).toBe("a")
+    expect(withParts({ use: [a, b], title: "own" }, "a")["title"]).toBe("own")
+    expect(withParts({ use: [a, a] }, "a")["title"]).toBe("a")
     expect(() =>
       withParts({ use: Part.make({ style: { top: "1px" } }), style: "top: 2px" }),
     ).toThrow("SPAR_PARTS_DISAGREE")
-    expect(withParts({ use: [], style: "top: 2px" })["style"]).toBe("top: 2px")
+    expect(withParts({ use: [], style: "top: 2px" }, "a")["style"]).toBe("top: 2px")
     expect(
       withParts({ use: [Part.make({ "aria-describedby": null })], "aria-describedby": "" }),
     ).toEqual({ "aria-describedby": null })

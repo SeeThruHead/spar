@@ -1582,6 +1582,73 @@ They are joined, on the page and the server:
 - any other attribute is the element's own if it sets it, and the parts' if not. Two parts that set one
   differently die (`SPAR_PARTS_DISAGREE`).
 
+`Part.host(tag, run)` is for a library that draws into an element of its own: a canvas, a map, an editor. It
+is yielded in a component and gives a part that only that element takes:
+
+```tsx
+const painting = (spot: Reactive.Reactive<Spot>) =>
+  Effect.fnUntraced(function* (canvas: HTMLCanvasElement) {
+    const context = yield* Effect.acquireRelease(
+      Effect.sync(() => canvas.getContext("2d")),
+      (held) => Effect.sync(() => held?.reset()),
+    )
+    if (context === null) return
+
+    yield* Stream.runForEach(spot.changes, (now) => drawn(context, now))
+  })
+```
+
+(`apps/stories/src/HostStories.tsx`)
+
+```tsx
+export const HostStory = Effect.fn("HostStory")(
+  function* () {
+    const x = yield* UiState.make("x", Schema.Int, 10)
+    const size = yield* UiState.make("size", Schema.Int, 20)
+    const both = yield* Reactive.zip(x, size)
+    const spot = Reactive.map(both, ([left, side]) => ({ x: left, size: side }))
+    const shown = yield* UiState.make("shown", Schema.Boolean, true)
+    const onMove: Action = UiState.update(x, (now) => now + 60)
+
+    return {
+      canvas: yield* Part.host("canvas", painting(spot)),
+      shown: UiState.value(shown),
+      onMove,
+      onFlip: UiState.update(shown, (now) => !now),
+    }
+  },
+  Effect.map(
+    View.of((props) => (
+      <section>
+        <h1>Host</h1>
+        {props.shown ? (
+          <canvas use={props.canvas} role="img" aria-label="A square" width={200} height={100} />
+        ) : null}
+        <p>
+          <button type="button" class="spar-button" onClick={props.onMove}>
+            Move
+          </button>{" "}
+          <button type="button" class="spar-button" onClick={props.onFlip}>
+            Show or hide
+          </button>
+        </p>
+      </section>
+    )),
+  ),
+)
+```
+
+(`apps/stories/src/HostStories.tsx`)
+
+- `run` is handed the element, with its type, once it is on the page, and has the component's services. It
+  runs in a scope that closes when the element leaves or the component does, so what it acquires is
+  released. An element that comes back is handed over again.
+- What drives the library is data: `run` follows a Reactive by its `changes`. What the library says back is
+  written as UI state or a command.
+- Nothing else reaches the element. A view holds only the part, and a `ref` takes a Handle, never a
+  function. Give the element no children: they are the library's.
+- What `run` dies of is reported as its component's, and the rest of the page stays. A server never runs it.
+
 Two spreads on one element are refused by the build (`SPAR_TWO_SPREADS`), because the second silently
 replaces what both have. So is a spread after a handler, a ref or a `use`
 (`SPAR_SPREAD_AFTER_HANDLER`); a spread before them leaves them as written. A part given as a component's prop has the Schema `Part.Part`.

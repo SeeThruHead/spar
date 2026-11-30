@@ -222,6 +222,24 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "is not assignable to parameter of type 'InputPartAttributes'",
   },
   {
+    file: "host-element-from-a-view.tsx",
+    rule: "Reaching a hosted element from a view: only the Effect it is handed to has it",
+    by: "types",
+    expect: "Property 'element' does not exist",
+  },
+  {
+    file: "ref-callback.tsx",
+    rule: "Reaching an element by a ref callback in a view",
+    by: "types",
+    expect: "is not assignable to type 'Handle'",
+  },
+  {
+    file: "host-part-on-another-element.tsx",
+    rule: "Using the part of one kind of element on another",
+    by: "types",
+    expect: "is not assignable to type 'Used<Part | PartOn<\"div\">>'",
+  },
+  {
     file: "function-tag-wrong-prop.tsx",
     rule: "Giving a function used as a tag a Reactive of another type than its prop",
     by: "types",
