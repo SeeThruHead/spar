@@ -2,6 +2,7 @@ import { Component, Handle, Router } from "spar"
 import { Toast } from "@spar/ui"
 import {
   AccordionStory,
+  AlertDialogStory,
   CalendarStory,
   ComboboxStory,
   DatePickerStory,
@@ -11,6 +12,7 @@ import {
   MenuStory,
   PopoverStory,
   RadioGroupStory,
+  SliderStory,
   TabsStory,
   ToastStory,
   TooltipStory,
@@ -24,6 +26,8 @@ const menu = Router.route("/menu")
 const accordion = Router.route("/accordion")
 const radioGroup = Router.route("/radio-group")
 const dialog = Router.route("/dialog")
+const alertDialog = Router.route("/alert-dialog")
+const slider = Router.route("/slider")
 const toast = Router.route("/toast")
 const tooltip = Router.route("/tooltip")
 const popover = Router.route("/popover")
@@ -49,6 +53,8 @@ export const Shell = Component.make(
         LinkView({ title: "Accordion", link: router.link(accordion, {}) }),
         LinkView({ title: "Menu", link: router.link(menu, {}) }),
         LinkView({ title: "Dialog", link: router.link(dialog, {}) }),
+        LinkView({ title: "Alert dialog", link: router.link(alertDialog, {}) }),
+        LinkView({ title: "Slider", link: router.link(slider, {}) }),
         LinkView({ title: "Toasts", link: router.link(toast, {}) }),
         LinkView({ title: "Tooltip", link: router.link(tooltip, {}) }),
         LinkView({ title: "Popover", link: router.link(popover, {}) }),
@@ -66,6 +72,8 @@ export const Shell = Component.make(
           Router.on(accordion, AccordionStory),
           Router.on(menu, MenuStory),
           Router.on(dialog, DialogStory),
+          Router.on(alertDialog, AlertDialogStory),
+          Router.on(slider, SliderStory),
           Router.on(toast, ToastStory),
           Router.on(tooltip, TooltipStory),
           Router.on(popover, PopoverStory),

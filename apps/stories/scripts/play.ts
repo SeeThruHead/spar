@@ -170,6 +170,41 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/alert-dialog",
+    title: "Alert dialog",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Delete project" }).click()
+      await page.getByRole("alertdialog", { name: "Delete the project?" }).waitFor()
+      await focusIsOn(page, "Keep it")
+      await page.keyboard.press("Tab")
+      await focusIsOn(page, "Delete it")
+      await page.keyboard.press("Tab")
+      await focusIsOn(page, "Keep it")
+      await page.keyboard.press("Escape")
+      await page.getByRole("alertdialog").waitFor({ state: "detached" })
+      await focusIsOn(page, "Delete project")
+      await shows(page, "Project", "kept")
+      await page.keyboard.press("Enter")
+      await page.getByRole("button", { name: "Delete it" }).click()
+      await shows(page, "Project", "deleted")
+      await page.getByRole("button", { name: "Delete project" }).click()
+      await page.getByRole("alertdialog").waitFor()
+    },
+  },
+  {
+    path: "/slider",
+    title: "Slider",
+    play: async (page) => {
+      await page.getByRole("slider", { name: "Volume" }).focus()
+      await page.keyboard.press("ArrowRight")
+      await shows(page, "Set to", "35")
+      await page.keyboard.press("Home")
+      await shows(page, "Set to", "0")
+      await page.keyboard.press("End")
+      await shows(page, "Set to", "100")
+    },
+  },
+  {
     path: "/toast",
     title: "Toasts",
     play: async (page) => {

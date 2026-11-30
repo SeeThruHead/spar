@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { Component, Events, Form, Props, Router } from "spar"
-import { Button, Checkbox, SubmitButton, Switch, TextField } from "@spar/ui"
+import { Button, Checkbox, Slider, SubmitButton, Switch, TextField } from "@spar/ui"
 import { Tooltip } from "@spar/ui"
 
 export const LinkView = Component.make(
@@ -182,6 +182,42 @@ export const RadioGroupStoryView = Component.make(
         </form>
         <p>
           Last order: <output aria-label="Last order">{ordered}</output>
+        </p>
+      </section>
+    )
+  },
+)
+
+export const AlertDialogStoryView = Component.make(
+  {
+    idle: Props.Reactive(Schema.Boolean),
+    project: Props.Reactive(Schema.String),
+    onOpen: Props.Action,
+    dialog: Props.Element,
+  },
+  function AlertDialogStoryView({ idle, project, onOpen, dialog }) {
+    return (
+      <section>
+        <h1>Alert dialog</h1>
+        <Button label="Delete project" tone="danger" disabled={idle} onPress={onOpen} />
+        <p>
+          The project is <output aria-label="Project">{project}</output>
+        </p>
+        {dialog}
+      </section>
+    )
+  },
+)
+
+export const SliderStoryView = Component.make(
+  { volume: Form.Field(Schema.String) },
+  function SliderStoryView({ volume }) {
+    return (
+      <section>
+        <h1>Slider</h1>
+        <Slider id="volume" label="Volume" min={0} max={100} step={5} field={volume} />
+        <p>
+          Set to <output aria-label="Set to">{volume.value}</output>
         </p>
       </section>
     )

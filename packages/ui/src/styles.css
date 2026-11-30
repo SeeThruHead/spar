@@ -133,7 +133,7 @@
   margin-block: var(--spar-gap);
 }
 
-.spar-field input:not([type="checkbox"], [type="radio"]),
+.spar-field input:not([type="checkbox"], [type="radio"], [type="range"]),
 .spar-field select {
   font: inherit;
   min-height: 2.75rem;
@@ -288,6 +288,26 @@
 .spar-switch[aria-checked="true"] .spar-switch-thumb {
   background: var(--spar-accent);
   box-shadow: inset -1.1rem 0 0 -0.2rem var(--spar-on-accent);
+}
+
+.spar-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spar-gap);
+}
+
+.spar-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spar-gap);
+}
+
+.spar-slider input {
+  inline-size: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  accent-color: var(--spar-accent);
 }
 
 .spar-accordion-section {

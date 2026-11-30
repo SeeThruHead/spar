@@ -2,6 +2,7 @@ import { Effect, Schema, pipe } from "effect"
 import { Component, Form, Reactive, Store, UiState } from "spar"
 import {
   Accordion,
+  AlertDialog,
   Calendar,
   Combobox,
   DatePicker,
@@ -17,6 +18,7 @@ import {
 } from "@spar/ui"
 import {
   AccordionStoryView,
+  AlertDialogStoryView,
   CalendarStoryView,
   ComboboxStoryView,
   DatePickerStoryView,
@@ -26,6 +28,7 @@ import {
   MenuStoryView,
   PopoverStoryView,
   RadioGroupStoryView,
+  SliderStoryView,
   TooltipStoryView,
   TabsStoryView,
   TextView,
@@ -214,6 +217,45 @@ export const DialogStory = Component.make(
     }
   },
   DialogStoryView,
+)
+
+export const AlertDialogStory = Component.make(
+  {},
+  function* AlertDialogStory() {
+    const open = yield* UiState.make("open", Schema.Boolean, false)
+    const kept = yield* UiState.make("kept", Schema.Boolean, true)
+
+    return {
+      idle,
+      project: Reactive.map(kept, (now) => (now ? "kept" : "deleted")),
+      onOpen: UiState.set(open, true),
+      dialog: yield* pipe(
+        open,
+        Reactive.when(AlertDialog, {
+          id: "delete",
+          title: "Delete the project?",
+          text: "Everyone on the team loses it. This cannot be undone.",
+          confirm: "Delete it",
+          cancel: "Keep it",
+          onConfirm: [UiState.set(open, false), UiState.set(kept, false)],
+          onCancel: UiState.set(open, false),
+        }),
+      ),
+    }
+  },
+  AlertDialogStoryView,
+)
+
+const Sound = Schema.Struct({ volume: Schema.String })
+
+export const SliderStory = Component.make(
+  {},
+  function* SliderStory() {
+    const form = yield* Form.make(Sound, { volume: "30" })
+
+    return { volume: form.field("volume") }
+  },
+  SliderStoryView,
 )
 
 export const ToastStory = Component.make(
