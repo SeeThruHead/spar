@@ -78,6 +78,23 @@ describe("the JSX build check", () => {
     expect(rules("const page = <main><h1>One</h1><><p>Two</p></></main>")).toEqual([])
   })
 
+  it("rejects JSX made before the Effect it is given to, and accepts it made inside one", () => {
+    expect(rules("const Page = () => Effect.succeed(<main />)")).toEqual(["jsx-inside-its-effect"])
+    expect(rules("const Page = () => Effect.as(loaded, <><p /></>)")).toEqual([
+      "jsx-inside-its-effect",
+    ])
+    expect(rules("const Page = () => Effect.sync(() => <main />)")).toEqual([])
+    expect(rules("const Page = () => Effect.succeed(() => <main />)")).toEqual([])
+    expect(rules("const Page = () => Effect.succeed(function () { return <main /> })")).toEqual([])
+    expect(rules("const Page = () => Other.succeed(<main />)")).toEqual([])
+    expect(rules("const Page = () => <main>{Effect.succeed(<p />)}</main>")).toEqual([
+      "jsx-only-in-views",
+    ])
+    expect(rules("const rows = items.map(() => { const row = () => <li />; return row })")).toEqual(
+      ["jsx-only-in-views"],
+    )
+  })
+
   it("says what is wrong and how to fix it, and checks the needs of the file's own children", () => {
     const list = "const rows = items.map((item) => <li />)"
     const page = `const Label = Component.make({}, function* Label() {\n  return { notes: yield* NotesStore }\n}, (props) => <p />)\nconst Page = Component.make({}, (props) => <main><Label /></main>)\nApp.mount(Page, { layer: Layer.empty })`

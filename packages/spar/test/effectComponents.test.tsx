@@ -42,12 +42,12 @@ const Price = Effect.fn("Price")(
 )
 
 const Page = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <Counter label="apples" />
       <Counter label="pears" />
-    </main>,
-  )
+    </main>
+  ))
 
 const Cheaper = (props: { readonly item: string }) => Effect.provide(Price(props), prices(1))
 
@@ -67,6 +67,22 @@ const Wrapper = Component.make({}, function Wrapper() {
   )
 })
 
+const Opened = Component.make(
+  {},
+  function* Opened() {
+    return { open: yield* UiState.make("open", Schema.String, "open") }
+  },
+  (props) => <output>{props.open}</output>,
+)
+
+const Mixed = () =>
+  Effect.sync(() => (
+    <div>
+      <Opened />
+      <Wrapper />
+    </div>
+  ))
+
 const inside = (amount: number) => (component: Effect.Effect<Element, never, Prices>) =>
   Effect.provide(component, prices(amount))
 
@@ -80,11 +96,11 @@ const Nested = () =>
   )
 
 const Row = (props: { readonly id: string }) =>
-  Effect.succeed(
+  Effect.sync(() => (
     <li>
       {props.id} <Price item={props.id} />
-    </li>,
-  )
+    </li>
+  ))
 
 const Listed = Effect.fn("Listed")(
   function* () {
@@ -134,12 +150,12 @@ const Opening = Effect.fn("Opening")(
 )
 
 const Pair = () =>
-  Effect.succeed(
+  Effect.sync(() => (
     <main>
       <Opening />
       <Opening />
-    </main>,
-  )
+    </main>
+  ))
 
 const doubled = Atom.make(2)
 
@@ -203,6 +219,13 @@ describe("a component that is an Effect returning its view", () => {
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 
+  it.live("has components made with Component.make written in its view", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Mixed)
+      yield* shown(["open", "5"])
+    }).pipe(Effect.scoped, Effect.provide(prices(5))),
+  )
+
   it.live("is a row of a list", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Listed)
@@ -226,7 +249,10 @@ describe("a component that is an Effect returning its view", () => {
 
       const tree = yield* Trees.snapshot
 
-      expect(new Set(tree.map((piece) => piece.path.join(" / "))).size).toBe(2)
+      expect(tree.map((piece) => piece.path.join(" / "))).toEqual([
+        "Pair / Opening",
+        "Pair / Opening#2",
+      ])
     }).pipe(Effect.scoped, Effect.provide(Layer.sync(Trees.Tree, Trees.makeTree))),
   )
 

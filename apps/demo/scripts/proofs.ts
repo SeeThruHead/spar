@@ -138,6 +138,12 @@ const expectations: ReadonlyArray<Expectation> = [
     expect: "child-needs-a-service",
   },
   {
+    file: "jsx-before-its-effect.tsx",
+    rule: "Giving JSX to Effect.succeed, which makes it before the Effect runs",
+    by: "build",
+    expect: "jsx-inside-its-effect",
+  },
+  {
     file: "handler-needs-a-service.tsx",
     rule: "A view reaching a service through an event handler",
     by: "types",

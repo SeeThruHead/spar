@@ -103,14 +103,14 @@ App.mount(Page, { target: document.body, layer: ${layer} })
   ]).map((found) => found.message.split(". ")[0])
 
 const drawing = (tag: string) =>
-  builtPage(`const Page = () => Effect.succeed(<main><${tag} /></main>)`)
+  builtPage(`const Page = () => Effect.sync(() => <main><${tag} /></main>)`)
 
 const named = (declared: string) =>
-  builtPage(`${declared}\nconst Page = () => Effect.succeed(<main><Elsewhere /></main>)`)
+  builtPage(`${declared}\nconst Page = () => Effect.sync(() => <main><Elsewhere /></main>)`)
 
 const inside = (expression: string) =>
   builtPage(
-    `const Inside = () => Effect.succeed(<i>{${expression}}</i>)\nconst Page = () => Effect.succeed(<main><Inside /></main>)`,
+    `const Inside = () => Effect.sync(() => <i>{${expression}}</i>)\nconst Page = () => Effect.sync(() => <main><Inside /></main>)`,
   )
 
 describe("what a component drawn inside another needs, checked at build time", () => {
@@ -386,16 +386,16 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
   })
 
   it("takes what an Effect provides as given to it and to everything drawn inside it", () => {
-    expect(builtPage(`const Page = () => Effect.succeed(<main><Provided /></main>)`)).toEqual([])
-    expect(builtPage(`const Page = () => Effect.succeed(<main><Serviced /></main>)`)).toEqual([])
+    expect(builtPage(`const Page = () => Effect.sync(() => <main><Provided /></main>)`)).toEqual([])
+    expect(builtPage(`const Page = () => Effect.sync(() => <main><Serviced /></main>)`)).toEqual([])
     expect(
       builtPage(
-        `const Inner = () => Effect.succeed(<i><Yielding /></i>)\nconst Page = () => Effect.provide(Effect.succeed(<main><Inner /></main>), notesLayer)`,
+        `const Inner = () => Effect.sync(() => <i><Yielding /></i>)\nconst Page = () => Effect.provide(Effect.sync(() => <main><Inner /></main>), notesLayer)`,
       ),
     ).toEqual([])
     expect(
       builtPage(
-        `const Page = () => Effect.succeed(<main><Yielding /></main>)`,
+        `const Page = () => Effect.sync(() => <main><Yielding /></main>)`,
         "NotesStore.layer()",
       ),
     ).toEqual([])
@@ -404,7 +404,7 @@ export const extra = Layer.merge(appLayer, Router.layerMemory("/"))
   it("does not take a Layer or a lowercase Effect as a component", () => {
     expect(
       builtPage(
-        `const Live = Layer.effect(Other, Effect.gen(function* () { yield* NotesStore }))\nconst reading = Effect.map(NotesStore, (notes) => notes)\nconst Page = () => Effect.succeed(<main>{Live}{reading}</main>)`,
+        `const Live = Layer.effect(Other, Effect.gen(function* () { yield* NotesStore }))\nconst reading = Effect.map(NotesStore, (notes) => notes)\nconst Page = () => Effect.sync(() => <main>{Live}{reading}</main>)`,
       ),
     ).toEqual([])
   })

@@ -8,6 +8,11 @@ const atBuild = {
     what: "JSX can only be the body of a view. Inside an expression or a call it becomes template control flow.",
     fix: "Give it its own view, and use Reactive.when or Reactive.mapBy in the component's Effect.",
   },
+  SPAR_JSX_BEFORE_ITS_EFFECT: {
+    kind: "build",
+    what: "JSX given to Effect.succeed or Effect.as is made before that Effect runs, so the components in it miss the services it is provided and its place in the tree.",
+    fix: "Make the JSX when the Effect runs: Effect.map(effect, (props) => <jsx />), or Effect.sync(() => <jsx />) when there is nothing to build.",
+  },
   SPAR_EFFECT_RUN_IN_VIEW: {
     kind: "build",
     what: "A view cannot run an Effect.",

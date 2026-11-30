@@ -32,6 +32,14 @@ Fix: Give it its own view, and use Reactive.when or Reactive.mapBy in the compon
 
 Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
+### SPAR_JSX_BEFORE_ITS_EFFECT
+
+JSX given to Effect.succeed or Effect.as is made before that Effect runs, so the components in it miss the services it is provided and its place in the tree.
+
+Fix: Make the JSX when the Effect runs: Effect.map(effect, (props) => <jsx />), or Effect.sync(() => <jsx />) when there is nothing to build.
+
+Reported by: The build (the Vite or Bun plugin), with the file, line and column.
+
 ### SPAR_EFFECT_RUN_IN_VIEW
 
 A view cannot run an Effect.

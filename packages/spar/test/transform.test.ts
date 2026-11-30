@@ -17,9 +17,14 @@ describe("the JSX build check in a build", () => {
     expect(() => vitePlugin.transform(mapped, "/app/List.tsx")).toThrow("SPAR_JSX_OUTSIDE_VIEW")
   })
 
-  it("the Vite plugin lets a clean view and every non-view file through untouched", () => {
-    expect(vitePlugin.transform(clean, "/app/Title.tsx?v=1")).toBeNull()
+  it("the Vite plugin names the components of a clean view file, and leaves the rest untouched", () => {
+    expect(vitePlugin.transform(clean, "/app/Title.tsx?v=1")).toEqual({
+      code: expect.stringContaining(`__sparNamed("Title", function Title(`),
+      map: null,
+    })
+    expect(vitePlugin.transform("export const size = 1", "/app/size.tsx")).toBeNull()
     expect(vitePlugin.transform(mapped, "/app/notes.ts")).toBeNull()
+    expect(vitePlugin.transform("export const Title = 1", "/app/styles.css")).toBeNull()
   })
 })
 

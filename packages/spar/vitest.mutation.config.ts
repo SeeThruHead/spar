@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^spar$/, replacement: `${here}src/index.ts` },
+      { find: /^spar\/named$/, replacement: `${here}src/named.ts` },
       { find: /^spar\/testing$/, replacement: `${here}src/testing.ts` },
       { find: /^spar\/jsx-(dev-)?runtime$/, replacement: `${here}src/jsx-runtime.ts` },
     ],
@@ -17,7 +18,7 @@ export default defineConfig({
     name: "spar-mutation",
     environment: "happy-dom",
     include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
-    exclude: ["test/bunBuild.test.ts"],
+    exclude: ["test/bunBuild.test.ts", "test/minified.test.ts"],
     coverage: { enabled: false },
   },
 })

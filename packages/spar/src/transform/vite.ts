@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import * as App from "./app.ts"
 import { check, checkAll, format, isViewFile } from "./check.ts"
+import { nameComponents } from "./names.ts"
 
 const problemsIn = (source: string, id: string): string =>
   format([
@@ -29,10 +30,13 @@ export const sparJsx = {
     const problems = wholeProgram([...this.getModuleIds()])
     if (problems !== "") throw new Error(problems)
   },
-  transform: (source: string, id: string): null => {
+  transform: (source: string, id: string): { readonly code: string; readonly map: null } | null => {
     const problems = problemsIn(source, id)
     if (problems !== "") throw new Error(problems)
+    if (!isSource(id)) return null
 
-    return null
+    const code = nameComponents(fileOf(id), source)
+
+    return code === source ? null : { code, map: null }
   },
 } as const

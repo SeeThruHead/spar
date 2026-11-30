@@ -67,7 +67,8 @@ A component can also be a plain function that returns an Effect of its view, wit
 
 It is written as a tag like any other, `<Counter label="apples" />`, and runs with the services of
 the Effect whose view it is written in, so `Effect.provide` on that Effect gives them to its
-children too. One that can still fail is refused as a tag by its type. The services it needs are
+children too. With nothing to build, use `Effect.sync(() => <jsx />)`: JSX given to `Effect.succeed`
+is made before the Effect runs, and the build refuses it. One that can still fail is refused as a tag by its type. The services it needs are
 checked by the build, as above.
 
 A layer given with `Effect.provide` closes when the component has been built, so give it only
