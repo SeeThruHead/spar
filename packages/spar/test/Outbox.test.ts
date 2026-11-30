@@ -118,6 +118,35 @@ describe("Outbox", () => {
       }).pipe(Effect.provide(KeyValueStore.layerMemory)),
   )
 
+  it.effect("what is queued offline goes in order, after what an earlier visit left", () =>
+    Effect.gen(function* () {
+      const connected = yield* SubscriptionRef.make(false)
+      const outbox = yield* started(patient, { ...alone, online: Reactive.fromRef(connected) })
+      const sent = yield* Ref.make<ReadonlyArray<string>>([])
+
+      yield* outbox.persist({ ...entry("waiting", 5), payload: "from before" })
+      yield* outbox.persist({ ...entry("also waiting", 6), payload: "also from before" })
+
+      const queued = yield* Outbox.channel("mail", Schema.String, (text) =>
+        Ref.update(sent, (all) => [...all, text]),
+      ).pipe(
+        Effect.provideService(Outbox.Outbox, outbox),
+        Effect.provide(SecureRandom.layerWebCrypto),
+      )
+
+      yield* queued("one")
+      yield* queued("two")
+
+      const saved = yield* outbox.persisted("mail")
+
+      expect(saved.map(({ seq }) => seq).toSorted((a, b) => a - b)).toEqual([5, 6, 7, 8])
+      yield* SubscriptionRef.set(connected, true)
+      yield* TestClock.adjust("1 second")
+
+      expect(yield* Ref.get(sent)).toEqual(["from before", "also from before", "one", "two"])
+    }).pipe(Effect.provide(KeyValueStore.layerMemory)),
+  )
+
   it.effect(
     "an item that keeps failing is set aside with the reason, and later items still go",
     () =>

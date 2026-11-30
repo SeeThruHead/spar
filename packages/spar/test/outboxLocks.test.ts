@@ -169,6 +169,19 @@ describe("the channels of a tab", () => {
     }).pipe(Effect.provide(Outbox.layerBrowser)),
   )
 
+  it.live("stop listening to other tabs when the app stops", () =>
+    Effect.gen(function* () {
+      const closed = yield* Effect.acquireRelease(
+        Effect.sync(() => vi.spyOn(BroadcastChannel.prototype, "close")),
+        (spy) => Effect.sync(() => spy.mockRestore()),
+      )
+
+      yield* Effect.scoped(Layer.build(Outbox.layerBrowser))
+
+      expect(closed.mock.contexts).toEqual([expect.objectContaining({ name: "spar/outbox" })])
+    }),
+  )
+
   it.live("send when the browser refuses them a turn, as in one that has none to give", () =>
     Effect.gen(function* () {
       yield* withLocks(() => Promise.reject(new Error("SecurityError")))
