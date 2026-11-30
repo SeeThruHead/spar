@@ -13,6 +13,7 @@ import {
 } from "effect"
 import { toAction } from "./action.ts"
 import type { Action } from "./action.ts"
+import * as Bound from "./bound.ts"
 import * as Cell from "./cell.ts"
 import * as Child from "./child.ts"
 import { report } from "./crash.ts"
@@ -204,7 +205,25 @@ const applyProp = (node: Dom.Host, name: string, value: unknown, place: Place): 
     return applyEach(value, (property, current) => Dom.setStyle(node, property, current), place)
   }
 
-  return apply(value, (current) => written(node, name, current, place), place)
+  return isReactive(value) && Bound.isBound(node, name)
+    ? applyBound(node, name, value, place)
+    : apply(value, (current) => written(node, name, current, place), place)
+}
+
+const applyBound = (node: Dom.Host, name: string, value: unknown, place: Place): void => {
+  const last = Cell.make<unknown>(undefined)
+  const moved = (): void => place.start(Bound.putBackSoon(node))
+
+  Bound.keep(node, name, last)
+  apply(
+    value,
+    (current) => {
+      last.write(current)
+      written(node, name, current, place)
+    },
+    place,
+  )
+  Bound.eventsOf(node, name).forEach((type) => Cell.own(place.owner, Dom.listen(node, type, moved)))
 }
 
 const writesText =
@@ -257,8 +276,11 @@ const applyProps = (
   place: Place,
 ): void => names.forEach((name) => applyProp(node, name, props[name], place))
 
+const typeFirst = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
+  names.includes("type") ? ["type", ...names.filter((name) => name !== "type")] : names
+
 const applyOwnPropsInTurn = (node: Dom.Host, props: Intrinsic["props"], place: Place): void => {
-  const names = Object.keys(props).filter(isOwn)
+  const names = typeFirst(Object.keys(props).filter(isOwn))
   if (Cell.isEmpty(place.later)) return applyProps(node, props, names, place)
 
   const [now, late] = Arr.span(

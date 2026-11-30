@@ -1658,6 +1658,49 @@ the same one state that stores live in, so the devtools and agents read, set and
 through it. Give an app or a test its own with `State.layer`; a server render always has its own.
 A handler that flips one is `onClick={UiState.update(open, (shown) => !shown)}`.
 
+### Held
+
+State that is a component's own, or its app's. `Held.make(name, schema, initial, given)` in a
+component's Effect:
+
+```tsx
+const Counter = Effect.fn("Counter")(
+  function* ({ name, given }: { readonly name: string; readonly given: Given }) {
+    const held = yield* Held.make("count", Schema.Int, 1, given)
+
+    return {
+      name,
+      count: held.value,
+      onFive: held.ask(5, "press"),
+      onMore: held.askWith((now) => now + 1, "key"),
+    }
+  },
+  Effect.map(
+    View.of((props) => (
+      <section aria-label={props.name}>
+        <output aria-label={`${props.name} count`}>{props.count}</output>
+        <button onClick={props.onFive}>{`${props.name} five`}</button>
+        <button onClick={props.onMore}>{`${props.name} more`}</button>
+      </section>
+    )),
+  ),
+)
+```
+
+(`packages/spar/test/held.test.tsx`)
+
+- With `given` as `null` it is UI state, as `UiState.make` makes it, and in the log.
+- With `{ value, onAsk }` the value is the app's and the component can only ask for another:
+  `onAsk(next, reason)` is the app's to act on, or not. Each ask is an `asked` entry in the log, with
+  what was asked, why, and whether it was taken.
+
+`held.value` is what the view follows, `held.ask(next, reason)` and `held.askWith(change, reason)` are
+handlers. The reason is one of `Held.Reason`. The component is written once, for both.
+
+A checkbox, radio, select, slider, colour or `details` bound to a Reactive shows what it is bound to: when
+the app does not take a change, it is put back on the next frame, with the radios that moved with it.
+One given a constant keeps what the user does, as in a plain form. A form's `reset` is not watched.
+
 ### Store
 
 | Function                                                              | What it does                                                                                                                       |

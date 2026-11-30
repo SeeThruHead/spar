@@ -155,7 +155,7 @@ type Past = {
 
 const main: Named = { id: 0, name: "Main", from: null }
 
-const reportsOnly: ReadonlySet<Timeline.Kind> = new Set(["waited", "noticed"])
+const reportsOnly: ReadonlySet<Timeline.Kind> = new Set(["asked", "waited", "noticed"])
 
 const changesState = (kind: Timeline.Kind): boolean => !reportsOnly.has(kind)
 
@@ -583,7 +583,7 @@ export type Lane = { readonly slot: string; readonly ticks: ReadonlyArray<Tick> 
 const slotOf = (moment: Timeline.Moment): string => {
   if (moment.kind === "route") return "router"
   if (moment.kind === "call") return "calls"
-  if (moment.kind === "ui") return moment.name.replace(/ \. .*$/, "")
+  if (moment.kind === "ui" || moment.kind === "asked") return moment.name.replace(/ \. .*$/, "")
 
   const parts = moment.name.split("/")
 
@@ -643,6 +643,7 @@ export const seqAt = (moments: ReadonlyArray<Timeline.Moment>, event: Surface): 
 const tickColor: Readonly<Record<string, string>> = {
   command: "#6ea8fe",
   ui: "#c39bff",
+  asked: "#e6a8d7",
   route: "#f0b45a",
   data: "#4fd1c5",
   call: "#8bd17c",

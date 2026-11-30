@@ -3,6 +3,7 @@ import { Context, Effect, Option, Schema } from "effect"
 export const Kind = Schema.Literals([
   "command",
   "ui",
+  "asked",
   "route",
   "data",
   "call",
