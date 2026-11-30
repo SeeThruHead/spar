@@ -179,16 +179,28 @@ const isEffectBuilt = (init: unknown): boolean => {
   return init.object.name === "Effect"
 }
 
-const isMapped = Schema.is(
+const isServiceRead = Schema.is(
   Schema.Struct({
-    type: Schema.Literal("CallExpression"),
     callee: Schema.Struct({
       object: Schema.Struct({ name: Schema.Literal("Effect") }),
-      property: Schema.Struct({ name: Schema.Literals(["map", "flatMap", "service"]) }),
+      property: Schema.Struct({ name: Schema.Literal("service") }),
     }),
-    arguments: Schema.TupleWithRest(Schema.Tuple([Named]), [Schema.Unknown]),
+    arguments: Schema.Tuple([Named]),
   }),
 )
+
+const isServiceMapped = Schema.is(
+  Schema.Struct({
+    callee: Schema.Struct({
+      object: Schema.Struct({ name: Schema.Literal("Effect") }),
+      property: Schema.Struct({ name: Schema.Literals(["map", "flatMap"]) }),
+    }),
+    arguments: Schema.Tuple([Named, Schema.Unknown]),
+  }),
+)
+
+const serviceReadIn = (node: unknown): ReadonlyArray<string> =>
+  isServiceRead(node) || isServiceMapped(node) ? [node.arguments[0].name] : []
 
 const isProvided = Schema.is(
   Schema.Struct({
@@ -218,9 +230,7 @@ const builtOf = (where: Where, name: string, init: unknown): Option.Option<Part>
     source: where.source,
     needs: Array.dedupe([
       ...componentNeeds([init], behaviours(where.declared)),
-      ...inside.flatMap((node) =>
-        isMapped(node) && isCapital(node.arguments[0].name) ? [node.arguments[0].name] : [],
-      ),
+      ...inside.flatMap(serviceReadIn).filter(isCapital),
     ]),
     gives: [],
     layers: inside.flatMap((node) => (isProvided(node) ? node.arguments : [])),
