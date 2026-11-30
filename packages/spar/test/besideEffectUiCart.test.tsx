@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
-import { Component, Store } from "spar"
+import { Store } from "spar"
 import * as Testing from "spar/testing"
 
 const Cart = Schema.Struct({ count: Schema.Int })
@@ -17,57 +17,49 @@ export class CartStore extends Store.Tag<CartStore>()("beside/Cart", {
   selectors: { count: Store.selector(Schema.Int, (cart: Cart) => cart.count) },
 }) {}
 
-const CartCount = Component.make(
-  {},
-  function* CartCount() {
+const CartCount = Effect.fn("CartCount")(
+  function* () {
     const cart = yield* CartStore
 
     return { count: cart.select.count }
   },
-  (props) => <output>{props.count} in cart</output>,
+  Effect.map((props) => <output>{props.count} in cart</output>),
 )
 
-const AddToCart = Component.make(
-  {},
-  function* AddToCart() {
+const AddToCart = Effect.fn("AddToCart")(
+  function* () {
     const cart = yield* CartStore
 
     return { onAdd: cart.commands.itemAdded() }
   },
-  (props) => <button onClick={props.onAdd}>Add to cart</button>,
+  Effect.map((props) => <button onClick={props.onAdd}>Add to cart</button>),
 )
 
-export const Shop = Component.make({}, function Shop() {
-  return (
-    <main>
-      <CartCount />
-      <article>
-        <h3>Notebook</h3>
-        <AddToCart />
-      </article>
-    </main>
-  )
-})
+export const Shop = () => (
+  <main>
+    <CartCount />
+    <article>
+      <h3>Notebook</h3>
+      <AddToCart />
+    </article>
+  </main>
+)
 
 const OwnCart = CartStore.with(Shop)
 
-const TwoShops = Component.make({}, function TwoShops() {
-  return (
-    <div>
-      <OwnCart />
-      <OwnCart />
-    </div>
-  )
-})
+const TwoShops = () => (
+  <div>
+    <OwnCart />
+    <OwnCart />
+  </div>
+)
 
-const ShopAndOwn = Component.make({}, function ShopAndOwn() {
-  return (
-    <div>
-      <Shop />
-      <OwnCart />
-    </div>
-  )
-})
+const ShopAndOwn = () => (
+  <div>
+    <Shop />
+    <OwnCart />
+  </div>
+)
 
 const addsOnlyToFirst = Effect.gen(function* () {
   yield* Testing.eventually(() => expect(screen.getAllByRole("button")).toHaveLength(2))

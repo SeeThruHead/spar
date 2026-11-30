@@ -1,66 +1,50 @@
+import { Reactive, Renderer, Server, UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Fiber, Schema, Stream, SubscriptionRef, pipe } from "effect"
-import { Component, Reactive, Renderer, Server, UiState } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { BoardView, NoteView, PanelView, TwiceView } from "./tree.tsx"
 
 type Item = { readonly id: string }
 
-const Note = Component.make(
-  { id: Schema.String },
-  function* Note() {
-    const text = yield* UiState.make("text", Schema.String, "new")
+const Note = Effect.fn("Note")(function* ({ id }: { readonly id: string }) {
+  const text = yield* UiState.make("text", Schema.String, "new")
 
-    return { text, onClear: UiState.set(text, "") }
-  },
-  NoteView,
-)
+  return { id, text, onClear: UiState.set(text, "") }
+}, Effect.map(NoteView))
 
-const Panel = Component.make(
-  {},
-  function* Panel() {
-    return { open: yield* UiState.make("open", Schema.Boolean, false) }
-  },
-  PanelView,
-)
+const Panel = Effect.fn("Panel")(function* () {
+  return { open: yield* UiState.make("open", Schema.Boolean, false) }
+}, Effect.map(PanelView))
 
 const makeBoard = (
   items: Reactive.Reactive<ReadonlyArray<Item>>,
   shown: Reactive.Reactive<boolean>,
 ) =>
-  Component.make(
-    {},
-    function* Board() {
-      return {
-        title: yield* UiState.make("title", Schema.String, "Board"),
-        always: yield* Panel.mount({}),
-        sometimes: yield* pipe(shown, Reactive.when(Panel, {})),
-        notes: yield* pipe(
-          items,
-          Reactive.mapBy(
-            (item: Item) => item.id,
-            Note,
-            (_item, id) => ({ id }),
-          ),
+  Effect.fn("Board")(function* () {
+    return {
+      title: yield* UiState.make("title", Schema.String, "Board"),
+      always: yield* View.mount(Panel, {}),
+      sometimes: yield* pipe(shown, Reactive.when(Panel, {})),
+      notes: yield* pipe(
+        items,
+        Reactive.mapBy(
+          (item: Item) => item.id,
+          Note,
+          (_item, id) => ({ id }),
         ),
-      }
-    },
-    BoardView,
-  )
+      ),
+    }
+  }, Effect.map(BoardView))
 
-const Twice = Component.make(
-  {},
-  function* Twice() {
-    const first = yield* UiState.make("same", Schema.String, "one")
+const Twice = Effect.fn("Twice")(function* () {
+  const first = yield* UiState.make("same", Schema.String, "one")
 
-    yield* UiState.make("same", Schema.String, "two")
+  yield* UiState.make("same", Schema.String, "two")
 
-    return { first }
-  },
-  TwiceView,
-)
+  return { first }
+}, Effect.map(TwiceView))
 
 const sorted = (entries: UiState.Snapshot): ReadonlyArray<string> =>
   entries

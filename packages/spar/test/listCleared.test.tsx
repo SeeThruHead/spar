@@ -1,8 +1,9 @@
+import { Reactive, Store } from "spar"
+import type { Action, Element } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Ref, Schema, pipe } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { Component, Props, Reactive, Store } from "spar"
 import { eventually, mount } from "spar/testing"
 
 const Item = Schema.Struct({ id: Schema.String, label: Schema.String })
@@ -34,42 +35,35 @@ const layer = Layer.mergeAll(Shelf.layer, Closed.layer).pipe(
   Layer.provide(SecureRandom.layerWebCrypto),
 )
 
-const RowView = Component.make(
-  { label: Props.Reactive(Schema.String), onPick: Props.Action },
-  function RowView({ label, onPick }) {
-    return (
-      <li>
-        <button onClick={onPick}>{label}</button>
-      </li>
-    )
-  },
+const RowView = ({
+  label,
+  onPick,
+}: {
+  readonly label: Reactive.Reactive<string>
+  readonly onPick: Action
+}) => (
+  <li>
+    <button onClick={onPick}>{label}</button>
+  </li>
 )
 
-const Row = Component.make(
-  { item: Props.Reactive(Item) },
-  function* Row({ item }) {
-    const closed = yield* Closed
+const Row = Effect.fn("Row")(function* ({ item }: { readonly item: Reactive.Reactive<Item> }) {
+  const closed = yield* Closed
 
-    yield* Effect.addFinalizer(() => Ref.update(closed, (count) => count + 1))
+  yield* Effect.addFinalizer(() => Ref.update(closed, (count) => count + 1))
 
-    return { label: Reactive.map(item, (current) => current.label), onPick: Effect.void }
-  },
-  RowView,
+  return { label: Reactive.map(item, (current) => current.label), onPick: Effect.void }
+}, Effect.map(RowView))
+
+const AloneView = ({ rows }: { readonly rows: Element }) => <ul aria-label="Alone">{rows}</ul>
+
+const BetweenView = ({ rows }: { readonly rows: Element }) => (
+  <ul aria-label="Between">
+    <li>First</li>
+    {rows}
+    <li>Last</li>
+  </ul>
 )
-
-const AloneView = Component.make({ rows: Props.Element }, function AloneView({ rows }) {
-  return <ul aria-label="Alone">{rows}</ul>
-})
-
-const BetweenView = Component.make({ rows: Props.Element }, function BetweenView({ rows }) {
-  return (
-    <ul aria-label="Between">
-      <li>First</li>
-      {rows}
-      <li>Last</li>
-    </ul>
-  )
-})
 
 const rowsOf = Effect.gen(function* () {
   const shelf = yield* Shelf
@@ -90,21 +84,13 @@ const shelfRows = Effect.fnUntraced(function* () {
   return yield* rowsOf
 })
 
-const Alone = Component.make(
-  {},
-  function* Alone() {
-    return yield* shelfRows()
-  },
-  AloneView,
-)
+const Alone = Effect.fn("Alone")(function* () {
+  return yield* shelfRows()
+}, Effect.map(AloneView))
 
-const Between = Component.make(
-  {},
-  function* Between() {
-    return yield* shelfRows()
-  },
-  BetweenView,
-)
+const Between = Effect.fn("Between")(function* () {
+  return yield* shelfRows()
+}, Effect.map(BetweenView))
 
 const items = (...ids: ReadonlyArray<string>): ReadonlyArray<Item> =>
   ids.map((id) => ({ id, label: `Row ${id}` }))

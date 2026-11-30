@@ -1,3 +1,13 @@
+import {
+  Component,
+  Reactive,
+  Router,
+  State as OneState,
+  Store,
+  Timeline,
+  UiState,
+  View,
+} from "spar"
 import { BunHttpServer, BunServices } from "@effect/platform-bun"
 import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
@@ -6,7 +16,6 @@ import { McpClient, McpProtocol } from "effect/ai"
 import { Command } from "effect/cli"
 import { SecureRandom } from "effect/crypto"
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
-import { Component, Props, Router, State as OneState, Store, Timeline, UiState } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
 import { jsx } from "spar/jsx-runtime"
@@ -93,27 +102,25 @@ const openInspected = Effect.fnUntraced(function* () {
   )
 })
 
-const NoteView = Component.make(
-  { text: Props.State(Schema.String), count: Props.Reactive(Schema.Finite) },
-  function NoteView({ text, count }) {
-    return jsx("p", { children: [text, count] })
+const NoteView = ({
+  text,
+  count,
+}: {
+  readonly text: UiState.UiState<string>
+  readonly count: Reactive.Reactive<number>
+}) => jsx("p", { children: [text, count] })
+
+const Note = Effect.fn("Note")(
+  function* () {
+    const tally = yield* Tally
+
+    return {
+      text: yield* UiState.make("text", Schema.String, "draft"),
+      count: tally.select.count,
+    }
   },
-)
-
-const Note = Component.uses(
-  ["Tally"],
-  Component.make(
-    {},
-    function* Note() {
-      const tally = yield* Tally
-
-      return {
-        text: yield* UiState.make("text", Schema.String, "draft"),
-        count: tally.select.count,
-      }
-    },
-    NoteView,
-  ),
+  Effect.map(Component.seeing(NoteView)),
+  Component.using(["Tally"]),
 )
 
 const span = (
@@ -211,7 +218,7 @@ describe("the devtools server for agents", () => {
         const page = yield* openInspected()
         const mcp = yield* agent()
 
-        yield* Effect.provide(Note.mount({}), page)
+        yield* Effect.provide(View.mount(Note, {}), page)
         yield* Effect.provide(
           Effect.withSpan(
             Tally.use((tally) => tally.commands.added({ by: 2 })),
@@ -268,11 +275,11 @@ describe("the devtools server for agents", () => {
         ])
         yield* mcp.call("set_ui_state", { path: ["Note"], name: "text", value: "typed" })
         expect((yield* mcp.call("list_components", {})).said).toEqual([
-          { name: "NoteView", place: "Note" },
+          { name: "Note", place: "Note" },
         ])
         expect((yield* mcp.call("list_components", { name: "Other" })).said).toEqual([])
         expect((yield* mcp.call("get_component", { place: "Note" })).said).toEqual({
-          name: "NoteView",
+          name: "Note",
           place: "Note",
           services: ["Tally"],
           recovers: [],

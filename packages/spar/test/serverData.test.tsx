@@ -1,7 +1,7 @@
 import { describe, it } from "@effect/vitest"
 import { Context, Effect, Layer, Option, Schema, pipe } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Props, Query, Reactive, State, Store } from "spar"
+import { Query, Reactive, State, Store } from "spar"
 import * as Testing from "spar/testing"
 
 const Order = Schema.Struct({ id: Schema.Int })
@@ -54,12 +54,11 @@ export class OrdersQuery extends Query.Tag<OrdersQuery>()("shop/Orders", {
   staleAfter: "30 seconds",
 }) {}
 
-export const Orders = Component.make(
-  { userId: Props.Reactive(Schema.Int) },
-  function* Orders({ userId }) {
+export const Orders = Effect.fn("Orders")(
+  function* ({ userId }: { readonly userId: Reactive.Reactive<number> }) {
     return { orders: yield* OrdersQuery.ask(userId) }
   },
-  (props) => (
+  Effect.map((props) => (
     <p>
       {Reactive.map(props.orders.result, (result) =>
         AsyncResult.match(result, {
@@ -69,17 +68,16 @@ export const Orders = Component.make(
         }),
       )}
     </p>
-  ),
+  )),
 )
 
-export const Parent = Component.make(
-  {},
-  function* Parent() {
+export const Parent = Effect.fn("Parent")(
+  function* () {
     const people = yield* PeopleStore
 
     return { selected: people.select.selectedId }
   },
-  (props) => <Orders userId={props.selected} />,
+  Effect.map((props) => <Orders userId={props.selected} />),
 )
 
 export class PostsQuery extends Query.Tag<PostsQuery>()("blog/Posts", {
@@ -90,9 +88,9 @@ export class PostsQuery extends Query.Tag<PostsQuery>()("blog/Posts", {
     Effect.flatMap(Effect.service(Server), (found) => found.posts(after)),
 }) {}
 
-const PostRow = Component.make({ post: Props.Reactive(Post) }, function PostRow({ post }) {
-  return <li>{Reactive.map(post, (now) => now.title)}</li>
-})
+const PostRow = ({ post }: { readonly post: Reactive.Reactive<typeof Post.Type> }) => (
+  <li>{Reactive.map(post, (now) => now.title)}</li>
+)
 
 const feed = Effect.fnUntraced(function* () {
   const loaded = yield* PostsQuery.pages({
@@ -111,12 +109,11 @@ const feed = Effect.fnUntraced(function* () {
   return { posts, loading: loaded.loading, more: loaded.more, onMore: loaded.loadMore }
 })
 
-export const Feed = Component.make(
-  {},
-  function* Feed() {
+export const Feed = Effect.fn("Feed")(
+  function* () {
     return yield* feed()
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Posts">
       <ul>{props.posts}</ul>
       <button
@@ -127,7 +124,7 @@ export const Feed = Component.make(
         More
       </button>
     </section>
-  ),
+  )),
 )
 
 const layer = Layer.mergeAll(OrdersQuery.live, PostsQuery.live, PeopleStore.layer).pipe(

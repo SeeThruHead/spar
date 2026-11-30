@@ -15,30 +15,27 @@ const agent = Effect.fnUntraced(function* () {
   return { outbox, router, again, lower, made, called }
 })
 
-export const Sidebar = Component.make(
-  {},
-  function* Sidebar() {
+export const Sidebar = Effect.fn("Sidebar")(
+  function* () {
     const board = yield* BoardStore
     const record = yield* RecordQuery.ask("name")
 
     return { board, record, ...(yield* agent) }
   },
-  (props) => <nav />,
+  Effect.map((props) => <nav />),
 )
 
-export const Plain = Component.make({}, function Plain() { return <p /> })
+export const Plain = () => <p />
 `
 
 describe("naming the services a component uses, for the inspector", () => {
-  it("wraps each component in the services its Effect and the Effects it yields name", () => {
+  it("adds the services a component's Effect and the Effects it yields name", () => {
     const described = describeServices("Sidebar.tsx", made)
 
     expect(described).toContain(
-      `__sparComponent.uses(["BoardStore","RecordQuery","Outbox.Outbox","Router.Router"], Component.make(`,
+      `Effect.map(__sparComponent.seeing((props) => <nav />)), __sparComponent.using(["BoardStore","RecordQuery","Outbox.Outbox","Router.Router"])`,
     )
-    expect(described).toContain(
-      `__sparComponent.uses([], Component.make({}, function Plain() { return <p /> }))`,
-    )
+    expect(described).toContain("export const Plain = () => <p />")
     expect(
       described.startsWith(`import { Component as __sparComponent } from "spar"; import`),
     ).toBe(true)
@@ -48,12 +45,12 @@ describe("naming the services a component uses, for the inspector", () => {
 
   it("keeps apart what two components of one file call by the same name", () => {
     const two = `const { size } = settings
-const A = Component.make({}, function* A() { const store = yield* OneStore; return { store } }, V)
-export const B = Component.make({}, function* B() { const store = yield* TwoStore; return { store } }, V)`
+const A = Effect.fn("A")(function* () { const store = yield* OneStore; return { store } }, Effect.map(V))
+export const B = Effect.fn("B")(function* () { const store = yield* TwoStore; return { store } }, Effect.map(V))`
     const described = describeServices("two.ts", two)
 
-    expect(described).toContain(`uses(["OneStore"], Component.make({}, function* A`)
-    expect(described).toContain(`uses(["TwoStore"], Component.make({}, function* B`)
+    expect(described).toContain(`using(["OneStore"]))\nexport const B`)
+    expect(described.endsWith(`using(["TwoStore"]))`)).toBe(true)
   })
 
   it("adds a step to each Effect component that uses any", () => {
@@ -79,7 +76,7 @@ const helper = Effect.fn("helper")(function* () { yield* Other })`
   it("the dev plugin only rewrites the app's own files that make components", () => {
     expect(sparDevtools().enforce).toBe("pre")
     expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.code).toContain(
-      `__sparComponent.uses(["BoardStore"`,
+      `__sparComponent.using(["BoardStore"`,
     )
     expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx")?.map).toBeNull()
     expect(sparDevtools().transform(made, "/app/src/Sidebar.tsx?v=2")?.code).toContain(
@@ -88,8 +85,5 @@ const helper = Effect.fn("helper")(function* () { yield* Other })`
     expect(sparDevtools().transform(made, "/app/node_modules/pkg/Sidebar.tsx")).toBeNull()
     expect(sparDevtools().transform(made, "/app/src/styles.css")).toBeNull()
     expect(sparDevtools().transform("export const a = 1", "/app/src/a.ts")).toBeNull()
-    expect(sparDevtools().transform("Component.make({}, V)", "/app/src/b.ts")?.code).toBe(
-      `import { Component as __sparComponent } from "spar"; __sparComponent.uses([], Component.make({}, V))`,
-    )
   })
 })

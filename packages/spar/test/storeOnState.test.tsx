@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Context, Effect, FiberHandle, Layer, Option, Schedule, Schema } from "effect"
 import { KeyValueStore } from "effect/persistence"
-import { Component, Store } from "spar"
+import { Store } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Testing from "spar/testing"
 import * as State from "../src/State.ts"
@@ -288,17 +288,18 @@ describe("a store on one state", () => {
 
   it.live("can sit beside one component, each copy its own", () =>
     Effect.gen(function* () {
-      const Count = Component.make(
-        {},
-        function* Count() {
+      const Count = Effect.fn("Count")(
+        function* () {
           const counter = yield* CounterModel
 
           return { count: counter.select.count, onAdd: counter.commands.incremented() }
         },
-        (props) => <button onClick={props.onAdd}>Count {props.count}</button>,
+        Effect.map((props) => <button onClick={props.onAdd}>Count {props.count}</button>),
       )
 
-      yield* Testing.mount(CounterModel.with(Count))
+      const OwnCount = CounterModel.with(Count)
+
+      yield* Testing.mount(OwnCount)
       yield* Testing.click("button", "Count 0")
       yield* Testing.findText("Count 1")
     }).pipe(Effect.provide(keepingLayer)),

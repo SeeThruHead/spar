@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { Effect, Layer } from "effect"
-import { Component, Renderer, Server } from "spar"
+import { Renderer, Server } from "spar"
 import { make, vars } from "../src/index.ts"
 import type { Core } from "../src/index.ts"
 
@@ -22,13 +22,11 @@ const core: Core<Style> = {
 
 const { css, styleTag, layer } = make(core)
 
-const Card = Component.make({}, function Card() {
-  return (
-    <p class={css(["pad"], false, ["wide"])} style={vars({ name: "--tone", value: "red" })}>
-      Card
-    </p>
-  )
-})
+const Card = () => (
+  <p class={css(["pad"], false, ["wide"])} style={vars({ name: "--tone", value: "red" })}>
+    Card
+  </p>
+)
 
 describe("Pleat in Spar", () => {
   it("merges styles left to right into one class, and skips falsy ones", () => {

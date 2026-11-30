@@ -1,5 +1,5 @@
-import { Effect, Schema } from "effect"
-import { Component } from "spar"
+import { Effect, Schema, pipe } from "effect"
+import { View } from "spar"
 
 class Missing extends Schema.TaggedError<Missing, { readonly brand: unique symbol }>()(
   "Missing",
@@ -8,18 +8,18 @@ class Missing extends Schema.TaggedError<Missing, { readonly brand: unique symbo
 
 const lookup = Effect.fail(new Missing())
 
-export const Profile = Component.make(
-  { id: Schema.String },
-  function* Profile() {
-    return yield* lookup
-  },
-  () => <p>profile</p>,
+export const Profile = pipe(
+  Effect.fn("Profile")(
+    function* (_props: { readonly id: string }) {
+      return yield* lookup
+    },
+    Effect.map(() => <p>profile</p>),
+  ),
+  View.portal,
 )
 
-export const Page = Component.make({}, function Page() {
-  return (
-    <main>
-      <Profile id="ada" />
-    </main>
-  )
-})
+export const Page = () => (
+  <main>
+    <Profile id="ada" />
+  </main>
+)

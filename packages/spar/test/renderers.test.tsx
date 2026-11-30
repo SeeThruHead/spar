@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Ref, Schedule, Schema } from "effect"
-import { App, Component, Renderer, Server, State, Store } from "spar"
+import { App, Renderer, Server, State, Store } from "spar"
 import * as Memory from "spar/renderer/memory"
 import * as Terminal from "spar/renderer/terminal"
 
@@ -17,14 +17,13 @@ class Tally extends Store.Tag<Tally>()("test/renderers/Tally", {
   selectors: { count: Store.selector(Schema.Int, (state: Counting) => state.count) },
 }) {}
 
-const Counter = Component.make(
-  {},
-  function* Counter() {
+const Counter = Effect.fn("Counter")(
+  function* () {
     const tally = yield* Tally
 
     return { count: tally.select.count, onAdd: tally.commands.added() }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <h2>Counter</h2>
       <p>
@@ -34,7 +33,7 @@ const Counter = Component.make(
         Add one
       </button>
     </section>
-  ),
+  )),
 )
 
 const until = <A,>(effect: Effect.Effect<A>, holds: (value: A) => boolean) =>

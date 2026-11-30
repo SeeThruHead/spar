@@ -156,7 +156,7 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 A component was written in JSX that is not drawn by a component, so it has no services to run with.
 
-Fix: Put the component's JSX in the view of a Component.make, the function after its Effect.
+Fix: Put the component's JSX in a view: a plain function, or the last step of an Effect component.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

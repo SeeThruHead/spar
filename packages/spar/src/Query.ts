@@ -812,9 +812,8 @@ export const Tag =
 
     return class extends base {
       static readonly live = Layer.effect(base, Effect.flatMap(startedAt(key), adopted))
-      static readonly beside = <Props, EC = never, RC = never, ViewProps = never>(
-        self: Mountable<Props, EC, RC, ViewProps>,
-      ) => within((place) => Layer.effect(base, startedAt(`${key} @ ${place}`)), key)(self)
+      static readonly beside = <Props, EC = never, RC = never>(self: Mountable<Props, EC, RC>) =>
+        within((place) => Layer.effect(base, startedAt(`${key} @ ${place}`)), key)(self)
       static readonly ask = ask
       static readonly read = read
       static readonly invalidate = invalidate

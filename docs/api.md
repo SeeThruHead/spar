@@ -14,21 +14,17 @@ repo where the API is used and type-checked.
 
 ## Component
 
-A component is `Component.make(props, build, view)`: a Schema for each prop its parent passes, an
-Effect that builds what the view needs, and the view last. `build` is a generator named after the
-component. It yields whatever it needs and returns the props for the view; the view gets those
-and the props from the parent, and is a plain function of them. Both run once, on mount.
+A component is a function that returns an Effect of its view. `Effect.fn("Name")` makes and names it:
+the generator yields whatever it needs and returns the props for the view, and the pure view comes
+last, in `Effect.map`. The view gets what the generator returned and nothing else, so a prop from
+the parent that it draws is returned too. Both run once, on mount.
 
-Here a counter takes its store, a piece of UI state and a query from three small Effects, each a
-plain value that returns props, and spreads them together:
+<<< packages/spar/test/components.tsx#hovering
 
-<<< packages/spar/test/componentMake.test.tsx#counting
+<<< packages/spar/test/components.tsx#Avatar
 
-<<< packages/spar/test/componentMake.test.tsx#toggling
-
-<<< packages/spar/test/componentMake.test.tsx#greeted
-
-<<< packages/spar/test/componentMake.test.tsx#Counter
+A component must name itself: the build refuses one made without `Effect.fn("Name")`, and a view
+with no name given to what mounts it (`SPAR_COMPONENT_WITHOUT_A_NAME`).
 
 What the generator yields is in the component's type: the services it needs and the errors it
 can fail with. `App.mount` refuses a component whose needs its layer does not meet, or whose
@@ -46,31 +42,22 @@ errors nothing handles.
 | `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's.   |
 | `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
 
-| Form                                          | What it is                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Component.make(props, build, view)`          | The usual form: the Effect that builds the props, the pure view last.                   |
-| `Component.make(props, function Name(p) {})`  | A component that is only its view, returning JSX. Plain data in, markup out.            |
-| `Component.make(props, function* Name(p) {})` | The Effect and the view in one generator that returns JSX. Allowed, not the usual form. |
-| `Component.uses(["Service"], component)`      | Tells the inspector which services a component uses. The dev plugin adds it for you.    |
+| Form                                               | What it is                                                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Effect.fn("Name")(generator, Effect.map(view))`   | A component: the Effect that builds the props, the pure view last.                              |
+| `(props) => <jsx />`                               | A view, for what has nothing to build. Plain data in, markup out. Named by its constant.        |
+| `Props.of({ ... })`                                | A last step of an Effect component: a Schema for each of its props, for the inspector.          |
+| `Props.view({ ... })(view)`                        | A view with a Schema for each prop. Its props' types come from the Schemas.                     |
+| `Component.using([...])`, `Component.seeing(view)` | Tell the inspector what a component uses and what its view was given. The dev plugin adds them. |
 
 A child component is written in JSX inside the view: `<Dropdown label="Sort by" onPick={pick} />`.
 It keeps its own UI state, and runs with the services of the component that draws it. What it
 needs is not part of its parent's type, because TypeScript gives every JSX expression one type, so
 the build checks it instead: a child that needs a service no layer given to `App.mount` provides
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`. A
-child that can still fail cannot be a JSX tag; recover its error first, or yield `Child.mount(props)`.
+child that can still fail cannot be a JSX tag; recover its error first, or yield `View.mount(Child, props)`.
 
-A view can be a component of its own and stand last, in place of an inline one. Shared behaviour
-is a plain Effect:
-
-<<< packages/spar/test/components.tsx#hovering
-
-<<< packages/spar/test/components.tsx#Card
-
-### A component that is only an Effect
-
-A component can also be a plain function that returns an Effect of its view, with no `Component.make`.
-`Effect.fn` names it and takes the pure view as its last step:
+### Services and layers
 
 <<< packages/spar/test/effectComponents.test.tsx#Counter
 
@@ -86,9 +73,9 @@ A layer given with `Effect.provide` closes when the component has been built. Us
 ### A component that draws itself
 
 A folder tree: each row lists a row for each folder inside it. Write the component's type out
-(`View.Component<Props>`), because TypeScript cannot work out a type that refers to itself, and
-give the generator a name other than the constant's. Each row has its own UI state, kept under its
-key, so closing a folder and opening it again starts its children closed.
+(`View.Mountable<Props>`), because TypeScript cannot work out a type that refers to itself. Each
+row has its own UI state, kept under its key, so closing a folder and opening it again starts its
+children closed.
 
 <<< packages/spar/test/folderTree.tsx#FolderRow
 

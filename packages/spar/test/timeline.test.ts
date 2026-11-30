@@ -2,16 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Effect, Layer, Ref, Schedule, Schema, Struct } from "effect"
 import { SecureRandom } from "effect/crypto"
-import {
-  Component,
-  Reactive,
-  Router,
-  State as OneState,
-  Store,
-  Timeline,
-  UiState,
-  View,
-} from "spar"
+import { Reactive, Router, State as OneState, Store, Timeline, UiState, View } from "spar"
 import { Entry as UiEntry } from "../src/internal/uiTree.ts"
 import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
@@ -35,21 +26,17 @@ class Tally extends Store.Tag<Tally>()("test/Tally", {
 
 const next = Router.route("/next")
 
-const Desk = Component.make(
-  {},
-  function* Desk() {
-    const tally = yield* Tally
-    const router = yield* Router.Router
+const Desk = Effect.fn("Desk")(function* () {
+  const tally = yield* Tally
+  const router = yield* Router.Router
 
-    return {
-      count: tally.select.count,
-      draft: yield* UiState.make("draft", Schema.String, ""),
-      onAdd: tally.commands.added({ by: 1 }),
-      onGo: router.go(next, {}),
-    }
-  },
-  DeskView,
-)
+  return {
+    count: tally.select.count,
+    draft: yield* UiState.make("draft", Schema.String, ""),
+    onAdd: tally.commands.added({ by: 1 }),
+    onGo: router.go(next, {}),
+  }
+}, Effect.map(DeskView))
 
 class Beside extends Store.Tag<Beside>()("test/Beside", {
   state: State,
@@ -63,21 +50,17 @@ class Beside extends Store.Tag<Beside>()("test/Beside", {
 }) {}
 
 const BesideDesk = Beside.with(
-  Component.make(
-    {},
-    function* BesideDesk() {
-      const beside = yield* Beside
-      const router = yield* Router.Router
+  Effect.fn("BesideDesk")(function* () {
+    const beside = yield* Beside
+    const router = yield* Router.Router
 
-      return {
-        count: beside.select.count,
-        draft: yield* UiState.make("draft", Schema.String, ""),
-        onAdd: beside.commands.added({ by: 1 }),
-        onGo: router.go(next, {}),
-      }
-    },
-    DeskView,
-  ),
+    return {
+      count: beside.select.count,
+      draft: yield* UiState.make("draft", Schema.String, ""),
+      onAdd: beside.commands.added({ by: 1 }),
+      onGo: router.go(next, {}),
+    }
+  }, Effect.map(DeskView)),
 )
 
 const layer = Layer.mergeAll(Tally.layer, Router.Router.layerMemory("/")).pipe(
@@ -203,7 +186,7 @@ describe("one log of everything that happened", () => {
         Effect.andThen(
           Effect.andThen(Testing.mount(BesideDesk), Testing.find("textbox", "Draft")),
           Effect.flatMap(listed, (keys) =>
-            Effect.sync(() => expect(keys).toEqual(["test/Beside @ DeskView"])),
+            Effect.sync(() => expect(keys).toEqual(["test/Beside @ BesideDesk"])),
           ),
         ),
       )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, SubscriptionRef } from "effect"
-import { App, Component, Markup, Reactive, Renderer, Server } from "spar"
+import { App, Markup, Reactive, Renderer, Server } from "spar"
 import { jsx } from "spar/jsx-runtime"
 import * as Testing from "spar/testing"
 import { ArticleView } from "./markup.tsx"
@@ -8,6 +8,8 @@ import { ArticleView } from "./markup.tsx"
 const first = Markup.trusted("<h2>Why</h2><p>Because <em>types</em>.</p>")
 
 const article = () => document.querySelector('[aria-label="Body"]')
+
+const FirstArticle = () => jsx(ArticleView, { body: Reactive.succeed(first) })
 
 describe("trusted markup", () => {
   it("is only what was marked as trusted: anything else is no HTML at all", () => {
@@ -17,9 +19,7 @@ describe("trusted markup", () => {
   it.live("is put in the element as HTML, and again when it changes", () =>
     Effect.gen(function* () {
       const body = yield* SubscriptionRef.make(first)
-      const Article = Component.make({}, function Article() {
-        return jsx(ArticleView, { body: Reactive.fromRef(body) })
-      })
+      const Article = () => jsx(ArticleView, { body: Reactive.fromRef(body) })
 
       yield* Testing.mount(Article)
       expect(article()?.innerHTML).toBe("<h2>Why</h2><p>Because <em>types</em>.</p>")
@@ -31,10 +31,7 @@ describe("trusted markup", () => {
 
   it.live("is drawn on the server, and hydrating keeps the nodes the server sent", () =>
     Effect.gen(function* () {
-      const Article = Component.make({}, function Article() {
-        return jsx(ArticleView, { body: Reactive.succeed(first) })
-      })
-      const html = yield* Server.renderToString(Article, { layer: Renderer.html })
+      const html = yield* Server.renderToString(FirstArticle, { layer: Renderer.html })
       const target = document.createElement("div")
 
       expect(html).toContain(
@@ -49,7 +46,7 @@ describe("trusted markup", () => {
 
       const sent = target.querySelector("em")
 
-      yield* Effect.forkScoped(App.hydrate(Article, { target, layer: Layer.empty }), {
+      yield* Effect.forkScoped(App.hydrate(FirstArticle, { target, layer: Layer.empty }), {
         startImmediately: true,
       })
       yield* Effect.sleep("20 millis")

@@ -1,6 +1,6 @@
+import { Props, Events, Query, Reactive, Store, UiState } from "spar"
+import type { Action, Element } from "spar"
 import { Context, Duration, Effect, FiberHandle, Ref, Schema, pipe } from "effect"
-import { Component, Events, Props, Query, Reactive, Store, UiState } from "spar"
-import type { Action } from "spar"
 import { valueOf } from "./results.ts"
 
 const Counting = Schema.Struct({
@@ -47,9 +47,8 @@ const resetting = Effect.fnUntraced(function* () {
 const onKey = (key: string, action: Action) =>
   Events.onWindow("keydown", (event) => (event.key === key ? action : []))
 
-export const ResetCounter = Component.make(
-  {},
-  function* ResetCounter() {
+export const ResetCounter = Effect.fn("ResetCounter")(
+  function* () {
     const store = yield* CounterStore
     const onIncrement = store.commands.incremented()
 
@@ -62,45 +61,48 @@ export const ResetCounter = Component.make(
       ...(yield* resetting()),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output aria-label="Count">{props.count}</output>
       <output aria-label="Phase">{props.phase}</output>
       <button onClick={props.onIncrement}>Add 1</button>
       <button onClick={props.onReset}>Reset after a delay</button>
     </section>
-  ),
+  )),
 )
 
-const MenuItem = Component.make(
-  { item: Props.Reactive(Schema.String), onPick: Props.Action },
-  function MenuItem({ item, onPick }) {
-    return (
-      <li role="menuitem" onClick={onPick}>
-        {item}
-      </li>
-    )
-  },
+const MenuItem = ({
+  item,
+  onPick,
+}: {
+  readonly item: Reactive.Reactive<string>
+  readonly onPick: Action
+}) => (
+  <li role="menuitem" onClick={onPick}>
+    {item}
+  </li>
 )
 
-const Menu = Component.make(
-  { label: Schema.String, items: Props.Element },
-  function Menu({ label, items }) {
-    return (
-      <ul role="menu" aria-label={label}>
-        {items}
-      </ul>
-    )
-  },
+const Menu = ({ label, items }: { readonly label: string; readonly items: Element }) => (
+  <ul role="menu" aria-label={label}>
+    {items}
+  </ul>
 )
 
-export const Dropdown = Component.make(
-  {
-    label: Schema.String,
-    items: Schema.Array(Schema.String),
-    onPick: Props.Callback(Schema.String),
-  },
-  function* Dropdown({ label, items, onPick }) {
+const dropdownProps = {
+  label: Schema.String,
+  items: Schema.Array(Schema.String),
+  onPick: Props.Callback(Schema.String),
+}
+
+type DropdownProps = {
+  readonly label: string
+  readonly items: ReadonlyArray<string>
+  readonly onPick: (given: string) => Action
+}
+
+export const Dropdown = Effect.fn("Dropdown")(
+  function* ({ label, items, onPick }: DropdownProps) {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     yield* onKey("Escape", UiState.set(open, false))
@@ -114,27 +116,27 @@ export const Dropdown = Component.make(
       ),
     )
 
-    return { open, menu: yield* pipe(open, Reactive.when(Menu, { label, items: rows })) }
+    return { label, open, menu: yield* pipe(open, Reactive.when(Menu, { label, items: rows })) }
   },
-  (props) => (
+  Effect.map((props) => (
     <div class="dropdown">
       <button aria-expanded={props.open} onClick={UiState.update(props.open, (open) => !open)}>
         {props.label}
       </button>
       {props.menu}
     </div>
-  ),
+  )),
+  Props.of(dropdownProps),
 )
 
-export const Toolbar = Component.make(
-  {},
-  function* Toolbar() {
+export const Toolbar = Effect.fn("Toolbar")(
+  function* () {
     return {
       sort: yield* UiState.make("sort", Schema.String, "Newest"),
       show: yield* UiState.make("show", Schema.String, "Everything"),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <header>
       <Dropdown
         label="Sort by"
@@ -149,7 +151,7 @@ export const Toolbar = Component.make(
       <output aria-label="Sort">{props.sort}</output>
       <output aria-label="Shown">{props.show}</output>
     </header>
-  ),
+  )),
 )
 
 export class Shop extends Context.Service<
@@ -177,32 +179,30 @@ export class SessionStore extends Store.Tag<SessionStore>()("components/Session"
   selectors: { userId: Store.selector(Schema.String, (state: Session) => state.userId) },
 }) {}
 
-export const Orders = Component.make(
-  { userId: Props.Reactive(Schema.String) },
-  function* Orders({ userId }) {
+export const Orders = Effect.fn("Orders")(
+  function* ({ userId }: { readonly userId: Reactive.Reactive<string> }) {
     return { orders: yield* OrdersQuery.ask(userId) }
   },
-  (props) => (
+  Effect.map((props) => (
     <p aria-label="Orders">
       {Reactive.map(valueOf(props.orders), (found) => `${found?.length ?? 0} orders`)}
     </p>
-  ),
+  )),
 )
 
-export const Account = Component.make(
-  {},
-  function* Account() {
+export const Account = Effect.fn("Account")(
+  function* () {
     const session = yield* SessionStore
 
     return { userId: session.select.userId, onSwitch: session.commands.signedIn("grace") }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <h2 aria-label="User">{props.userId}</h2>
       <button onClick={props.onSwitch}>Switch user</button>
       <Orders userId={props.userId} />
     </section>
-  ),
+  )),
 )
 
 export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false), (hovered) => ({
@@ -211,12 +211,11 @@ export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false
   onLeave: UiState.set(hovered, false),
 }))
 
-export const Card = Component.make(
-  { title: Schema.String },
-  function* Card() {
-    return yield* hovering
+export const Card = Effect.fn("Card")(
+  function* ({ title }: { readonly title: string }) {
+    return { title, ...(yield* hovering) }
   },
-  (props) => (
+  Effect.map((props) => (
     <article
       aria-label={props.title}
       class={{ card: true, raised: props.hovered }}
@@ -225,22 +224,21 @@ export const Card = Component.make(
     >
       {props.title}
     </article>
-  ),
+  )),
 )
 
-export const Avatar = Component.make(
-  { name: Schema.String },
-  function* Avatar({ name }) {
-    return { initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
+export const Avatar = Effect.fn("Avatar")(
+  function* ({ name }: { readonly name: string }) {
+    return { name, initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
   },
-  (props) => (
+  Effect.map((props) => (
     <figure aria-label={props.name} onPointerenter={props.onEnter} onPointerleave={props.onLeave}>
       <span>{props.initials}</span>
       <figcaption hidden={Reactive.map(props.hovered, (hovered) => !hovered)}>
         {props.name}
       </figcaption>
     </figure>
-  ),
+  )),
 )
 
 const ticking = Effect.fn("ticking")(function* (ticks: UiState.UiState<number>) {
@@ -248,25 +246,21 @@ const ticking = Effect.fn("ticking")(function* (ticks: UiState.UiState<number>) 
   yield* UiState.set(ticks, 1)
 })
 
-export const Ticker = Component.make(
-  {},
-  function* Ticker() {
+export const Ticker = Effect.fn("Ticker")(
+  function* () {
     const ticks = yield* UiState.make("ticks", Schema.Int, 0)
 
     yield* Effect.forkScoped(ticking(ticks))
 
     return { ticks }
   },
-  (props) => <output aria-label="Ticks">{props.ticks}</output>,
+  Effect.map((props) => <output aria-label="Ticks">{props.ticks}</output>),
 )
 
-const Tag = Component.make({ tag: Props.Reactive(Schema.String) }, function Tag({ tag }) {
-  return <li>{tag}</li>
-})
+const Tag = ({ tag }: { readonly tag: Reactive.Reactive<string> }) => <li>{tag}</li>
 
-export const Tags = Component.make(
-  {},
-  function* Tags() {
+export const Tags = Effect.fn("Tags")(
+  function* () {
     const tags = yield* UiState.make("tags", Schema.Array(Schema.String), ["one", "two"])
 
     return {
@@ -280,12 +274,11 @@ export const Tags = Component.make(
       ),
     }
   },
-  (props) => <ul aria-label="Tags">{props.tags}</ul>,
+  Effect.map((props) => <ul aria-label="Tags">{props.tags}</ul>),
 )
 
-export const Picker = Component.make(
-  {},
-  function* Picker() {
+export const Picker = Effect.fn("Picker")(
+  function* () {
     const order = yield* UiState.make("order", Schema.Array(Schema.String), ["fruit", "tea"])
 
     return {
@@ -300,29 +293,26 @@ export const Picker = Component.make(
       ),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section>
       <button onClick={props.onFlip}>Flip</button>
       {props.pickers}
     </section>
-  ),
+  )),
 )
 
-export const Gallery = Component.make({}, function Gallery() {
-  return (
-    <main>
-      <Card title="Release notes" />
-      <Avatar name="ada" />
-      <Tags />
-    </main>
-  )
-})
+export const Gallery = () => (
+  <main>
+    <Card title="Release notes" />
+    <Avatar name="ada" />
+    <Tags />
+  </main>
+)
 
 export class Calls extends Context.Service<Calls, Ref.Ref<number>>()("components/Calls") {}
 
-export const Counted = Component.make(
-  {},
-  function* Counted() {
+export const Counted = Effect.fn("Counted")(
+  function* () {
     const calls = yield* Calls
     const store = yield* CounterStore
 
@@ -334,10 +324,10 @@ export const Counted = Component.make(
       ...(yield* hovering),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <p>
       <output aria-label="Counted">{props.count}</output>
       <button onClick={props.onIncrement}>More</button>
     </p>
-  ),
+  )),
 )

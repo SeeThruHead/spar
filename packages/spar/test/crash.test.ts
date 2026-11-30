@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
-import { Context, Effect, Layer, Schedule, SubscriptionRef, pipe, Schema } from "effect"
-import { App, Component, Props, Reactive, View } from "spar"
+import { Context, Effect, Layer, Schedule, SubscriptionRef, pipe } from "effect"
+import { App, Reactive, View } from "spar"
 import * as Testing from "spar/testing"
 import { BrokenPartView, FussyItemView, PageView, WidgetView } from "./crashes.tsx"
 import { RowsView } from "./graphics.tsx"
@@ -10,26 +10,18 @@ import { Item, ItemView, LoadingView } from "./views.tsx"
 const corrupt = Effect.die("the widget's data is corrupt")
 
 const Widget = pipe(
-  Component.make(
-    {},
-    function* Widget() {
-      return yield* corrupt
-    },
-    WidgetView,
-  ),
+  Effect.fn("Widget")(function* () {
+    return yield* corrupt
+  }, Effect.map(WidgetView)),
   View.crash(BrokenPartView),
 )
 
 const SlowWidget = pipe(
-  Component.make(
-    { id: Schema.String },
-    function* SlowWidget({ id }) {
-      yield* Effect.sleep("10 millis")
+  Effect.fn("SlowWidget")(function* ({ id }: { readonly id: string }) {
+    yield* Effect.sleep("10 millis")
 
-      return yield* Effect.die(`${id} never loaded`)
-    },
-    WidgetView,
-  ),
+    return yield* Effect.die(`${id} never loaded`)
+  }, Effect.map(WidgetView)),
   View.pending(LoadingView),
   View.mapProps(() => ({ id: "report" })),
 )
@@ -41,22 +33,18 @@ const upper = (text: string): string => {
 }
 
 const makePage = (widget: View.Component<App.NoProps>) =>
-  Component.make(
-    {},
-    function* Page() {
-      const label = yield* SubscriptionRef.make("calm")
-      const reports = yield* SubscriptionRef.make(0)
+  Effect.fn("Page")(function* () {
+    const label = yield* SubscriptionRef.make("calm")
+    const reports = yield* SubscriptionRef.make(0)
 
-      return {
-        widget: yield* widget.mount({}),
-        label: Reactive.map(Reactive.fromRef(label), upper),
-        reports: Reactive.fromRef(reports),
-        onBreak: Effect.die("the button's action is broken"),
-        onRename: SubscriptionRef.update(label, (text) => (text === "calm" ? "loud" : "explode")),
-      }
-    },
-    PageView,
-  )
+    return {
+      widget: yield* widget.mount({}),
+      label: Reactive.map(Reactive.fromRef(label), upper),
+      reports: Reactive.fromRef(reports),
+      onBreak: Effect.die("the button's action is broken"),
+      onRename: SubscriptionRef.update(label, (text) => (text === "calm" ? "loud" : "explode")),
+    }
+  }, Effect.map(PageView))
 
 class Reports extends Context.Service<
   Reports,
@@ -169,18 +157,14 @@ describe("crashes", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
 
       yield* Testing.mount(
-        Component.make(
-          {},
-          function* Rows() {
-            return {
-              rows: yield* pipe(
-                Reactive.fromRef(list),
-                Reactive.mapBy(keyOf, ItemView, (item) => ({ item })),
-              ),
-            }
-          },
-          RowsView,
-        ),
+        Effect.fn("Rows")(function* () {
+          return {
+            rows: yield* pipe(
+              Reactive.fromRef(list),
+              Reactive.mapBy(keyOf, ItemView, (item) => ({ item })),
+            ),
+          }
+        }, Effect.map(RowsView)),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.set(list, [{ id: "broken", label: "Beta" }])
@@ -196,32 +180,28 @@ describe("crashes", () => {
       const reports = yield* Reports
       const released = yield* SubscriptionRef.make(0)
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
-      const Fragile = Component.make(
-        { item: Props.Reactive(Item) },
-        function* Fragile({ item }) {
-          const now = yield* item.get
+      const Fragile = Effect.fn("Fragile")(function* ({
+        item,
+      }: {
+        readonly item: Reactive.Reactive<Item>
+      }) {
+        const now = yield* item.get
 
-          yield* Effect.addFinalizer(() => SubscriptionRef.update(released, (count) => count + 1))
-          if (now.label === "Beta") return yield* Effect.die("this row cannot be shown")
+        yield* Effect.addFinalizer(() => SubscriptionRef.update(released, (count) => count + 1))
+        if (now.label === "Beta") return yield* Effect.die("this row cannot be shown")
 
-          return { item }
-        },
-        ItemView,
-      )
+        return { item }
+      }, Effect.map(ItemView))
 
       yield* Testing.mount(
-        Component.make(
-          {},
-          function* Rows() {
-            return {
-              rows: yield* pipe(
-                Reactive.fromRef(list),
-                Reactive.mapBy(keyOf, Fragile, (item) => ({ item })),
-              ),
-            }
-          },
-          RowsView,
-        ),
+        Effect.fn("Rows")(function* () {
+          return {
+            rows: yield* pipe(
+              Reactive.fromRef(list),
+              Reactive.mapBy(keyOf, Fragile, (item) => ({ item })),
+            ),
+          }
+        }, Effect.map(RowsView)),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.update(list, (all) => [
@@ -243,18 +223,14 @@ describe("crashes", () => {
       const list = yield* SubscriptionRef.make<ReadonlyArray<Item>>([{ id: "a", label: "Alpha" }])
 
       yield* Testing.mount(
-        Component.make(
-          {},
-          function* Rows() {
-            return {
-              rows: yield* pipe(
-                Reactive.fromRef(list),
-                Reactive.mapBy(keyOf, FussyItemView, (item) => ({ item })),
-              ),
-            }
-          },
-          RowsView,
-        ),
+        Effect.fn("Rows")(function* () {
+          return {
+            rows: yield* pipe(
+              Reactive.fromRef(list),
+              Reactive.mapBy(keyOf, FussyItemView, (item) => ({ item })),
+            ),
+          }
+        }, Effect.map(RowsView)),
       )
       yield* Testing.findText("Alpha")
       yield* SubscriptionRef.update(list, (all) => [

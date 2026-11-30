@@ -1,8 +1,7 @@
 import { Context, Duration, Effect, Scope } from "effect"
 import type { Layer } from "effect"
-import { TypeId, atOf, isComponent, isPlainView, nameOf } from "./component.ts"
+import { TypeId, atOf, isComponent, nameOf } from "./component.ts"
 import { drawingIn, writtenHere } from "./drawing.ts"
-import { fragment } from "./element.ts"
 import type { Element } from "./element.ts"
 import type { Frame } from "./frame.ts"
 import { drawn, drawnPlainly, placed } from "./inspect.ts"
@@ -11,35 +10,28 @@ import { placedIn } from "./placed.ts"
 import { RowKey, ViewScope, labelled, pathOf } from "./viewScope.ts"
 import type { Mounted } from "./viewScope.ts"
 import * as Timeline from "../Timeline.ts"
-import type { Component, Declared, Mountable, View } from "../View.ts"
+import type { Component, Mountable, Part } from "../View.ts"
 
 type Anything = object | string | number | boolean | bigint | symbol | null | undefined
 
-export function component<Props, E, R, ViewProps>(
-  view: View<ViewProps> & Declared,
+export function component<Props, E, R>(
+  part: Part,
   mount: (props: Props) => Effect.Effect<Element, E, R | Scope.Scope>,
-): Component<Props, E, R, ViewProps>
+): Component<Props, E, R>
 export function component(
-  view: View<never> & Declared,
+  part: Part,
   mount: (props: Anything) => Effect.Effect<Element, Anything, Scope.Scope>,
 ): unknown {
   return Object.assign(
-    (props: Anything) => placedIn(writtenHere(), view.displayName, Effect.orDie(mount(props))),
-    { [TypeId]: TypeId, view, mount },
+    (props: Anything) => placedIn(writtenHere(), part.name, Effect.orDie(mount(props))),
+    { [TypeId]: TypeId, part, mount },
   )
 }
 
-export const viewOf = <Props, E, R, ViewProps>(
-  mountable: Mountable<Props, E, R, ViewProps>,
-): View<ViewProps> & Declared => {
-  if (isComponent(mountable)) return mountable.view
-  if (isPlainView(mountable)) return mountable
+export const partOf = <Props, E, R>(mountable: Mountable<Props, E, R>): Part => {
+  if (isComponent(mountable)) return mountable.part
 
-  return Object.assign(() => fragment([]), {
-    displayName: nameOf(mountable),
-    props: {},
-    at: atOf(mountable),
-  })
+  return { name: nameOf(mountable), at: atOf(mountable) }
 }
 
 const placedOnce = <E, R>(
@@ -53,8 +45,8 @@ const placedOnce = <E, R>(
   return mountedEffect(name, props, made, atOf(mountable))
 }
 
-export const child = <Props, E = never, R = never, ViewProps = never>(
-  mountable: Mountable<Props, E, R, ViewProps>,
+export const child = <Props, E = never, R = never>(
+  mountable: Mountable<Props, E, R>,
   props: Props,
 ): Effect.Effect<Element, E, R | Scope.Scope> => {
   if (isComponent(mountable)) return mountable.mount(props)
@@ -128,10 +120,6 @@ export const noticed = <A, E, R>(
     },
   )
 
-export const Uses = Context.Reference<ReadonlyArray<string>>("spar/Component/Uses", {
-  defaultValue: () => [],
-})
-
 export const mountedAt = <E, R>(
   name: string,
   at: string,
@@ -139,17 +127,15 @@ export const mountedAt = <E, R>(
   drawnBy: Effect.Effect<Element, E, R>,
 ): Effect.Effect<Element, E, Outside<R> | Scope.Scope> =>
   inViewScope(
-    Effect.flatMap(Effect.service(Uses), (services) =>
-      Effect.flatMap(noticed(name, at, Effect.provideService(drawnBy, Uses, [])), (element) =>
-        ViewScope.use((scope) =>
-          Effect.sync(() => {
-            const marked = mark(element, scope)
+    Effect.flatMap(noticed(name, at, drawnBy), (element) =>
+      ViewScope.use((scope) =>
+        Effect.sync(() => {
+          const marked = mark(element, scope)
 
-            placed(() => pathOf(scope), [...services, ...(knownOf(scope).services ?? [])])
+          placed(() => pathOf(scope), knownOf(scope).services ?? [])
 
-            return marked
-          }),
-        ),
+          return marked
+        }),
       ),
     ),
     name,

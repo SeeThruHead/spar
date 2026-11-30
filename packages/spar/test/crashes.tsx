@@ -1,37 +1,33 @@
-import { Schema } from "effect"
-import { Component, Props, Reactive } from "spar"
+import { Reactive } from "spar"
+import type { Action, Element } from "spar"
 import { Item } from "./views.tsx"
 
-export const BrokenPartView = Component.make(
-  { defect: Schema.Unknown },
-  function BrokenPartView({ defect }) {
-    return <p role="alert">This part is unavailable: {String(defect)}</p>
-  },
+export const BrokenPartView = ({ defect }: { readonly defect: unknown }) => (
+  <p role="alert">This part is unavailable: {String(defect)}</p>
 )
 
-export const WidgetView = Component.make({ title: Schema.String }, function WidgetView({ title }) {
-  return <h2>{title}</h2>
-})
+export const WidgetView = ({ title }: { readonly title: string }) => <h2>{title}</h2>
 
-export const PageView = Component.make(
-  {
-    widget: Props.Element,
-    label: Props.Reactive(Schema.String),
-    reports: Props.Reactive(Schema.Finite),
-    onBreak: Props.Action,
-    onRename: Props.Action,
-  },
-  function PageView({ widget, label, reports, onBreak, onRename }) {
-    return (
-      <main>
-        {widget}
-        <button onClick={onBreak}>Break</button>
-        <button onClick={onRename}>Rename</button>
-        <output aria-label="Label">{label}</output>
-        <output aria-label="Reports">{reports}</output>
-      </main>
-    )
-  },
+export const PageView = ({
+  widget,
+  label,
+  reports,
+  onBreak,
+  onRename,
+}: {
+  readonly widget: Element
+  readonly label: Reactive.Reactive<string>
+  readonly reports: Reactive.Reactive<number>
+  readonly onBreak: Action
+  readonly onRename: Action
+}) => (
+  <main>
+    {widget}
+    <button onClick={onBreak}>Break</button>
+    <button onClick={onRename}>Rename</button>
+    <output aria-label="Label">{label}</output>
+    <output aria-label="Reports">{reports}</output>
+  </main>
 )
 
 const shownLabel = (item: Item): string => {
@@ -40,9 +36,6 @@ const shownLabel = (item: Item): string => {
   return item.label
 }
 
-export const FussyItemView = Component.make(
-  { item: Props.Reactive(Item) },
-  function FussyItemView({ item }) {
-    return <li>{Reactive.map(item, shownLabel)}</li>
-  },
+export const FussyItemView = ({ item }: { readonly item: Reactive.Reactive<Item> }) => (
+  <li>{Reactive.map(item, shownLabel)}</li>
 )

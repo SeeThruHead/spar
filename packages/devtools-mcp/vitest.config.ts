@@ -1,6 +1,8 @@
+import { sparJsx } from "spar/transform/vite"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
+  plugins: [sparJsx],
   test: {
     name: "devtools-mcp",
     include: ["test/**/*.test.ts"],

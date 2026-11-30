@@ -109,7 +109,11 @@ const viewsGivenTo = (node: unknown): ReadonlyArray<number> => {
 const childrenOf = (node: object): ReadonlyArray<unknown> =>
   Object.values(node).flatMap((value) => Array.ensure(value))
 
-const handsOnOthers: ReadonlySet<string> = new Set(["ObjectExpression", "VariableDeclarator"])
+const handsOnOthers: ReadonlySet<string> = new Set([
+  "CallExpression",
+  "ObjectExpression",
+  "VariableDeclarator",
+])
 
 const namelessIn = (
   node: unknown,
@@ -123,7 +127,7 @@ const namelessIn = (
   const unnamed = viewsGivenTo(node)
   if (unnamed.length > 0) return unnamed
 
-  const inside = !handsOnOthers.has(node.type) && (inEffect || isEffect(node))
+  const inside = isEffect(node) || (inEffect && !handsOnOthers.has(node.type))
 
   return childrenOf(node).flatMap((child) => namelessIn(child, views, inside))
 }

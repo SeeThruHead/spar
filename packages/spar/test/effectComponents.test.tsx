@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from "@effect/vitest"
 import { screen } from "@testing-library/dom"
 import { Context, Effect, Layer, Schema, SubscriptionRef, pipe } from "effect"
 import { Atom, AtomRegistry } from "effect/reactivity"
-import { Component, Reactive, UiState, View } from "spar"
+import { Reactive, UiState, View } from "spar"
 import type { Element } from "spar"
 import * as Testing from "spar/testing"
 import * as Trees from "../src/internal/uiTrees.ts"
@@ -61,20 +61,17 @@ const Shop = Effect.fn("Shop")(() =>
   )),
 )
 
-const Wrapper = Component.make({}, function Wrapper() {
-  return (
-    <main>
-      <Price item="tea" />
-    </main>
-  )
-})
+const Wrapper = () => (
+  <main>
+    <Price item="tea" />
+  </main>
+)
 
-const Opened = Component.make(
-  {},
-  function* Opened() {
+const Opened = Effect.fn("Opened")(
+  function* () {
     return { open: yield* UiState.make("open", Schema.String, "open") }
   },
-  (props) => <output>{props.open}</output>,
+  Effect.map((props) => <output>{props.open}</output>),
 )
 
 const Mixed = Effect.fn("Mixed")(() =>
@@ -120,13 +117,11 @@ const Listed = Effect.fn("Listed")(
   Effect.map((rows) => <ul>{rows}</ul>),
 )
 
-const DrawnRow = Component.make({ id: Schema.String }, function DrawnRow({ id }) {
-  return (
-    <li>
-      {id} <Price item={id} />
-    </li>
-  )
-})
+const DrawnRow = ({ id }: { readonly id: string }) => (
+  <li>
+    {id} <Price item={id} />
+  </li>
+)
 
 const Growing = Effect.fn("Growing")(
   function* () {
@@ -220,14 +215,14 @@ describe("a component that is an Effect returning its view", () => {
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 
-  it.live("is written in the view of a Component.make, and drawn by its rows", () =>
+  it.live("is written in a plain view, and drawn by its rows", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Wrapper)
       yield* shown(["5"])
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 
-  it.live("has components made with Component.make written in its view", () =>
+  it.live("has other components written in its view", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Mixed)
       yield* shown(["open", "5"])
@@ -288,8 +283,7 @@ describe("a component that is an Effect returning its view", () => {
       yield* Testing.mount(Wrapped)
       yield* shown(["5"])
 
-      expect(Wrapped.view.displayName).toBe("Nameless")
-      expect(Reflect.apply(Wrapped.view, undefined, [])).toBeDefined()
+      expect(Wrapped.part.name).toBe("Nameless")
     }).pipe(Effect.scoped, Effect.provide(prices(5))),
   )
 })

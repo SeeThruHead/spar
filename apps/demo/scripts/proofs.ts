@@ -111,7 +111,7 @@ const expectations: ReadonlyArray<Expectation> = [
     file: "mount-unhandled-error.ts",
     rule: "Mounting a component whose error nobody recovers",
     by: "types",
-    expect: "mount: (props: {}) => Effect<Element, ThreadLoadFailed",
+    expect: "Effect<Element, ThreadLoadFailed, MailApi>' is not assignable",
   },
   {
     file: "pending-before-recover.ts",
@@ -127,7 +127,7 @@ const expectations: ReadonlyArray<Expectation> = [
   },
   {
     file: "connected-component-in-jsx.tsx",
-    rule: "Using a component that can still fail as a JSX tag (its error would be lost)",
+    rule: "Using a wrapped component that can still fail as a JSX tag (its error would be lost)",
     by: "types",
     expect: "cannot be used as a JSX component",
   },
@@ -148,6 +148,18 @@ const expectations: ReadonlyArray<Expectation> = [
     rule: "An Effect component that does not name itself with Effect.fn",
     by: "build",
     expect: "component-without-a-name",
+  },
+  {
+    file: "split-can-fail.tsx",
+    rule: "Loading later a component that can fail with an error nobody recovers",
+    by: "types",
+    expect: "Effect<Element, Missing, never>",
+  },
+  {
+    file: "split-needs-a-service.tsx",
+    rule: "Mounting a component loaded later without the service it needs",
+    by: "types",
+    expect: "CounterStore",
   },
   {
     file: "jsx-before-its-effect.tsx",
@@ -199,16 +211,15 @@ const expectations: ReadonlyArray<Expectation> = [
   },
   {
     file: "component-props-without-a-schema.ts",
-    rule: "Giving a component props without a Schema for each",
+    rule: "Giving Props.of something that is not a Schema for each prop",
     by: "types",
-    expect:
-      "component-props-without-a-schema.ts(4,41): error TS2769: No overload matches this call",
+    expect: "Type 'number' is not assignable to type",
   },
   {
     file: "backend-error-unhandled.ts",
     rule: "Mounting a component that calls the backend without handling the failure its contract names",
     by: "types",
-    expect: "mount: (props: {}) => Effect<Element, ThreadGone",
+    expect: "Effect<Element, ThreadGone, Protocol | Scope>' is not assignable",
   },
   {
     file: "store-without-a-state-schema.ts",

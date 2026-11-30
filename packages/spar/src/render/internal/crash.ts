@@ -13,18 +13,18 @@ export const CrashReporter = Context.Reference<Report>("spar/CrashReporter", {
   defaultValue: () => logged,
 })
 
-const nowhere = { displayName: "", at: "" }
+const nowhere = { name: "", at: "" }
 
 export const report = Effect.fnUntraced(function* (
   defect: unknown,
-  part: { readonly displayName: string; readonly at: string } = nowhere,
+  part: { readonly name: string; readonly at: string } = nowhere,
 ) {
   const reporter = yield* CrashReporter
   const around = yield* Effect.serviceOption(ViewScope)
   const owners = Option.match(around, { onNone: () => [], onSome: pathOf })
 
   yield* reporter(defect, {
-    in: [...owners, ...(part.displayName === "" ? [] : [part.displayName])],
+    in: [...owners, ...(part.name === "" ? [] : [part.name])],
     at: part.at,
   })
 })

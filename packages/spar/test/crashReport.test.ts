@@ -14,9 +14,7 @@ describe("a crash report", () => {
         )
 
         yield* collecting(report("first"))
-        yield* collecting(
-          report("second", { displayName: "PeopleView", at: "/src/People.tsx:3:1" }),
-        )
+        yield* collecting(report("second", { name: "PeopleView", at: "/src/People.tsx:3:1" }))
         expect(yield* Ref.get(seen)).toEqual([
           ["first", { in: [], at: "" }],
           ["second", { in: ["PeopleView"], at: "/src/People.tsx:3:1" }],

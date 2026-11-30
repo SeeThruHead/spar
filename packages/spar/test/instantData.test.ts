@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
-import { Component, Query, Reactive, Renderer, Router, Server, Store } from "spar"
+import { Query, Reactive, Renderer, Router, Server, Store } from "spar"
 import { NothingView, ShelfView, TeaView } from "./instantData.tsx"
 import { valueOf } from "./results.ts"
 
@@ -13,25 +13,17 @@ class TeaQuery extends Query.Tag<TeaQuery>()("test/Tea", {
 
 const home = Router.route("/")
 
-const Tea = Component.make(
-  {},
-  function* Tea() {
-    const tea = yield* TeaQuery.ask("green")
+const Tea = Effect.fn("Tea")(function* () {
+  const tea = yield* TeaQuery.ask("green")
 
-    return { name: Reactive.map(valueOf(tea), (found) => found ?? "none yet") }
-  },
-  TeaView,
-)
+  return { name: Reactive.map(valueOf(tea), (found) => found ?? "none yet") }
+}, Effect.map(TeaView))
 
-const Shelf = Component.make(
-  {},
-  function* Shelf() {
-    return {
-      page: yield* Router.outlet({ routes: [Router.on(home, Tea)], otherwise: NothingView }),
-    }
-  },
-  ShelfView,
-)
+const Shelf = Effect.fn("Shelf")(function* () {
+  return {
+    page: yield* Router.outlet({ routes: [Router.on(home, Tea)], otherwise: NothingView }),
+  }
+}, Effect.map(ShelfView))
 
 class VisitsStore extends Store.Tag<VisitsStore>()("test/Visits", {
   state: Schema.Struct({ visits: Schema.Int }),
@@ -47,28 +39,20 @@ class VisitsStore extends Store.Tag<VisitsStore>()("test/Visits", {
 }) {}
 
 const Restless = VisitsStore.with(
-  Component.make(
-    {},
-    function* Restless() {
-      const store = yield* VisitsStore
+  Effect.fn("Restless")(function* () {
+    const store = yield* VisitsStore
 
-      yield* store.commands.visited()
+    yield* store.commands.visited()
 
-      return { name: Reactive.map(store.select.visits, String) }
-    },
-    TeaView,
-  ),
+    return { name: Reactive.map(store.select.visits, String) }
+  }, Effect.map(TeaView)),
 )
 
-const RestlessShelf = Component.make(
-  {},
-  function* RestlessShelf() {
-    return {
-      page: yield* Router.outlet({ routes: [Router.on(home, Restless)], otherwise: NothingView }),
-    }
-  },
-  ShelfView,
-)
+const RestlessShelf = Effect.fn("RestlessShelf")(function* () {
+  return {
+    page: yield* Router.outlet({ routes: [Router.on(home, Restless)], otherwise: NothingView }),
+  }
+}, Effect.map(ShelfView))
 
 describe("a server render of a routed page whose data arrives at once", () => {
   it.live("draws the data, not the moment before it", () =>

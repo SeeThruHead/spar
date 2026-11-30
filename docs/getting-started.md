@@ -45,18 +45,17 @@ with a Schema for each payload, and named selectors with a Schema for what each 
 
 A component is a function that returns an Effect, made and named with `Effect.fn`. The Effect is a
 generator: it yields a store, UI state, a query or any Effect of your own, and returns the props for
-the view. The view comes last, in `Effect.map`, and is a plain function of those props. (Some examples
-below still use `Component.make`, the older form, which does the same.)
+the view. The view comes last, in `Effect.map`, and is a plain function of those props.
 
 <<< apps/demo/src/counter/Counter.tsx
 
 The Effect and the view run once, when the component mounts. A reactive value in the markup
 updates the one text node or attribute it sits in; nothing runs again. The component is named
-`Counter` in the devtools and the trace, after its generator. What the Effect needs and how it
+`Counter` in the devtools and the trace, as `Effect.fn` says. What the Effect needs and how it
 can fail are in the component's type, read from what it yields.
 
-A component that takes props from its parent names them with a Schema, and its parent writes it
-in JSX like any element:
+A component that takes props from its parent takes them as its argument, and its parent writes it
+in JSX like any element. `Props.of` gives each a Schema, so the inspector can show them all:
 
 <<< packages/spar/test/components.tsx#Dropdown
 
@@ -69,7 +68,7 @@ Shared behaviour is a plain Effect that returns props, yielded and spread wherev
 <<< packages/spar/test/components.tsx#Avatar
 
 A component with nothing to build is only its view:
-`Component.make({ title: Schema.String }, function Title({ title }) { return <h1>{title}</h1> })`.
+`const Title = ({ title }: { readonly title: string }) => <h1>{title}</h1>`.
 
 ## Mount it
 

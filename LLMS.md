@@ -51,23 +51,23 @@ src/
   api.ts            the RPC contract shared with the backend: groups, payloads, errors
   routes.ts         Router.route(path, Schema) values
   SomeStore.ts      Store.Tag: state Schema, actions, selectors
-  Some.tsx          components: Component.make(props, function* Some() { ... }, (props) => <jsx />)
+  Some.tsx          components: Effect.fn("Some")(function* () { ... }, Effect.map((props) => <jsx />))
   main.ts           App.mount with the layers
   server/           what runs on the server, or stands in for it
 server/             the backend's handlers
 ```
 
-A component is `Component.make(props, build, view)`. `props` is a Schema for each prop the parent
-passes (`{}` for none). `build` is a generator named after the component: it yields stores, UI
-state, queries and Effects of your own, and returns the props for the view. The view comes last,
-gets those props and the parent's, and only draws. The view never runs an Effect; the generator
-returns data and handlers, not markup. Child components are written in JSX inside the view.
-Behaviour shared between components is a plain Effect that returns props, yielded and spread:
+A component is `Effect.fn("Name")(generator, Effect.map(view))`. The generator takes the parent's props
+as its one argument, yields stores, UI state, queries and Effects of your own, and returns the props
+for the view. The view comes last, gets what the generator returned and nothing else (return a
+parent's prop the view draws), and only draws. The view never runs an Effect; the generator returns
+data and handlers, not markup. Child components are written in JSX inside the view. Behaviour shared
+between components is a plain Effect that returns props, yielded and spread:
 `return { ...(yield* hovering), title }`.
 
-Name the generator after the component: the devtools, the trace and the UI tree use that name. A
-factory function that makes a component (`const makeRow = (id: string) => Component.make(...)`)
-needs a different name from the generator, or the lint reports the shadowing.
+Name it in `Effect.fn`, with the constant's name: the devtools, the trace and the UI tree use that
+name, and the build refuses a component without one. A server that Bun runs from source needs
+`preload = ["spar/transform/preload"]` in its `bunfig.toml`, so names are set there too.
 
 Three other errors to avoid:
 
@@ -76,56 +76,57 @@ Three other errors to avoid:
 - `exactOptionalPropertyTypes` is on: never pass `undefined` to an optional prop or attribute.
   Leave it out (`{...(title === undefined ? {} : { title })}`) or give a value (`title ?? ""`).
 - A generator that yields nothing is refused by the lint (`require-yield`). A component with
-  nothing to build is only its view: `Component.make(props, function Name(props) { return <jsx /> })`.
+  nothing to build is only its view: `const Name = (props: { readonly title: string }) => <jsx />`.
 
 ## The one way to do each thing
 
-| You want to                               | Do this                                                                                                                                 | Not this                                                                 |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Make a component                          | `Component.make(props, function* Name() { ... return { ... } }, (props) => <jsx />)` in a `.tsx` file                                   | A plain function returning JSX                                           |
-| Take props from the parent                | A Schema for each in the first argument: `{ label: Schema.String }`                                                                     | Untyped props                                                            |
-| Read a store                              | `const store = yield* TheStore`, then return `store.select.count` and `store.commands.added()`                                          | Reading a store inside the view                                          |
-| Hold state only the screen cares about    | `yield* UiState.make(name, Schema, initial)`                                                                                            | `Ref`, `SubscriptionRef`, `let`, a module variable                       |
-| Add a behaviour of your own               | A plain Effect that returns props, yielded and spread: `...(yield* hovering)`                                                           | Copying the same lines into every component                              |
-| Use a child component                     | Write it in JSX in the view: `<Dropdown label="Sort" onPick={pick} />`                                                                  | Passing elements down as props                                           |
-| Hold data the app cares about             | A `Store.Tag` with actions and selectors                                                                                                | UI state seeded from a store, a service with a Ref                       |
-| Put a store where one component uses it   | `SomeStore.with(Component)`, then mount the result                                                                                      | Wiring a layer at the root for a store one screen owns                   |
-| Share a store across the app              | `SomeStore.layer` in the layers given to `App.mount`                                                                                    | A global                                                                 |
-| Change app state                          | `store.commands.<action>(payload)`                                                                                                      | Writing to state anywhere else                                           |
-| Change UI state                           | `UiState.set` or `UiState.update` in a handler                                                                                          | Writing UI state from a command, a stream or a service                   |
-| Show a list                               | `yield* pipe(items, Reactive.mapBy((item) => item.id, Row, (item) => ({ item })))`, placed in the view (the row's item is a `Reactive`) | `.map` inside JSX, or `item.name` on the row                             |
-| Show a tree (a component inside itself)   | `const Row: View.Component<Props> = Component.make(...)`, with `Reactive.mapBy(key, Row, ...)` inside, a `Schema.suspend` Schema        | Flattening the tree by hand; leaving the type off                        |
-| Show one thing or another                 | `yield* pipe(open, Reactive.when(Panel, props))`, placed in the view                                                                    | A ternary inside JSX                                                     |
-| Load data from the server                 | A `Query.Tag`, and `yield* TheQuery.ask(input)` in the component that needs it                                                          | Fetching in a component and passing the result down                      |
-| Use loaded data in an action              | An Effect that reads `TheQuery.read(input)` and then sends a command with the result                                                    | Props or arguments that carry server data                                |
-| Stop a second run while one is going      | A `Store.task` that lists itself in `refuses`                                                                                           | Disabling the button and hoping nothing else starts it                   |
-| Run a flow with a wait in it              | A `Store.task`: `run` does the wait or the call, `finish` changes the state with what it returned                                       | Two commands (start, finish), a lock, a flag in the state or in UI state |
-| Call your backend                         | `Backend.rpc(Group, url)` and call the client                                                                                           | `fetch`, axios, tRPC, a hand-rolled client                               |
-| Call someone else's HTTP API              | An Effect `HttpClient` call, or an HttpApi client, with `Backend.layer` provided                                                        | `fetch`, `FetchHttpClient.layer`                                         |
-| Send something that must not be lost      | `Outbox.channel(name, schema, send)`: saved on the device, retried with an idempotency key                                              | Calling the server from a handler and hoping                             |
-| Keep a store across a reload              | `SomeStore.layerSaved`, with a `KeyValueStore`; other tabs that save it are followed                                                    | Writing to `localStorage` by hand                                        |
-| Save a store under a key you were given   | `savedAs: "the-key"` in the store's definition, then `SomeStore.layerSaved`                                                             | Copying the state to `localStorage` under that key yourself              |
-| Handle a failure a component can have     | `View.recover(ErrorSchema, Fallback)`                                                                                                   | `catchAll` that hides it; leaving it (compile error)                     |
-| Show something while a component loads    | `View.pending(Loading)`                                                                                                                 | A loading flag in UI state                                               |
-| Navigate                                  | `Router.route(path, Schema)`, `router.link(route, params)`, `router.go(route, params)`                                                  | `location.href`, string paths                                            |
-| Build a form                              | `Form.make(Schema, initial)`, `form.field(name)`, `form.submit` or `form.submitThen`                                                    | UI state for each input plus hand validation                             |
-| React to a key press                      | `yield* Events.onWindow("keydown", (event) => (event.key === "Escape" ? close : []))`                                                   | `addEventListener`                                                       |
-| Run something while mounted               | `yield* Effect.forkScoped(effect)`; `Events.onWindow` / `onDocument` for listeners                                                      | A module-level listener                                                  |
-| Focus or measure an element               | `const input = yield* Handle.make`, returned as a prop and placed with `ref={input}`                                                    | `document.querySelector`                                                 |
-| Open a dialog, menu, popover or tooltip   | The ones in `@spar/ui`, or `View.portal` with `Overlay`                                                                                 | A positioned div                                                         |
-| Note something that happened, for the log | `Timeline.note(kind, name, detail)`                                                                                                     | `console.log`                                                            |
-| Test a store                              | Provide its layer and call commands in `it.effect`                                                                                      | Mounting a page to test a reducer                                        |
-| Test a component                          | `spar/testing`: `Testing.mount`, then find and click by role                                                                            | Reaching into nodes by class name                                        |
+| You want to                               | Do this                                                                                                                                                    | Not this                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Make a component                          | `Effect.fn("Name")(function* (props) { ... return { ... } }, Effect.map((props) => <jsx />))` in a `.tsx` file                                             | JSX made in the generator; an Effect with no name                        |
+| Draw something with nothing to build      | A plain function of its props that returns JSX, named by its constant                                                                                      | An Effect that yields nothing                                            |
+| Take props from the parent                | The generator's argument, with its type written: `function* ({ label }: { readonly label: string })`; `Props.of({ ... })` as a last step for the inspector | Untyped props                                                            |
+| Read a store                              | `const store = yield* TheStore`, then return `store.select.count` and `store.commands.added()`                                                             | Reading a store inside the view                                          |
+| Hold state only the screen cares about    | `yield* UiState.make(name, Schema, initial)`                                                                                                               | `Ref`, `SubscriptionRef`, `let`, a module variable                       |
+| Add a behaviour of your own               | A plain Effect that returns props, yielded and spread: `...(yield* hovering)`                                                                              | Copying the same lines into every component                              |
+| Use a child component                     | Write it in JSX in the view: `<Dropdown label="Sort" onPick={pick} />`                                                                                     | Passing elements down as props                                           |
+| Hold data the app cares about             | A `Store.Tag` with actions and selectors                                                                                                                   | UI state seeded from a store, a service with a Ref                       |
+| Put a store where one component uses it   | `SomeStore.with(Component)`, then mount the result                                                                                                         | Wiring a layer at the root for a store one screen owns                   |
+| Share a store across the app              | `SomeStore.layer` in the layers given to `App.mount`                                                                                                       | A global                                                                 |
+| Change app state                          | `store.commands.<action>(payload)`                                                                                                                         | Writing to state anywhere else                                           |
+| Change UI state                           | `UiState.set` or `UiState.update` in a handler                                                                                                             | Writing UI state from a command, a stream or a service                   |
+| Show a list                               | `yield* pipe(items, Reactive.mapBy((item) => item.id, Row, (item) => ({ item })))`, placed in the view (the row's item is a `Reactive`)                    | `.map` inside JSX, or `item.name` on the row                             |
+| Show a tree (a component inside itself)   | `const Row: View.Mountable<Props> = Effect.fn("Row")(...)`, with `Reactive.mapBy(key, Row, ...)` inside, a `Schema.suspend` Schema                         | Flattening the tree by hand; leaving the type off                        |
+| Show one thing or another                 | `yield* pipe(open, Reactive.when(Panel, props))`, placed in the view                                                                                       | A ternary inside JSX                                                     |
+| Load data from the server                 | A `Query.Tag`, and `yield* TheQuery.ask(input)` in the component that needs it                                                                             | Fetching in a component and passing the result down                      |
+| Use loaded data in an action              | An Effect that reads `TheQuery.read(input)` and then sends a command with the result                                                                       | Props or arguments that carry server data                                |
+| Stop a second run while one is going      | A `Store.task` that lists itself in `refuses`                                                                                                              | Disabling the button and hoping nothing else starts it                   |
+| Run a flow with a wait in it              | A `Store.task`: `run` does the wait or the call, `finish` changes the state with what it returned                                                          | Two commands (start, finish), a lock, a flag in the state or in UI state |
+| Call your backend                         | `Backend.rpc(Group, url)` and call the client                                                                                                              | `fetch`, axios, tRPC, a hand-rolled client                               |
+| Call someone else's HTTP API              | An Effect `HttpClient` call, or an HttpApi client, with `Backend.layer` provided                                                                           | `fetch`, `FetchHttpClient.layer`                                         |
+| Send something that must not be lost      | `Outbox.channel(name, schema, send)`: saved on the device, retried with an idempotency key                                                                 | Calling the server from a handler and hoping                             |
+| Keep a store across a reload              | `SomeStore.layerSaved`, with a `KeyValueStore`; other tabs that save it are followed                                                                       | Writing to `localStorage` by hand                                        |
+| Save a store under a key you were given   | `savedAs: "the-key"` in the store's definition, then `SomeStore.layerSaved`                                                                                | Copying the state to `localStorage` under that key yourself              |
+| Handle a failure a component can have     | `View.recover(ErrorSchema, Fallback)`                                                                                                                      | `catchAll` that hides it; leaving it (compile error)                     |
+| Show something while a component loads    | `View.pending(Loading)`                                                                                                                                    | A loading flag in UI state                                               |
+| Navigate                                  | `Router.route(path, Schema)`, `router.link(route, params)`, `router.go(route, params)`                                                                     | `location.href`, string paths                                            |
+| Build a form                              | `Form.make(Schema, initial)`, `form.field(name)`, `form.submit` or `form.submitThen`                                                                       | UI state for each input plus hand validation                             |
+| React to a key press                      | `yield* Events.onWindow("keydown", (event) => (event.key === "Escape" ? close : []))`                                                                      | `addEventListener`                                                       |
+| Run something while mounted               | `yield* Effect.forkScoped(effect)`; `Events.onWindow` / `onDocument` for listeners                                                                         | A module-level listener                                                  |
+| Focus or measure an element               | `const input = yield* Handle.make`, returned as a prop and placed with `ref={input}`                                                                       | `document.querySelector`                                                 |
+| Open a dialog, menu, popover or tooltip   | The ones in `@spar/ui`, or `View.portal` with `Overlay`                                                                                                    | A positioned div                                                         |
+| Note something that happened, for the log | `Timeline.note(kind, name, detail)`                                                                                                                        | `console.log`                                                            |
+| Test a store                              | Provide its layer and call commands in `it.effect`                                                                                                         | Mounting a page to test a reducer                                        |
+| Test a component                          | `spar/testing`: `Testing.mount`, then find and click by role                                                                                               | Reaching into nodes by class name                                        |
 
 ## What is refused, and why
 
 Compile errors (the proofs are the files in `apps/demo/forbidden`, each of which must fail to
 compile):
 
-- The props of a `Component.make`, UI state, a store, a selector or route params without a Schema.
-  What is saved, sent by a server and taken up by a page, or put in an address has a Schema, so it
-  can be decoded there and the devtools and agents can read it as data. An Effect component's props
-  stay in the page, so their Schema is optional: `Props.of({ ... })` as a last step.
+- UI state, a store, a selector or route params without a Schema. What is saved, sent by a server and
+  taken up by a page, or put in an address has a Schema, so it can be decoded there and the devtools
+  and agents can read it as data. A component's props stay in the page, so their Schemas are optional:
+  `Props.of({ ... })` as a last step, or `Props.view({ ... })(view)`.
 - A component whose Effect needs a service nobody provided, or can fail with an error nobody
   recovers, mounted anyway. Needs and failures are settled at mount.
 - A backend error from the shared contract that the component does not handle.
@@ -299,12 +300,11 @@ export class OrdersQuery extends Query.Tag<OrdersQuery>()("shop/Orders", {
 (`packages/spar/test/serverData.test.tsx`)
 
 ```tsx
-export const Orders = Component.make(
-  { userId: Props.Reactive(Schema.Int) },
-  function* Orders({ userId }) {
+export const Orders = Effect.fn("Orders")(
+  function* ({ userId }: { readonly userId: Reactive.Reactive<number> }) {
     return { orders: yield* OrdersQuery.ask(userId) }
   },
-  (props) => (
+  Effect.map((props) => (
     <p>
       {Reactive.map(props.orders.result, (result) =>
         AsyncResult.match(result, {
@@ -314,21 +314,20 @@ export const Orders = Component.make(
         }),
       )}
     </p>
-  ),
+  )),
 )
 ```
 
 (`packages/spar/test/serverData.test.tsx`)
 
 ```tsx
-export const Parent = Component.make(
-  {},
-  function* Parent() {
+export const Parent = Effect.fn("Parent")(
+  function* () {
     const people = yield* PeopleStore
 
     return { selected: people.select.selectedId }
   },
-  (props) => <Orders userId={props.selected} />,
+  Effect.map((props) => <Orders userId={props.selected} />),
 )
 ```
 
@@ -1186,66 +1185,41 @@ repo where the API is used and type-checked.
 
 ### Component
 
-A component is `Component.make(props, build, view)`: a Schema for each prop its parent passes, an
-Effect that builds what the view needs, and the view last. `build` is a generator named after the
-component. It yields whatever it needs and returns the props for the view; the view gets those
-and the props from the parent, and is a plain function of them. Both run once, on mount.
-
-Here a counter takes its store, a piece of UI state and a query from three small Effects, each a
-plain value that returns props, and spreads them together:
+A component is a function that returns an Effect of its view. `Effect.fn("Name")` makes and names it:
+the generator yields whatever it needs and returns the props for the view, and the pure view comes
+last, in `Effect.map`. The view gets what the generator returned and nothing else, so a prop from
+the parent that it draws is returned too. Both run once, on mount.
 
 ```tsx
-const counting = Effect.map(Effect.service(CounterStore), (store) => ({
-  count: store.select.count,
-  onAdd: store.commands.incremented(),
+export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false), (hovered) => ({
+  hovered,
+  onEnter: UiState.set(hovered, true),
+  onLeave: UiState.set(hovered, false),
 }))
 ```
 
-(`packages/spar/test/componentMake.test.tsx`)
+(`packages/spar/test/components.tsx`)
 
 ```tsx
-const toggling = Effect.map(UiState.make("open", Schema.Boolean, false), (open) => ({
-  open,
-  onToggle: UiState.update(open, (shown) => !shown),
-}))
-```
-
-(`packages/spar/test/componentMake.test.tsx`)
-
-```tsx
-const greeted = (name: string) =>
-  Effect.map(Greeting.ask(name), (greeting) => ({
-    greeting: Query.shown(greeting, {
-      loading: "",
-      failed: (error) => error.reason,
-      loaded: (text) => text,
-    }),
-  }))
-```
-
-(`packages/spar/test/componentMake.test.tsx`)
-
-```tsx
-export const Counter = Component.make(
-  { name: Schema.String, label: Props.Reactive(Schema.String) },
-  function* Counter(props) {
-    return { ...(yield* counting), ...(yield* toggling), ...(yield* greeted(props.name)) }
+export const Avatar = Effect.fn("Avatar")(
+  function* ({ name }: { readonly name: string }) {
+    return { name, initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
   },
-  (props) => (
-    <section aria-label={props.name}>
-      <h2>{props.label}</h2>
-      <output aria-label="Count">{props.count}</output>
-      <output aria-label="Greeting">{props.greeting}</output>
-      <button aria-expanded={props.open} onClick={props.onAdd}>
-        Add one
-      </button>
-      <button onClick={props.onToggle}>Toggle</button>
-    </section>
-  ),
+  Effect.map((props) => (
+    <figure aria-label={props.name} onPointerenter={props.onEnter} onPointerleave={props.onLeave}>
+      <span>{props.initials}</span>
+      <figcaption hidden={Reactive.map(props.hovered, (hovered) => !hovered)}>
+        {props.name}
+      </figcaption>
+    </figure>
+  )),
 )
 ```
 
-(`packages/spar/test/componentMake.test.tsx`)
+(`packages/spar/test/components.tsx`)
+
+A component must name itself: the build refuses one made without `Effect.fn("Name")`, and a view
+with no name given to what mounts it (`SPAR_COMPONENT_WITHOUT_A_NAME`).
 
 What the generator yields is in the component's type: the services it needs and the errors it
 can fail with. `App.mount` refuses a component whose needs its layer does not meet, or whose
@@ -1263,58 +1237,22 @@ errors nothing handles.
 | `yield* View.mount(Child, props)`                    | A child's element, when the child can still fail: its error joins the parent's.   |
 | `yield* anyEffect`                                   | Anything else. Shared behaviour is an Effect that returns props, spread in.       |
 
-| Form                                          | What it is                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Component.make(props, build, view)`          | The usual form: the Effect that builds the props, the pure view last.                   |
-| `Component.make(props, function Name(p) {})`  | A component that is only its view, returning JSX. Plain data in, markup out.            |
-| `Component.make(props, function* Name(p) {})` | The Effect and the view in one generator that returns JSX. Allowed, not the usual form. |
-| `Component.uses(["Service"], component)`      | Tells the inspector which services a component uses. The dev plugin adds it for you.    |
+| Form                                               | What it is                                                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Effect.fn("Name")(generator, Effect.map(view))`   | A component: the Effect that builds the props, the pure view last.                              |
+| `(props) => <jsx />`                               | A view, for what has nothing to build. Plain data in, markup out. Named by its constant.        |
+| `Props.of({ ... })`                                | A last step of an Effect component: a Schema for each of its props, for the inspector.          |
+| `Props.view({ ... })(view)`                        | A view with a Schema for each prop. Its props' types come from the Schemas.                     |
+| `Component.using([...])`, `Component.seeing(view)` | Tell the inspector what a component uses and what its view was given. The dev plugin adds them. |
 
 A child component is written in JSX inside the view: `<Dropdown label="Sort by" onPick={pick} />`.
 It keeps its own UI state, and runs with the services of the component that draws it. What it
 needs is not part of its parent's type, because TypeScript gives every JSX expression one type, so
 the build checks it instead: a child that needs a service no layer given to `App.mount` provides
 (and no store beside a component above it) stops the build with `SPAR_CHILD_NEEDS_A_SERVICE`. A
-child that can still fail cannot be a JSX tag; recover its error first, or yield `Child.mount(props)`.
+child that can still fail cannot be a JSX tag; recover its error first, or yield `View.mount(Child, props)`.
 
-A view can be a component of its own and stand last, in place of an inline one. Shared behaviour
-is a plain Effect:
-
-```tsx
-export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false), (hovered) => ({
-  hovered,
-  onEnter: UiState.set(hovered, true),
-  onLeave: UiState.set(hovered, false),
-}))
-```
-
-(`packages/spar/test/components.tsx`)
-
-```tsx
-export const Card = Component.make(
-  { title: Schema.String },
-  function* Card() {
-    return yield* hovering
-  },
-  (props) => (
-    <article
-      aria-label={props.title}
-      class={{ card: true, raised: props.hovered }}
-      onPointerenter={props.onEnter}
-      onPointerleave={props.onLeave}
-    >
-      {props.title}
-    </article>
-  ),
-)
-```
-
-(`packages/spar/test/components.tsx`)
-
-#### A component that is only an Effect
-
-A component can also be a plain function that returns an Effect of its view, with no `Component.make`.
-`Effect.fn` names it and takes the pure view as its last step:
+#### Services and layers
 
 ```tsx
 const Counter = Effect.fn("Counter")(function* (props: { readonly label: string }) {
@@ -1342,43 +1280,43 @@ A layer given with `Effect.provide` closes when the component has been built. Us
 #### A component that draws itself
 
 A folder tree: each row lists a row for each folder inside it. Write the component's type out
-(`View.Component<Props>`), because TypeScript cannot work out a type that refers to itself, and
-give the generator a name other than the constant's. Each row has its own UI state, kept under its
-key, so closing a folder and opening it again starts its children closed.
+(`View.Mountable<Props>`), because TypeScript cannot work out a type that refers to itself. Each
+row has its own UI state, kept under its key, so closing a folder and opening it again starts its
+children closed.
 
 ```tsx
-export const FolderRow: View.Component<{ readonly folder: Reactive.Reactive<Folder> }> =
-  Component.make(
-    { folder: Props.Reactive(Folder) },
-    function* Branch({ folder }) {
-      const open = yield* UiState.make("open", Schema.Boolean, false)
-      const rows: Element = yield* pipe(
-        Reactive.map(folder, (now) => now.folders),
-        Reactive.mapBy(nameOf, FolderRow, (inner) => ({ folder: inner })),
-      )
+export const FolderRow: View.Mountable<{ readonly folder: Reactive.Reactive<Folder> }> = Effect.fn(
+  "FolderRow",
+)(
+  function* ({ folder }: { readonly folder: Reactive.Reactive<Folder> }) {
+    const open = yield* UiState.make("open", Schema.Boolean, false)
+    const rows: Element = yield* pipe(
+      Reactive.map(folder, (now) => now.folders),
+      Reactive.mapBy(nameOf, FolderRow, (inner) => ({ folder: inner })),
+    )
 
-      return {
-        open,
-        name: Reactive.map(folder, nameOf),
-        empty: Reactive.map(folder, (now) => now.folders.length === 0),
-        onToggle: UiState.update(open, (shown) => !shown),
-        inside: yield* pipe(open, Reactive.when(Inside, { rows })),
-      }
-    },
-    (props) => (
-      <li>
-        <button
-          type="button"
-          aria-expanded={props.open}
-          disabled={props.empty}
-          onClick={props.onToggle}
-        >
-          {props.name}
-        </button>
-        {props.inside}
-      </li>
-    ),
-  )
+    return {
+      open,
+      name: Reactive.map(folder, nameOf),
+      empty: Reactive.map(folder, (now) => now.folders.length === 0),
+      onToggle: UiState.update(open, (shown) => !shown),
+      inside: yield* pipe(open, Reactive.when(Inside, { rows })),
+    }
+  },
+  Effect.map((props) => (
+    <li>
+      <button
+        type="button"
+        aria-expanded={props.open}
+        disabled={props.empty}
+        onClick={props.onToggle}
+      >
+        {props.name}
+      </button>
+      {props.inside}
+    </li>
+  )),
+)
 ```
 
 (`packages/spar/test/folderTree.tsx`)
@@ -2414,12 +2352,11 @@ export class OrdersQuery extends Query.Tag<OrdersQuery>()("shop/Orders", {
 (`packages/spar/test/serverData.test.tsx`)
 
 ```tsx
-export const Orders = Component.make(
-  { userId: Props.Reactive(Schema.Int) },
-  function* Orders({ userId }) {
+export const Orders = Effect.fn("Orders")(
+  function* ({ userId }: { readonly userId: Reactive.Reactive<number> }) {
     return { orders: yield* OrdersQuery.ask(userId) }
   },
-  (props) => (
+  Effect.map((props) => (
     <p>
       {Reactive.map(props.orders.result, (result) =>
         AsyncResult.match(result, {
@@ -2429,21 +2366,20 @@ export const Orders = Component.make(
         }),
       )}
     </p>
-  ),
+  )),
 )
 ```
 
 (`packages/spar/test/serverData.test.tsx`)
 
 ```tsx
-export const Parent = Component.make(
-  {},
-  function* Parent() {
+export const Parent = Effect.fn("Parent")(
+  function* () {
     const people = yield* PeopleStore
 
     return { selected: people.select.selectedId }
   },
-  (props) => <Orders userId={props.selected} />,
+  Effect.map((props) => <Orders userId={props.selected} />),
 )
 ```
 
@@ -2604,24 +2540,20 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list read a page at a time: the pages so far, whether there is more, and more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({
-            first: 1,
-            next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
-          })
-          const state = yield* Reactive.zip(feed.loading, feed.failed)
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({
+          first: 1,
+          next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
+        })
+        const state = yield* Reactive.zip(feed.loading, feed.failed)
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
       const answered = (count: number, exit: (waiting: Asked) => Effect.Effect<boolean>) =>
         Effect.flatMap(
@@ -2663,20 +2595,16 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list whose next page is one it already has says there is no more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(feed.loading, String),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(feed.loading, String),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
 
       yield* Testing.mount(Feed)
@@ -2705,24 +2633,22 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("in components: the parent passes a prop, the child declares its query with it", () =>
     Effect.gen(function* () {
-      const OrdersOf = Component.make(
-        { userId: Props.Reactive(Schema.Int) },
-        function* OrdersOf({ userId }) {
-          const orders = yield* Orders.ask(userId)
+      const OrdersOf = Effect.fn("OrdersOf")(function* ({
+        userId,
+      }: {
+        readonly userId: Reactive.Reactive<number>
+      }) {
+        const orders = yield* Orders.ask(userId)
 
-          return {
-            status: statusOf(orders),
-            count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
-          }
-        },
-        OrdersView,
-      )
+        return {
+          status: statusOf(orders),
+          count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
+        }
+      }, Effect.map(OrdersView))
       const selected = yield* SubscriptionRef.make(1)
-      const Shelf = Component.make({}, function Shelf() {
-        return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
-        })
-      })
+      const Shelf = Effect.fn("Shelf")(function* () {
+        return { orders: yield* View.mount(OrdersOf, { userId: Reactive.fromRef(selected) }) }
+      }, Effect.map(ShelfView))
 
       yield* Testing.mount(Shelf)
       yield* Testing.eventually(() =>
@@ -3278,18 +3204,14 @@ describe("server data in a store", () => {
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
     Effect.gen(function* () {
       const Shown = Stock.beside(
-        Component.make(
-          {},
-          function* Shown() {
-            const stock = yield* Stock.ask()
+        Effect.fn("Shown")(function* () {
+          const stock = yield* Stock.ask()
 
-            return {
-              status: statusOf(stock),
-              count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
-            }
-          },
-          OrdersView,
-        ),
+          return {
+            status: statusOf(stock),
+            count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
+          }
+        }, Effect.map(OrdersView)),
       )
 
       yield* Testing.mount(Shown)
@@ -3399,12 +3321,11 @@ const feed = Effect.fnUntraced(function* () {
 (`packages/spar/test/serverData.test.tsx`)
 
 ```tsx
-export const Feed = Component.make(
-  {},
-  function* Feed() {
+export const Feed = Effect.fn("Feed")(
+  function* () {
     return yield* feed()
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Posts">
       <ul>{props.posts}</ul>
       <button
@@ -3415,7 +3336,7 @@ export const Feed = Component.make(
         More
       </button>
     </section>
-  ),
+  )),
 )
 ```
 
@@ -3573,8 +3494,7 @@ export class CounterStore extends Store.Tag<CounterStore>()("demo/counter/Counte
 
 A component is a function that returns an Effect, made and named with `Effect.fn`. The Effect is a
 generator: it yields a store, UI state, a query or any Effect of your own, and returns the props for
-the view. The view comes last, in `Effect.map`, and is a plain function of those props. (Some examples
-below still use `Component.make`, the older form, which does the same.)
+the view. The view comes last, in `Effect.map`, and is a plain function of those props.
 
 ```tsx
 import { Effect } from "effect"
@@ -3609,20 +3529,15 @@ export const Counter = Effect.fn("Counter")(
 
 The Effect and the view run once, when the component mounts. A reactive value in the markup
 updates the one text node or attribute it sits in; nothing runs again. The component is named
-`Counter` in the devtools and the trace, after its generator. What the Effect needs and how it
+`Counter` in the devtools and the trace, as `Effect.fn` says. What the Effect needs and how it
 can fail are in the component's type, read from what it yields.
 
-A component that takes props from its parent names them with a Schema, and its parent writes it
-in JSX like any element:
+A component that takes props from its parent takes them as its argument, and its parent writes it
+in JSX like any element. `Props.of` gives each a Schema, so the inspector can show them all:
 
 ```tsx
-export const Dropdown = Component.make(
-  {
-    label: Schema.String,
-    items: Schema.Array(Schema.String),
-    onPick: Props.Callback(Schema.String),
-  },
-  function* Dropdown({ label, items, onPick }) {
+export const Dropdown = Effect.fn("Dropdown")(
+  function* ({ label, items, onPick }: DropdownProps) {
     const open = yield* UiState.make("open", Schema.Boolean, false)
 
     yield* onKey("Escape", UiState.set(open, false))
@@ -3636,31 +3551,31 @@ export const Dropdown = Component.make(
       ),
     )
 
-    return { open, menu: yield* pipe(open, Reactive.when(Menu, { label, items: rows })) }
+    return { label, open, menu: yield* pipe(open, Reactive.when(Menu, { label, items: rows })) }
   },
-  (props) => (
+  Effect.map((props) => (
     <div class="dropdown">
       <button aria-expanded={props.open} onClick={UiState.update(props.open, (open) => !open)}>
         {props.label}
       </button>
       {props.menu}
     </div>
-  ),
+  )),
+  Props.of(dropdownProps),
 )
 ```
 
 (`packages/spar/test/components.tsx`)
 
 ```tsx
-export const Toolbar = Component.make(
-  {},
-  function* Toolbar() {
+export const Toolbar = Effect.fn("Toolbar")(
+  function* () {
     return {
       sort: yield* UiState.make("sort", Schema.String, "Newest"),
       show: yield* UiState.make("show", Schema.String, "Everything"),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <header>
       <Dropdown
         label="Sort by"
@@ -3675,7 +3590,7 @@ export const Toolbar = Component.make(
       <output aria-label="Sort">{props.sort}</output>
       <output aria-label="Shown">{props.show}</output>
     </header>
-  ),
+  )),
 )
 ```
 
@@ -3694,26 +3609,25 @@ export const hovering = Effect.map(UiState.make("hovered", Schema.Boolean, false
 (`packages/spar/test/components.tsx`)
 
 ```tsx
-export const Avatar = Component.make(
-  { name: Schema.String },
-  function* Avatar({ name }) {
-    return { initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
+export const Avatar = Effect.fn("Avatar")(
+  function* ({ name }: { readonly name: string }) {
+    return { name, initials: name.slice(0, 1).toUpperCase(), ...(yield* hovering) }
   },
-  (props) => (
+  Effect.map((props) => (
     <figure aria-label={props.name} onPointerenter={props.onEnter} onPointerleave={props.onLeave}>
       <span>{props.initials}</span>
       <figcaption hidden={Reactive.map(props.hovered, (hovered) => !hovered)}>
         {props.name}
       </figcaption>
     </figure>
-  ),
+  )),
 )
 ```
 
 (`packages/spar/test/components.tsx`)
 
 A component with nothing to build is only its view:
-`Component.make({ title: Schema.String }, function Title({ title }) { return <h1>{title}</h1> })`.
+`const Title = ({ title }: { readonly title: string }) => <h1>{title}</h1>`.
 
 ### Mount it
 
@@ -3917,12 +3831,11 @@ const failedLoadIsShown = Effect.gen(function* () {
 }).pipe(Effect.provide(layer))
 
 describe("rendering", () => {
-  it.live("a component's pure view can be taken back out and shown with sample props", () =>
+  it.live("a component's plain view can be shown on its own with sample props", () =>
     Effect.gen(function* () {
       yield* mount(LoaderStory)
 
       expect((yield* find("heading", "Sample title")).textContent).toBe("Sample title")
-      expect(LoaderPage.view).toBe(LoadedView)
     }),
   )
 
@@ -4021,13 +3934,11 @@ small optional helper for Pleat. It takes the app's own Pleat, so Spar does not 
 variable bindings as a style:
 
 ```tsx
-const Card = Component.make({}, function Card() {
-  return (
-    <p class={css(["pad"], false, ["wide"])} style={vars({ name: "--tone", value: "red" })}>
-      Card
-    </p>
-  )
-})
+const Card = () => (
+  <p class={css(["pad"], false, ["wide"])} style={vars({ name: "--tone", value: "red" })}>
+    Card
+  </p>
+)
 
 describe("Pleat in Spar", () => {
   it("merges styles left to right into one class, and skips falsy ones", () => {
@@ -4309,25 +4220,25 @@ The tests beside this page check all three against a fake server that drops, ref
 
 # Coming from React
 
-| React                                             | Spar                                                                                                |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| A component function that runs on every render    | `Component.make(props, function* Name() { ... }, (props) => <jsx />)`: both run once, on mount      |
-| Hooks                                             | `yield*` in the component's generator: any Effect, with its needs and errors in the type            |
-| Custom hooks, higher-order components             | A plain Effect that returns props, yielded and spread where it is wanted                            |
-| `useState`                                        | `yield* UiState.make(name, Schema, initial)` for screen state, a store for app state                |
-| `useEffect` with a dependency array and a cleanup | `yield* Effect.forkScoped(...)`: Effect code in the component's scope; cleanup is the scope closing |
-| `useMemo`, `useCallback`, `memo`                  | Not needed: nothing re-runs                                                                         |
-| `useContext`                                      | `yield* TheStore` or any service, provided at `App.mount`                                           |
-| `useQuery`                                        | `yield* TheQuery.ask(input)`                                                                        |
-| `{cond && <X />}`                                 | `yield* pipe(open, Reactive.when(X, props))`, placed in the view                                    |
-| `{items.map((item) => <Row key={item.id} />)}`    | `yield* pipe(items, Reactive.mapBy((item) => item.id, Row, (item) => ({ item })))`                  |
-| `useRef` and `ref`                                | `yield* Handle.make` and `ref={handle}`                                                             |
-| Error boundaries                                  | `View.recover` for expected errors (typed), `View.crash` for defects                                |
-| Suspense                                          | `View.pending(Placeholder)`                                                                         |
-| Portals                                           | `View.portal`                                                                                       |
-| React Router                                      | `Router.route`, `Router.outlet`, `router.link`                                                      |
-| Redux and middleware                              | `Store.Tag`, with async work as Effects on a service, and `Outbox.channel`                          |
-| Testing Library                                   | `spar/testing` (it uses the same queries by role)                                                   |
+| React                                             | Spar                                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A component function that runs on every render    | `Effect.fn("Name")(function* (props) { ... }, Effect.map((props) => <jsx />))`: both run once, on mount |
+| Hooks                                             | `yield*` in the component's generator: any Effect, with its needs and errors in the type                |
+| Custom hooks, higher-order components             | A plain Effect that returns props, yielded and spread where it is wanted                                |
+| `useState`                                        | `yield* UiState.make(name, Schema, initial)` for screen state, a store for app state                    |
+| `useEffect` with a dependency array and a cleanup | `yield* Effect.forkScoped(...)`: Effect code in the component's scope; cleanup is the scope closing     |
+| `useMemo`, `useCallback`, `memo`                  | Not needed: nothing re-runs                                                                             |
+| `useContext`                                      | `yield* TheStore` or any service, provided at `App.mount`                                               |
+| `useQuery`                                        | `yield* TheQuery.ask(input)`                                                                            |
+| `{cond && <X />}`                                 | `yield* pipe(open, Reactive.when(X, props))`, placed in the view                                        |
+| `{items.map((item) => <Row key={item.id} />)}`    | `yield* pipe(items, Reactive.mapBy((item) => item.id, Row, (item) => ({ item })))`                      |
+| `useRef` and `ref`                                | `yield* Handle.make` and `ref={handle}`                                                                 |
+| Error boundaries                                  | `View.recover` for expected errors (typed), `View.crash` for defects                                    |
+| Suspense                                          | `View.pending(Placeholder)`                                                                             |
+| Portals                                           | `View.portal`                                                                                           |
+| React Router                                      | `Router.route`, `Router.outlet`, `router.link`                                                          |
+| Redux and middleware                              | `Store.Tag`, with async work as Effects on a service, and `Outbox.channel`                              |
+| Testing Library                                   | `spar/testing` (it uses the same queries by role)                                                       |
 
 ### Things that will feel different
 
@@ -4495,9 +4406,8 @@ export class CounterStore extends Store.Tag<CounterStore>()("beside/ResetCounter
 (`packages/spar/test/besideEffectUi.test.tsx`)
 
 ```tsx
-export const ResetCounter = Component.make(
-  {},
-  function* ResetCounter() {
+export const ResetCounter = Effect.fn("ResetCounter")(
+  function* () {
     const store = yield* CounterStore
 
     return {
@@ -4507,7 +4417,7 @@ export const ResetCounter = Component.make(
       onReset: store.tasks.reset(),
     }
   },
-  (props) => (
+  Effect.map((props) => (
     <section aria-label="Counter">
       <output aria-label="Count">{props.count}</output>
       <button onClick={props.onAdd}>Add 1</button>
@@ -4515,7 +4425,7 @@ export const ResetCounter = Component.make(
         Reset after a delay
       </button>
     </section>
-  ),
+  )),
 )
 
 describe("the reset counter on the page beside Effect UI", () => {
@@ -4995,7 +4905,7 @@ Reported by: The build (the Vite or Bun plugin), with the file, line and column.
 
 A component was written in JSX that is not drawn by a component, so it has no services to run with.
 
-Fix: Put the component's JSX in the view of a Component.make, the function after its Effect.
+Fix: Put the component's JSX in a view: a plain function, or the last step of an Effect component.
 
 Reported by: The running app: an error's message, or an entry in the log.
 
@@ -6150,6 +6060,7 @@ describe("people: server data in a store, used by another store's action", () =>
 Tests of a query store: one request at a time, stale time, failure, late answers, invalidation.
 
 ```ts
+import { Query, Reactive, State, Store, Timeline, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import {
   Context,
@@ -6169,9 +6080,7 @@ import {
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult } from "effect/reactivity"
 import { TestClock } from "effect/testing"
-import { Component, Props, Query, Reactive, State, Store, Timeline } from "spar"
 import * as Spans from "spar/devtools/spans"
-import { jsx } from "spar/jsx-runtime"
 import * as Testing from "spar/testing"
 import { resultOf } from "../src/internal/queryResult.ts"
 import { errorIn, statusIn, statusOf, valueIn, valueOf } from "./results.ts"
@@ -6488,24 +6397,20 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list read a page at a time: the pages so far, whether there is more, and more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({
-            first: 1,
-            next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
-          })
-          const state = yield* Reactive.zip(feed.loading, feed.failed)
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({
+          first: 1,
+          next: (_page, input) => (input < 3 ? Option.some(input + 1) : Option.none()),
+        })
+        const state = yield* Reactive.zip(feed.loading, feed.failed)
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(state, ([loading, failed]) => `${loading} ${failed}`),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
       const answered = (count: number, exit: (waiting: Asked) => Effect.Effect<boolean>) =>
         Effect.flatMap(
@@ -6547,20 +6452,16 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("a list whose next page is one it already has says there is no more", () =>
     Effect.gen(function* () {
-      const Feed = Component.make(
-        {},
-        function* Feed() {
-          const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
+      const Feed = Effect.fn("Feed")(function* () {
+        const feed = yield* Orders.pages({ first: 1, next: () => Option.some(1) })
 
-          return {
-            items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
-            state: Reactive.map(feed.loading, String),
-            more: Reactive.map(feed.more, String),
-            onMore: feed.loadMore,
-          }
-        },
-        FeedView,
-      )
+        return {
+          items: Reactive.map(feed.pages, (all) => all.flat().join(",")),
+          state: Reactive.map(feed.loading, String),
+          more: Reactive.map(feed.more, String),
+          onMore: feed.loadMore,
+        }
+      }, Effect.map(FeedView))
       const found = yield* directory
 
       yield* Testing.mount(Feed)
@@ -6589,24 +6490,22 @@ describe("the natural way: a value from one place feeds a query declared in anot
 
   it.live("in components: the parent passes a prop, the child declares its query with it", () =>
     Effect.gen(function* () {
-      const OrdersOf = Component.make(
-        { userId: Props.Reactive(Schema.Int) },
-        function* OrdersOf({ userId }) {
-          const orders = yield* Orders.ask(userId)
+      const OrdersOf = Effect.fn("OrdersOf")(function* ({
+        userId,
+      }: {
+        readonly userId: Reactive.Reactive<number>
+      }) {
+        const orders = yield* Orders.ask(userId)
 
-          return {
-            status: statusOf(orders),
-            count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
-          }
-        },
-        OrdersView,
-      )
+        return {
+          status: statusOf(orders),
+          count: Reactive.map(valueOf(orders), (loaded) => loaded?.length ?? 0),
+        }
+      }, Effect.map(OrdersView))
       const selected = yield* SubscriptionRef.make(1)
-      const Shelf = Component.make({}, function Shelf() {
-        return jsx(ShelfView, {
-          orders: jsx(OrdersOf, { userId: Reactive.fromRef(selected) }),
-        })
-      })
+      const Shelf = Effect.fn("Shelf")(function* () {
+        return { orders: yield* View.mount(OrdersOf, { userId: Reactive.fromRef(selected) }) }
+      }, Effect.map(ShelfView))
 
       yield* Testing.mount(Shelf)
       yield* Testing.eventually(() =>
@@ -7162,18 +7061,14 @@ describe("server data in a store", () => {
   it.live("can sit beside the view that shows it, with no layer of its own at the root", () =>
     Effect.gen(function* () {
       const Shown = Stock.beside(
-        Component.make(
-          {},
-          function* Shown() {
-            const stock = yield* Stock.ask()
+        Effect.fn("Shown")(function* () {
+          const stock = yield* Stock.ask()
 
-            return {
-              status: statusOf(stock),
-              count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
-            }
-          },
-          OrdersView,
-        ),
+          return {
+            status: statusOf(stock),
+            count: Reactive.map(valueOf(stock), (loaded) => loaded ?? 0),
+          }
+        }, Effect.map(OrdersView)),
       )
 
       yield* Testing.mount(Shown)
@@ -7946,9 +7841,9 @@ describe("one trace from a click to the server and back", () => {
 Tests of a store beside its view: no layer at the root, one state for each place.
 
 ```ts
+import { Store, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Ref, Schema } from "effect"
-import { Component, Store } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { PairView, TallyView } from "./units.tsx"
@@ -7965,39 +7860,27 @@ class TallyStore extends Store.Tag<TallyStore>()("test/Tally", {
 }) {}
 
 const Tally = TallyStore.with(
-  Component.make(
-    { label: Schema.String },
-    function* TallyCounter({ label }) {
-      const store = yield* TallyStore
+  Effect.fn("TallyCounter")(function* ({ label }: { readonly label: string }) {
+    const store = yield* TallyStore
 
-      return { label, count: store.select.count, onAdd: store.commands.added(1) }
-    },
-    TallyView,
-  ),
+    return { label, count: store.select.count, onAdd: store.commands.added(1) }
+  }, Effect.map(TallyView)),
 )
 
 const Lone = TallyStore.with(
-  Component.make(
-    {},
-    function* Lone() {
-      const store = yield* TallyStore
+  Effect.fn("Lone")(function* () {
+    const store = yield* TallyStore
 
-      return { label: "plums", count: store.select.count, onAdd: store.commands.added(1) }
-    },
-    TallyView,
-  ),
+    return { label: "plums", count: store.select.count, onAdd: store.commands.added(1) }
+  }, Effect.map(TallyView)),
 )
 
-const Pair = Component.make(
-  {},
-  function* Pair() {
-    return {
-      first: yield* Tally.mount({ label: "apples" }),
-      second: yield* Tally.mount({ label: "pears" }),
-    }
-  },
-  PairView,
-)
+const Pair = Effect.fn("Pair")(function* () {
+  return {
+    first: yield* View.mount(Tally, { label: "apples" }),
+    second: yield* View.mount(Tally, { label: "pears" }),
+  }
+}, Effect.map(PairView))
 
 const registering = (seen: Ref.Ref<ReadonlyArray<string>>) => ({
   keepStates: 0,
@@ -8021,8 +7904,8 @@ describe("a store declared beside its view", () => {
       expect((yield* Testing.find("status", "pears count")).textContent).toBe("2")
       expect((yield* Testing.find("status", "apples count")).textContent).toBe("1")
       expect(yield* Ref.get(seen)).toEqual([
-        "test/Tally @ Pair / Tally",
-        "test/Tally @ Pair / Tally#2",
+        "test/Tally @ Pair / TallyCounter",
+        "test/Tally @ Pair / TallyCounter#2",
       ])
     }),
   )
@@ -8045,7 +7928,7 @@ describe("a store declared beside its view", () => {
       yield* Testing.click("button", "Add to plums")
 
       expect((yield* Testing.find("status", "plums count")).textContent).toBe("1")
-      expect(yield* Ref.get(seen)).toEqual(["test/Tally @ Tally"])
+      expect(yield* Ref.get(seen)).toEqual(["test/Tally @ Lone"])
     }),
   )
 })

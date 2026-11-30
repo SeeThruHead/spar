@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Deferred, Effect, Layer, Option, Ref, Schema, SubscriptionRef } from "effect"
-import { Component, Form, Reactive, Timeline, View } from "spar"
+import { Form, Reactive, Timeline, View } from "spar"
 import * as Trees from "../src/internal/uiTrees.ts"
 import * as Testing from "spar/testing"
 import { SignupView } from "./signup.tsx"
@@ -29,30 +29,26 @@ const makeSignupForm = (
   server: Deferred.Deferred<void, Form.Rejected>,
   clearing: boolean,
 ) =>
-  Component.make(
-    {},
-    function* SignupForm() {
-      const form = yield* Form.make(Signup, { email: "", age: "", terms: false })
-      const welcome = yield* SubscriptionRef.make("")
-      const save = Effect.fnUntraced(function* (account: Account) {
-        yield* Ref.update(accounts, (all) => [...all, account])
-        yield* Deferred.await(server)
-        yield* SubscriptionRef.set(welcome, `Welcome, ${account.email}`)
-      })
+  Effect.fn("SignupForm")(function* () {
+    const form = yield* Form.make(Signup, { email: "", age: "", terms: false })
+    const welcome = yield* SubscriptionRef.make("")
+    const save = Effect.fnUntraced(function* (account: Account) {
+      yield* Ref.update(accounts, (all) => [...all, account])
+      yield* Deferred.await(server)
+      yield* SubscriptionRef.set(welcome, `Welcome, ${account.email}`)
+    })
 
-      return {
-        email: form.field("email"),
-        age: form.field("age"),
-        terms: form.field("terms"),
-        problem: form.error,
-        submitting: form.submitting,
-        welcome: Reactive.fromRef(welcome),
-        onReset: form.reset,
-        onSubmit: clearing ? form.submitThen(save, form.reset) : form.submit(save),
-      }
-    },
-    SignupView,
-  )
+    return {
+      email: form.field("email"),
+      age: form.field("age"),
+      terms: form.field("terms"),
+      problem: form.error,
+      submitting: form.submitting,
+      welcome: Reactive.fromRef(welcome),
+      onReset: form.reset,
+      onSubmit: clearing ? form.submitThen(save, form.reset) : form.submit(save),
+    }
+  }, Effect.map(SignupView))
 
 const startedWith = Effect.fnUntraced(function* (clearing: boolean) {
   const accounts = yield* Ref.make<ReadonlyArray<Account>>([])
@@ -79,25 +75,21 @@ const fillValid = Effect.gen(function* () {
   yield* Testing.click("checkbox", "I accept the terms")
 })
 
-const TwoForms = Component.make(
-  {},
-  function* TwoForms() {
-    const first = yield* Form.make(Signup, { email: "", age: "", terms: false })
-    const second = yield* Form.make(Signup, { email: "", age: "", terms: false })
+const TwoForms = Effect.fn("TwoForms")(function* () {
+  const first = yield* Form.make(Signup, { email: "", age: "", terms: false })
+  const second = yield* Form.make(Signup, { email: "", age: "", terms: false })
 
-    return {
-      email: first.field("email"),
-      age: second.field("email"),
-      terms: first.field("terms"),
-      problem: first.error,
-      submitting: first.submitting,
-      welcome: Reactive.succeed(""),
-      onReset: first.reset,
-      onSubmit: first.submit(() => Effect.void),
-    }
-  },
-  SignupView,
-)
+  return {
+    email: first.field("email"),
+    age: second.field("email"),
+    terms: first.field("terms"),
+    problem: first.error,
+    submitting: first.submitting,
+    welcome: Reactive.succeed(""),
+    onReset: first.reset,
+    onSubmit: first.submit(() => Effect.void),
+  }
+}, Effect.map(SignupView))
 
 describe("a form's state is the component's UI state", () => {
   it.live("typing, leaving a field and a refused submit are in the log, and can be put back", () =>

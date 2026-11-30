@@ -89,6 +89,10 @@ describe("a component that could not be named", () => {
   it("is not what an Effect hands on as one of several values", () => {
     expect(refused("Effect.sync(() => ({ icon: Effect.sync(() => <p />) }))")).toHaveLength(1)
     allowed("const parts = Effect.sync(() => ({ icon: <p /> }))")
+    allowed("Effect.gen(function* () { expect(() => <p />).toThrow() })")
+    expect(
+      refused("Effect.gen(function* () { return yield* Effect.sync(() => <p />) })"),
+    ).toHaveLength(1)
   })
 
   it("is said once, with its code and where it is", () => {
@@ -109,8 +113,6 @@ describe("a component that could not be named", () => {
     expect(() => nameOf({ name: "" })).toThrow("SPAR_COMPONENT_WITHOUT_A_NAME")
     expect(nameOf({ name: "Cart" })).toBe("Cart")
     expect(atOf({ name: "Cart" })).toBe("")
-    expect(nameOf(Object.assign({ name: "Cart" }, { displayName: "Shown" }))).toBe("Shown")
-    expect(nameOf(Object.assign({ name: "Cart" }, { displayName: 1 }))).toBe("Cart")
   })
 
   it.live("dies with its code as a whole page", () =>

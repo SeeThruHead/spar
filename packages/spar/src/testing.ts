@@ -46,7 +46,7 @@ export const mount = Effect.fnUntraced(function* <R = never>(
 })
 
 export const render = <Props>(
-  view: View.View<Props> & View.Declared,
+  view: View.View<Props>,
   props: Props,
 ): Effect.Effect<void, never, Scope.Scope> =>
   mount(

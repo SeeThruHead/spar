@@ -18,17 +18,6 @@ const says = (name: string, value: string) =>
 const unchanged = (source: string) => expect(naming("a.tsx", source)).toBe(source)
 
 describe("naming components in a build, so a minifier cannot take their names away", () => {
-  it("names the function of a Component.make, whichever kind it is", () => {
-    expect(naming("a.tsx", "export const A = Component.make({}, function* Built() {}, View)")).toBe(
-      `${first}export const A = Component.make({}, ${call("Built", "function* Built() {}")}, View)`,
-    )
-    expect(
-      naming("a.ts", `import { Component } from "spar"\nComponent.make({}, function V() {})`),
-    ).toBe(
-      `${first}import { Component } from "spar"\nComponent.make({}, ${call("V", "function V() {}")})`,
-    )
-  })
-
   it("names a component that is an Effect after its constant", () => {
     expect(naming("a.tsx", `const A = Effect.fn("A")(function* () {}, Effect.map(V))`)).toBe(
       `const A = ${says("A", `Effect.fn("A")(function* () {}, Effect.map(V))`)}`,
@@ -118,8 +107,7 @@ describe("naming components in a build, so a minifier cannot take their names aw
     unchanged("const A = Other.fn(1)")
     unchanged("let A")
     unchanged("const { A } = all")
-    unchanged("Component.make({}, (props) => <p />)")
-    unchanged("Component.make({})")
+    unchanged("made({}, (props) => <p />)")
     unchanged("Component.other({}, function V() {})")
     unchanged("Other.make({}, function V() {})")
     unchanged("function page() { return <p /> }")

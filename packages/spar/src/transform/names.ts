@@ -6,27 +6,6 @@ import { everyNode, isCapital } from "./services.ts"
 
 const Placed = { start: Schema.Finite, end: Schema.Finite }
 
-const isNamedFunction = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("FunctionExpression"),
-    id: Schema.Struct({ name: Schema.String }),
-    ...Placed,
-  }),
-)
-
-const isComponentMade = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("CallExpression"),
-    callee: Schema.Struct({
-      object: Schema.Struct({ name: Schema.Literal("Component") }),
-      property: Schema.Struct({ name: Schema.Literal("make") }),
-    }),
-    arguments: Schema.TupleWithRest(Schema.Tuple([Schema.Unknown, Schema.Unknown]), [
-      Schema.Unknown,
-    ]),
-  }),
-)
-
 const isConstant = Schema.is(
   Schema.Struct({
     type: Schema.Literal("VariableDeclarator"),
@@ -148,11 +127,6 @@ const saying = (written: Written, name: string, { start, end }: Span): ReadonlyA
 ]
 
 const editsFor = (written: Written, node: object): ReadonlyArray<Edit> => {
-  if (isComponentMade(node)) {
-    const [, build] = node.arguments
-
-    return isNamedFunction(build) ? wrapped(written, build.id.name, build) : []
-  }
   if (isEffectFn(node)) return saying(written, node.callee.arguments[0].value, node)
   if (!isConstant(node) || !isCapital(node.id.name)) return []
   if (isEffectFn(node.init)) return []

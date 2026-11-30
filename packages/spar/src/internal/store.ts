@@ -597,9 +597,7 @@ export const Tag =
         service,
         made(key, definition, Effect.succeed(definition.initialState)),
       ).pipe(Layer.provide(State.saved))
-      static readonly with = <Props, E = never, R = never, ViewProps = never>(
-        self: Mountable<Props, E, R, ViewProps>,
-      ) =>
+      static readonly with = <Props, E = never, R = never>(self: Mountable<Props, E, R>) =>
         within(
           (place) =>
             Layer.effect(
