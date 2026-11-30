@@ -137,6 +137,12 @@ describe("what the build writes for a view with plain props", () => {
     expect(props("<p>{(a) ? (b ? (<b />) : undefined) : false}</p>")).toContain(
       "(((a)) ? (b) ? 0 : -1 : -1)), [() => ((<b />))])",
     )
+    expect(props("<p>{props.a > 1 ? <b /> : props.c < props.a ? <i /> : 1}</p>")).toBe(
+      "<p>{__sparLive.choose(__sparLive.hole([props.a, props.c], (__spar0, __spar1) => ((__spar0 > 1) ? 0 : (__spar1 < __spar0) ? 1 : 2)), [() => (<b />), () => (<i />), () => (1)])}</p>",
+    )
+    expect(props("<p>{a ? <b /> : label}</p>")).toContain(
+      "((a) ? 0 : 1)), [() => (<b />), () => (label)]",
+    )
     expect(props("<p>{a && <b title={props.c + 1}>{props.d + 2}</b>}</p>")).toContain(
       "[() => (<b title={__sparLive.hole([props.c], (__spar0) => (__spar0 + 1))}>{__sparLive.hole([props.d], (__spar0) => (__spar0 + 2))}</b>)]",
     )
