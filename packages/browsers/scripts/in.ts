@@ -1,3 +1,5 @@
+import { mkdir, mkdtemp, rm } from "node:fs/promises"
+import { basename, join } from "node:path"
 import { engine, freePort } from "./launch.ts"
 
 const image = "mcr.microsoft.com/playwright:v1.65.1-noble"
@@ -37,11 +39,76 @@ const listening = async (left: number): Promise<boolean> => {
   return listening(left - 1)
 }
 
-const onHost = (extra: Readonly<Record<string, string>>): Promise<number> =>
+type Extra = Readonly<Record<string, string>>
+
+const script = command.find((part) => part.startsWith("scripts/"))
+
+const limit = Number(Bun.env["SPAR_BROWSER_LIMIT_SECONDS"] ?? "480")
+
+const plainly = (extra: Extra): Promise<number> =>
   Bun.spawn(command, {
     stdio: ["inherit", "inherit", "inherit"],
     env: { ...Bun.env, ...extra },
   }).exited
+
+const folderFor = async (check: string): Promise<string> => {
+  const failed = join(process.cwd(), "artifacts", "failed")
+
+  await mkdir(failed, { recursive: true })
+
+  return mkdtemp(join(failed, `${basename(check, ".ts")}-${engine()}-`))
+}
+
+const stoppedAt = async (
+  child: Bun.Subprocess,
+  seconds: number,
+  said: (line: string) => unknown,
+): Promise<void> => {
+  await Bun.sleep(seconds * 1000)
+  said(`Still running after ${seconds} seconds, so it was stopped`)
+  child.kill("SIGTERM")
+  await Bun.sleep(30_000)
+  child.kill("SIGKILL")
+}
+
+const withEvidence = async (check: string, extra: Extra): Promise<number> => {
+  const folder = await folderFor(check)
+  const output = Bun.file(join(folder, "output.log")).writer()
+  const child = Bun.spawn(command, {
+    stdio: ["inherit", "pipe", "pipe"],
+    env: { ...Bun.env, ...extra, SPAR_BROWSER_EVIDENCE: folder },
+  })
+  const shown = (to: NodeJS.WriteStream) =>
+    new WritableStream<Uint8Array>({
+      write: async (chunk) => {
+        to.write(chunk)
+        await output.write(chunk)
+        await output.flush()
+      },
+    })
+  const streamed = Promise.all([
+    child.stdout.pipeTo(shown(process.stdout)),
+    child.stderr.pipeTo(shown(process.stderr)),
+  ])
+
+  void stoppedAt(child, limit, (line) => {
+    console.error(line)
+    void output.write(`${line}\n`)
+  })
+
+  const code = await child.exited
+
+  await Promise.race([streamed, Bun.sleep(2000)])
+  await output.end()
+
+  if (code === 0) await rm(folder, { recursive: true, force: true })
+  else console.error(`Output, traces and screenshots are in ${folder}`)
+
+  return code
+}
+
+const onHost = (extra: Extra): Promise<number> =>
+  script === undefined ? plainly(extra) : withEvidence(script, extra)
 
 const withServerFrom = async (
   program: Runtime,

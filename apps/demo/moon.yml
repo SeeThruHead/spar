@@ -27,6 +27,14 @@ tasks:
   browser:
     command: bun ../../packages/browsers/scripts/in.ts bun scripts/browser-test.ts
     deps: [build]
-    inputs: ["src/**/*", "scripts/**/*", "index.html", "@group(upstream)", "$SPAR_BROWSER"]
+    inputs:
+      [
+        "src/**/*",
+        "scripts/**/*",
+        "index.html",
+        "@group(upstream)",
+        "/packages/browsers/scripts/**/*",
+        "$SPAR_BROWSER",
+      ]
   check:
     deps: [typecheck, lint, format, proofs]

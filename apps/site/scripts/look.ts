@@ -1,5 +1,5 @@
 import { Glob } from "bun"
-import { chromium } from "playwright"
+import { launch } from "@spar/browsers"
 import type { Browser, Page } from "playwright"
 import { entries } from "../src/nav.ts"
 import type { Entry } from "../src/nav.ts"
@@ -241,7 +241,7 @@ const everyPage = async (browser: Browser, origin: string): Promise<ReadonlyArra
 }
 
 const server = await start(0, "127.0.0.1")
-const browser = await chromium.launch()
+const browser = await launch()
 const problems = await sizes
   .reduce<Promise<ReadonlyArray<string>>>(
     (all, size) =>
