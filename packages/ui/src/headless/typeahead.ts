@@ -26,6 +26,13 @@ export const foundFrom = (
   )
 }
 
+const continued = (
+  labels: ReadonlyArray<string>,
+  typed: string,
+  key: string,
+  index: number,
+): string => (Option.isSome(foundFrom(labels, typed, index)) ? typed : key)
+
 export const typeahead = Effect.fnUntraced(function* (
   labels: ReadonlyArray<string>,
   go: (index: number) => Action,
@@ -38,8 +45,10 @@ export const typeahead = Effect.fnUntraced(function* (
     if (!isTyped(event)) return []
 
     return Effect.gen(function* () {
-      const now = yield* Ref.updateAndGet(typed, (before) => before + event.key)
+      const before = yield* Ref.get(typed)
+      const now = continued(labels, before + event.key, event.key, index)
 
+      yield* Ref.set(typed, now)
       yield* FiberHandle.run(forgetting, forget)
 
       return Option.match(foundFrom(labels, now, index), { onNone: () => [], onSome: go })

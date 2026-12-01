@@ -35,6 +35,7 @@ import {
 } from "./MenuStories.tsx"
 import { ControlledStory, HeadlessStory } from "./HeadlessStories.tsx"
 import { FullMenuStory } from "./FullMenuStories.tsx"
+import { ListStory } from "./ListStories.tsx"
 import { PleatStory, TwinsStory } from "./PleatStories.tsx"
 import { ChannelStory } from "./ChannelStories.tsx"
 import { HostStory } from "./HostStories.tsx"
@@ -91,6 +92,7 @@ const contextMenu = Router.route("/context-menu")
 const headless = Router.route("/headless")
 const channels = Router.route("/channels")
 const fullMenu = Router.route("/full-menu")
+const lists = Router.route("/lists")
 const pleat = Router.route("/pleat")
 const twins = Router.route("/twins")
 const host = Router.route("/host")
@@ -152,6 +154,7 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Context menu", link: router.link(contextMenu, {}) }),
       LinkView({ title: "Headless", link: router.link(headless, {}) }),
       LinkView({ title: "Host", link: router.link(host, {}) }),
+      LinkView({ title: "Lists", link: router.link(lists, {}) }),
       LinkView({ title: "Full menu", link: router.link(fullMenu, {}) }),
       LinkView({ title: "Pleat", link: router.link(pleat, {}) }),
       LinkView({ title: "Twins", link: router.link(twins, {}) }),
@@ -209,6 +212,7 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(headless, HeadlessStory),
         Router.on(channels, ChannelStory),
         Router.on(fullMenu, FullMenuStory),
+        Router.on(lists, ListStory),
         Router.on(pleat, PleatStory),
         Router.on(twins, TwinsStory),
         Router.on(host, HostStory),

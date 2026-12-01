@@ -179,6 +179,70 @@ const SurfaceTwins = () => (
         A
       </li>
     </ul>
+    <ul class="spar-menu spar-listbox" role="presentation" aria-multiselectable={true}>
+      <li use={kit("option of several")} role="option" aria-selected={true}>
+        A
+      </li>
+      <li use={kit("option off")} role="option" aria-selected={false} aria-disabled={true}>
+        B
+      </li>
+      <li use={kit("option marked")} role="option" aria-selected={false} data-highlighted="">
+        C
+      </li>
+    </ul>
+    <ul class={css(Look.Listbox.popup)} role="presentation">
+      <li
+        use={pleat("option of several")}
+        class={css(Look.Listbox.optionOfSeveral)}
+        aria-selected={true}
+      >
+        A
+      </li>
+      <li
+        use={pleat("option off")}
+        class={css(Look.Listbox.optionOfSeveral)}
+        aria-selected={false}
+        aria-disabled={true}
+      >
+        B
+      </li>
+      <li
+        use={pleat("option marked")}
+        class={css(Look.Listbox.optionOfSeveral)}
+        aria-selected={false}
+        data-highlighted=""
+      >
+        C
+      </li>
+    </ul>
+    <span use={kit("chips")} class="spar-anchor spar-chips">
+      <span use={kit("chip")} class="spar-chip">
+        A
+        <button use={kit("chip remove")} type="button">
+          B
+        </button>
+      </span>
+      <button use={kit("clear")} type="button" class="spar-combobox-clear">
+        C
+      </button>
+      <span use={kit("combobox status")} class="spar-combobox-status">
+        D
+      </span>
+    </span>
+    <span use={pleat("chips")} class={css(Look.Combobox.chips)}>
+      <span use={pleat("chip")} class={css(Look.Combobox.chip)}>
+        A
+        <button use={pleat("chip remove")} type="button" class={css(Look.Combobox.remove)}>
+          B
+        </button>
+      </span>
+      <button use={pleat("clear")} type="button" class={css(Look.Combobox.clear)}>
+        C
+      </button>
+      <span use={pleat("combobox status")} class={css(Look.Combobox.status)}>
+        D
+      </span>
+    </span>
     <ul use={kit("menubar")} class="spar-menubar">
       <li>A</li>
     </ul>

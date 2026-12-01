@@ -762,13 +762,20 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, a part for the button it describes (`use={tip.trigger}`), and `bubble`,
   an element to put next to it. Shown on hover and on focus, put away on leave, blur or Escape.
-- `Listbox` (`label`, `name`, `choices`, `value`, `onChange`): a select drawn by the kit, for when
-  the native control will not do. Arrow keys, Home, End, typing a first letter, Enter or Space to
-  choose, and a hidden input so it posts with a form. `Select` stays the native control.
+- `Listbox` (`label`, `name`, `choices`, `value`, `onChange`, `placeholder?`): a select drawn by the kit, for
+  when the native control will not do. Arrow keys, Home, End, typing the start of a label, Enter or Space to
+  choose, and a hidden input so it posts with a form. Typing on the closed button chooses. `Select` stays the
+  native control.
+- A choice is `{ value, label, group?, disabled? }`. Groups are shown in the order the first of each comes, and
+  those in none together.
 - `Combobox` (`label`, `name`, `choices`, `value`, `onChange`): a text box whose typing narrows
   the choices shown below it. Focus stays in the box: the arrow keys mark an option (named by
-  `aria-activedescendant`), Enter or a click takes it, Escape closes the list. A hidden input
-  posts the chosen value.
+  `aria-activedescendant`), Enter or a click takes it, Escape closes the list. A button clears it, and a hidden
+  input posts the chosen value. `filter(choice, typed)` says what is found; without it a label is found by what
+  is in it, accents and case aside, with the letters of `locale`. `empty` is what is said when nothing is.
+- `MultiListbox` and `MultiCombobox` are the same with a list for `value`: they stay open while values are
+  ticked and unticked, and post an input for each. `MultiCombobox` shows each as a chip with a button to
+  remove it; Backspace in the empty box removes the last.
 - `Calendar` (`label`, `value`, `onChange`): a month as a grid of days, weeks starting on
   Sunday. Days are `YYYY-MM-DD` strings. One day takes Tab; the arrow keys move a day or a week,
   Home and End go to the ends of the week, Page Up and Page Down change the month, and crossing
@@ -822,7 +829,7 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   over one text input, so pasting, autofill and screen readers work as in any input.
 - `DateField` (`id`, `label`, `name`, `locale`, `value`, `onChange`): a date typed in its locale's order, or
   as `YYYY-MM-DD`, kept when it is left or Enter is pressed.
-- `Autocomplete` (`label`, `name`, `suggestions`, `value`): a text input that suggests, and keeps whatever
+- `Autocomplete` (`label`, `name`, `suggestions`, `value`, and `Combobox`'s `filter`, `locale` and `empty`): a text input that suggests, and keeps whatever
   was typed.
 - `Collapsible` (`id`, `label`, `startsOpen`, `content`): a button that shows and hides what is under it.
 - `Menubar` (`label`, `menus`): a row of menus as one stop for Tab. The arrow keys move along it, and

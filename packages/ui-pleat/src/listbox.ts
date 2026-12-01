@@ -1,6 +1,5 @@
 import { Style, When } from "@pleat/core"
 import * as Button from "./button.ts"
-import * as Menu from "./menu.ts"
 import { inner, tall } from "./shared.ts"
 import { tokens } from "./theme.ts"
 
@@ -10,7 +9,7 @@ export const trigger = Style.mergeAll([
   Style.make({}).pipe(Style.when(When.after, { content: '" ▾"' })),
 ])
 
-export const popup = Menu.popup
+export { group, label, popup } from "./menu.ts"
 
 export const option = Style.make({
   display: "flex",
@@ -23,5 +22,13 @@ export const option = Style.make({
 }).pipe(
   Style.when(When.hover, { backgroundColor: tokens.color.raised }),
   Style.when(When.focus, { backgroundColor: tokens.color.raised }),
+  Style.when(When.data("highlighted"), { backgroundColor: tokens.color.raised }),
   Style.when(When.selected, { fontWeight: 600 }),
+  Style.when(When.aria("disabled", "true"), { color: tokens.color.muted, cursor: "default" }),
+)
+
+export const optionOfSeveral = Style.make({}).pipe(
+  Style.when(When.before, { content: '""', display: "inline-block", inlineSize: "1.25rem" }),
+  Style.when(When.all(When.selected, When.before), { content: '"✓"' }),
+  (tick) => Style.merge(option, tick),
 )

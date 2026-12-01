@@ -177,6 +177,7 @@ describe("listboxes", () => {
       yield* focused("Large")
       yield* key("s")
       yield* focused("Small")
+      yield* Effect.sleep("700 millis")
       yield* key("m")
       yield* focused("Medium")
       yield* key("s")

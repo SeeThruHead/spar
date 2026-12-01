@@ -575,6 +575,72 @@
   font-weight: 600;
 }
 
+.spar-listbox [role="option"][data-highlighted] {
+  background: var(--spar-raised);
+}
+
+.spar-listbox [role="option"][aria-disabled="true"] {
+  color: var(--spar-muted);
+  cursor: default;
+}
+
+.spar-listbox[aria-multiselectable="true"] [role="option"]::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1.25rem;
+}
+
+.spar-listbox[aria-multiselectable="true"] [role="option"][aria-selected="true"]::before {
+  content: "✓";
+}
+
+.spar-combobox-clear,
+.spar-chip button {
+  font: inherit;
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--spar-radius) - 2px);
+  background: transparent;
+  color: var(--spar-muted);
+  cursor: pointer;
+}
+
+.spar-combobox-clear[hidden] {
+  display: none;
+}
+
+.spar-combobox-clear:focus-visible,
+.spar-chip button:focus-visible {
+  outline: 2px solid var(--spar-focus);
+  outline-offset: 1px;
+}
+
+.spar-combobox-status {
+  color: var(--spar-muted);
+  font-size: 0.875rem;
+}
+
+.spar-anchor.spar-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-inline-size: 100%;
+}
+
+.spar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline-start: 0.5rem;
+  border: 1px solid var(--spar-line);
+  border-radius: var(--spar-radius);
+  background: var(--spar-raised);
+  font-size: 0.875rem;
+}
+
 .spar-listbox-button::after {
   content: " ▾";
 }
