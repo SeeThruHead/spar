@@ -52,6 +52,7 @@ export type Entry<A, E> = {
   readonly spanId: string
   readonly unusedSince: number | null
   readonly guessed?: boolean
+  readonly outdated?: boolean
 }
 
 const answeredWith = <A, E>(held: Entry<A, E>, value: A | null, at: number): Entry<A, E> =>
@@ -234,12 +235,36 @@ const counted = (users: Users, name: string, by: number): number => {
   return next
 }
 
+const outdated = <A, E>(held: Entry<A, E>): Entry<A, E> =>
+  held.status === "loading"
+    ? { ...held, loadedAt: null, outdated: true }
+    : { ...held, loadedAt: null }
+
+const askedAgain = <A, E>(held: Entry<A, E>): Entry<A, E> => {
+  if (held.outdated !== true) return held
+  if (held.unusedSince !== null) return { ...held, loadedAt: null, outdated: false }
+
+  return {
+    ...held,
+    status: "loading",
+    loadedAt: null,
+    request: held.request + 1,
+    outdated: false,
+    guessed: false,
+  }
+}
+
+const isLoading = <A, E>(held: Entry<A, E> | undefined, request: number): boolean =>
+  held?.status === "loading" && held.request === request
+
 const answered = <A, E>(
   state: State<A, E>,
   answer: { readonly key: string; readonly request: number },
   change: (before: Entry<A, E>) => Entry<A, E>,
 ): State<A, E> =>
-  state.entries[answer.key]?.request === answer.request ? settled(state, answer.key, change) : state
+  state.entries[answer.key]?.request === answer.request
+    ? settled(state, answer.key, (held) => askedAgain(change(held)))
+    : state
 
 const settled = <A, E>(
   state: State<A, E>,
@@ -330,6 +355,7 @@ export const Tag =
       spanId: Schema.String,
       unusedSince: Schema.NullOr(Schema.Finite),
       guessed: Schema.optionalKey(Schema.Boolean),
+      outdated: Schema.optionalKey(Schema.Boolean),
     })
     const state: Schema.Codec<State<A, E>, unknown> = Schema.Struct({
       entries: Schema.Record(Schema.String, entry),
@@ -432,7 +458,7 @@ export const Tag =
           }),
         ),
         invalidated: Store.action(Schema.Void, (before: State<A, E>): State<A, E> => ({
-          entries: Record.map(before.entries, (held) => ({ ...held, loadedAt: null })),
+          entries: Record.map(before.entries, outdated),
         })),
       },
       selectors: {
@@ -501,6 +527,15 @@ export const Tag =
           onSuccess: (value) => arrived(store, asked.key, request, value),
         },
       )
+    const loading = (store: Held, asked: Asked, request: number): Effect.Effect<void, never, R> =>
+      Effect.andThen(
+        Effect.scoped(Effect.annotateSpans(fetched(store, asked, request), "spar.kind", "data")),
+        Effect.flatMap(store.state.get, (now) =>
+          isLoading(now.entries[asked.key], request + 1)
+            ? loading(store, asked, request + 1)
+            : Effect.void,
+        ),
+      )
     const begun = Effect.fnUntraced(function* (
       store: Held,
       asked: Asked,
@@ -518,10 +553,7 @@ export const Tag =
       yield* forkedIn(
         runner.loads,
         asked.key,
-        Effect.provide(
-          Effect.scoped(Effect.annotateSpans(fetched(store, asked, request), "spar.kind", "data")),
-          runner.context,
-        ),
+        Effect.provide(loading(store, asked, request), runner.context),
       )
     })
     const released = Effect.fnUntraced(function* (store: Held, name: string, at: number) {
@@ -837,11 +869,13 @@ export const Tag =
     })
     const invalidate = Effect.gen(function* () {
       const store = yield* Effect.service(base)
-      const before = yield* store.state.get
 
       yield* store.commands.invalidated()
+
+      const now = yield* store.state.get
+
       yield* Effect.forEach(
-        Record.toEntries(before.entries).filter(([, held]) => held.unusedSince === null),
+        Record.toEntries(now.entries).filter(([, held]) => held.unusedSince === null),
         ([name, held]) =>
           begun(store, { key: name, input: held.input }, null, { traceId: "", spanId: "" }),
         { discard: true },
