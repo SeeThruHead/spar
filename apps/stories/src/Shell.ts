@@ -36,6 +36,7 @@ import {
 import { ControlledStory, HeadlessStory } from "./HeadlessStories.tsx"
 import { FullMenuStory } from "./FullMenuStories.tsx"
 import { PleatStory, TwinsStory } from "./PleatStories.tsx"
+import { ChannelStory } from "./ChannelStories.tsx"
 import { HostStory } from "./HostStories.tsx"
 import {
   DateRangePickerStory,
@@ -88,6 +89,7 @@ const breadcrumb = Router.route("/breadcrumb")
 const pagination = Router.route("/pagination")
 const contextMenu = Router.route("/context-menu")
 const headless = Router.route("/headless")
+const channels = Router.route("/channels")
 const fullMenu = Router.route("/full-menu")
 const pleat = Router.route("/pleat")
 const twins = Router.route("/twins")
@@ -153,6 +155,7 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Full menu", link: router.link(fullMenu, {}) }),
       LinkView({ title: "Pleat", link: router.link(pleat, {}) }),
       LinkView({ title: "Twins", link: router.link(twins, {}) }),
+      LinkView({ title: "Channels", link: router.link(channels, {}) }),
       LinkView({ title: "Controlled", link: router.link(controlled, {}) }),
       LinkView({ title: "Navigation menu", link: router.link(navigationMenu, {}) }),
       LinkView({ title: "Toolbar", link: router.link(toolbar, {}) }),
@@ -204,6 +207,7 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(pagination, PaginationStory),
         Router.on(contextMenu, ContextMenuStory),
         Router.on(headless, HeadlessStory),
+        Router.on(channels, ChannelStory),
         Router.on(fullMenu, FullMenuStory),
         Router.on(pleat, PleatStory),
         Router.on(twins, TwinsStory),
