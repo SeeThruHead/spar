@@ -2155,16 +2155,16 @@ both in a real browser.)
 Server data lives in a store. `Query.Tag` declares one: it is a `Store.Tag` underneath, so it is
 in the log, the devtools and the traces like any other.
 
-| Function                                                                       | What it does                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Query.Tag<Self>()(key, { input, success, failure, load, staleAfter, retry })` | Declares the query: Schemas for its input, what it loads and how it fails, `load(input)`, how long an answer stays fresh (500 ms unless set; `"0 millis"` asks again every time), and a schedule to try again on before it counts as failed. |
-| `Self.ask(input)`                                                              | Declares, in a component's Effect, that this input is needed. Returns a handle at once.                                                                                                                                                      |
-| `Self.read(input)`                                                             | The loaded value for an input, or null. For another store's after-effect.                                                                                                                                                                    |
-| `Self.live`                                                                    | Its layer, for the whole app.                                                                                                                                                                                                                |
-| `Self.beside(component)`                                                       | The query beside one component, as `.with` does for a store.                                                                                                                                                                                 |
-| `Self.invalidate`                                                              | An Effect: load again what a component is using. What none is using is loaded when it is next asked for. What is loading now is loaded once more after it, so what was saved meanwhile is seen.                                              |
-| `Self.patch(input, change)`                                                    | An Effect: change the loaded value for `input` at once. `Self.sending` pairs it with a send; use it alone for a change that is not sent.                                                                                                     |
-| `Self.sending(channel, payload, { input, patch, send })`                       | An optimistic update, declared once in a layer. Returns `(payload) => Effect`: it patches the value for `input(payload)` at once and queues `send` in the outbox, and the query loads again when the send succeeds or the outbox gives up.   |
+| Function                                                                       | What it does                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Query.Tag<Self>()(key, { input, success, failure, load, staleAfter, retry })` | Declares the query: Schemas for its input, what it loads and how it fails, `load(input)`, how long an answer stays fresh (500 ms unless set; `"0 millis"` asks again every time), and a schedule to try again on before it counts as failed.                               |
+| `Self.ask(input)`                                                              | Declares, in a component's Effect, that this input is needed. Returns a handle at once.                                                                                                                                                                                    |
+| `Self.read(input)`                                                             | The loaded value for an input, or null. For another store's after-effect.                                                                                                                                                                                                  |
+| `Self.live`                                                                    | Its layer, for the whole app.                                                                                                                                                                                                                                              |
+| `Self.beside(component)`                                                       | The query beside one component, as `.with` does for a store.                                                                                                                                                                                                               |
+| `Self.invalidate`                                                              | An Effect: load again what a component is using. What none is using is loaded when it is next asked for. What is loading now is loaded once more after it, so what was saved meanwhile is seen. From the query's own load it is refused (`SPAR_QUERY_INVALIDATES_ITSELF`). |
+| `Self.patch(input, change)`                                                    | An Effect: change the loaded value for `input` at once. `Self.sending` pairs it with a send; use it alone for a change that is not sent.                                                                                                                                   |
+| `Self.sending(channel, payload, { input, patch, send })`                       | An optimistic update, declared once in a layer. Returns `(payload) => Effect`: it patches the value for `input(payload)` at once and queues `send` in the outbox, and the query loads again when the send succeeds or the outbox gives up.                                 |
 
 `ask` takes a plain value, a reactive value, or a reactive `Option` (`Schema.Void` as the input
 means no argument). The handle has `result` and `refetch`. `result` is a reactive
@@ -5341,6 +5341,14 @@ Reported by: The running app: an error's message, or an entry in the log.
 The same request was made again while an identical one was still on its way.
 
 Fix: Load it once with a Query and let each component that needs it ask for it (yield* TheQuery.ask(input)): one request runs for each input and everyone shares the answer. Do not fetch in a component and pass the data down, and do not fetch the same thing once in each row.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
+#### SPAR_QUERY_INVALIDATES_ITSELF
+
+A query was invalidated by its own load, which would load it again without end. That invalidate was refused: nothing was loaded again.
+
+Fix: Take the invalidate out of the load, and out of what the load calls. Invalidate after a save, in the service method that saves. To load again as time passes, give the query refetchEvery.
 
 Reported by: The running app: an error's message, or an entry in the log.
 

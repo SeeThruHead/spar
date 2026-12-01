@@ -168,6 +168,14 @@ Fix: Load it once with a Query and let each component that needs it ask for it (
 
 Reported by: The running app: an error's message, or an entry in the log.
 
+### SPAR_QUERY_INVALIDATES_ITSELF
+
+A query was invalidated by its own load, which would load it again without end. That invalidate was refused: nothing was loaded again.
+
+Fix: Take the invalidate out of the load, and out of what the load calls. Invalidate after a save, in the service method that saves. To load again as time passes, give the query refetchEvery.
+
+Reported by: The running app: an error's message, or an entry in the log.
+
 ### SPAR_TYPING_REPLACED
 
 A field the user typed in was given a different value by something that began before their last keystroke, so what they typed since was replaced.
