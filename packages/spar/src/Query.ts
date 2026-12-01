@@ -54,7 +54,7 @@ export type Entry<A, E> = {
   readonly guessed?: boolean
 }
 
-const answeredWith = <A, E>(held: Entry<A, E>, value: A, at: number): Entry<A, E> =>
+const answeredWith = <A, E>(held: Entry<A, E>, value: A | null, at: number): Entry<A, E> =>
   held.guessed === true
     ? { ...held, status: "loaded", error: null, loadedAt: null, guessed: false }
     : { ...held, status: "loaded", value, error: null, loadedAt: at }
@@ -95,6 +95,43 @@ export const valueOr = <A, E>(
     ),
   )
 
+const sameHeld = <A>(one: Option.Option<A>, other: Option.Option<A>): boolean => {
+  if (one._tag !== other._tag) return false
+
+  return Object.is(Option.getOrUndefined(one), Option.getOrUndefined(other))
+}
+
+const sameAnswer = <A, E>(
+  one: AsyncResult.AsyncResult<A, E>,
+  other: AsyncResult.AsyncResult<A, E>,
+): boolean => {
+  if (!sameHeld(AsyncResult.value(one), AsyncResult.value(other))) return false
+
+  return sameHeld(AsyncResult.error(one), AsyncResult.error(other))
+}
+
+const sameItems = <A>(one: ReadonlyArray<A>, other: ReadonlyArray<A>): boolean =>
+  one.length === other.length && one.every((item, index) => Object.is(item, other[index]))
+
+const steady = <A, B>(
+  isSame: (one: A, other: A) => boolean,
+  say: (value: A) => B,
+): ((value: A) => B) => {
+  type Said = { readonly value: A; readonly words: B }
+  const last = Cell.make<Option.Option<Said>>(Option.none())
+
+  return (value) => {
+    const said = Option.getOrElse(
+      Option.filter(last.read(), (before) => isSame(before.value, value)),
+      () => ({ value, words: say(value) }),
+    )
+
+    last.write(Option.some(said))
+
+    return said.words
+  }
+}
+
 export const shown = <A, E, B>(
   handle: Handle<A, E>,
   cases: {
@@ -103,8 +140,8 @@ export const shown = <A, E, B>(
     readonly stale?: (value: A, error: E) => B
     readonly loaded: (value: A) => B
   },
-): Reactive<B> =>
-  map(handle.result, (result) =>
+): Reactive<B> => {
+  const said = steady(sameAnswer<A, E>, (result) =>
     Option.match(AsyncResult.error(result), {
       onSome: (error) =>
         Option.getOrElse(
@@ -122,6 +159,9 @@ export const shown = <A, E, B>(
         }),
     }),
   )
+
+  return map(handle.result, said)
+}
 
 type Asked = { readonly key: string; readonly input: Schema.Json }
 
@@ -261,6 +301,7 @@ export const Tag =
       readonly retry?: Schedule.Schedule<unknown, E>
       readonly dropAfter?: Duration.Input
       readonly keepAtMost?: number
+      readonly revision?: (value: A) => string | number
       readonly refetchEvery?: Spoken
       readonly refetchWhile?: (value: A) => boolean
       readonly debounce?: Spoken
@@ -335,6 +376,11 @@ export const Tag =
           (before: State<A, E>, answer): State<A, E> =>
             answered(before, answer, (held) => answeredWith(held, answer.value, answer.at)),
         ),
+        confirmed: Store.action(
+          Schema.Struct({ key: Schema.String, request: Schema.Int, at: Schema.Finite }),
+          (before: State<A, E>, answer): State<A, E> =>
+            answered(before, answer, (held) => answeredWith(held, held.value, answer.at)),
+        ),
         failed: Store.action(
           Schema.Struct({ key: Schema.String, request: Schema.Int, error: options.failure }),
           (before: State<A, E>, answer): State<A, E> =>
@@ -408,6 +454,43 @@ export const Tag =
     const runners = new WeakMap<object, Runner>()
     const runnerOf = (store: Held): Effect.Effect<Runner> =>
       Effect.fromNullishOr(runners.get(store)).pipe(Effect.orDie)
+    const givenFor = new WeakMap<object, A>()
+    const isSame = (one: A, other: A): boolean => {
+      if (Object.is(one, other)) return true
+
+      return options.revision !== undefined && options.revision(one) === options.revision(other)
+    }
+    const isConfirmed = (held: A | null | undefined, value: A): boolean => {
+      if (!Predicate.isObjectKeyword(held)) return false
+
+      return Option.exists(Option.fromUndefinedOr(givenFor.get(held)), (given) =>
+        isSame(given, value),
+      )
+    }
+    const remembered = (store: Held, name: string, value: A) =>
+      Effect.map(store.state.get, (now) => {
+        const held = now.entries[name]?.value
+
+        if (Predicate.isObjectKeyword(held)) givenFor.set(held, value)
+      })
+    const isTaken = (before: Entry<A, E> | undefined, request: number): boolean =>
+      before?.request === request && before.guessed !== true
+    const arrived = Effect.fnUntraced(function* (
+      store: Held,
+      name: string,
+      request: number,
+      value: A,
+    ) {
+      const at = yield* Clock.currentTimeMillis
+      const now = yield* store.state.get
+      if (isConfirmed(now.entries[name]?.value, value)) {
+        return yield* store.commands.confirmed({ key: name, request, at })
+      }
+
+      yield* store.commands.loaded({ key: name, request, value, at })
+
+      if (isTaken(now.entries[name], request)) yield* remembered(store, name, value)
+    })
     const fetched = (store: Held, asked: Asked, request: number) =>
       Effect.matchEffect(
         Effect.flatMap(Effect.orDie(Schema.decodeEffect(inputJson)(asked.input)), (input) =>
@@ -415,10 +498,7 @@ export const Tag =
         ),
         {
           onFailure: (error) => store.commands.failed({ key: asked.key, request, error }),
-          onSuccess: (value) =>
-            Effect.flatMap(Clock.currentTimeMillis, (at) =>
-              store.commands.loaded({ key: asked.key, request, value, at }),
-            ),
+          onSuccess: (value) => arrived(store, asked.key, request, value),
         },
       )
     const begun = Effect.fnUntraced(function* (
@@ -733,6 +813,7 @@ export const Tag =
           ),
           (input) => !seen[1].some((had) => nameOf(had) === nameOf(input)),
         )
+      const asBefore = steady(sameItems<A>, (all) => all)
       const seenFirst = yield* both.get
       const upcoming = Cell.make<Option.Option<I>>(following(seenFirst))
 
@@ -740,7 +821,11 @@ export const Tag =
 
       return {
         pages: map(both, (seen) =>
-          entriesOf(seen).flatMap(([, held]) => Option.toArray(Option.fromNullishOr(held?.value))),
+          asBefore(
+            entriesOf(seen).flatMap(([, held]) =>
+              Option.toArray(Option.fromNullishOr(held?.value)),
+            ),
+          ),
         ),
         loading: map(both, (seen) =>
           entriesOf(seen).some(([, held]) => held === undefined || held.status === "loading"),

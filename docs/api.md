@@ -558,7 +558,10 @@ the trace that loaded it. An entry no component is using is released, then dropp
 set); over `keepAtMost` entries (100 unless set) the longest unused are dropped at once. An entry
 in use is never dropped. `refetchEvery: "3 seconds"` asks again on a timer while any component uses
 an input and the page is shown, and `refetchWhile: (value) => boolean` only while the last value
-says so, or nothing has loaded yet. `Self.pages({ first, next })` reads a list a page at a time: `pages`,
+says so, or nothing has loaded yet. A load that gives the same object as the last one, or one with an equal
+`revision: (value) => string | number`, is not decoded again: it is logged as `confirmed`, without the value,
+and what `Query.shown`, `valueOf`, `valueOr` and `pages` give stays the same object. `result` still says it
+waits and when it loaded. The revision has to change whenever the value does. `Self.pages({ first, next })` reads a list a page at a time: `pages`,
 `loading`, `failed`, `more` and `loadMore`. (`apps/sidebar/src/People.ts`, `docs/state-and-server-data.md`)
 
 ## Backend
