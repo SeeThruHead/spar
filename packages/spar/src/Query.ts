@@ -21,6 +21,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Outbox from "./Outbox.ts"
 import { sourceOf, sourced } from "./render/build/inspect.ts"
 import { resultOf } from "./internal/queryResult.ts"
+import { noticed } from "./render/build/notice.ts"
 import { OnServer } from "./render/build/server.ts"
 import { Adopters, Expected } from "./internal/pieces.ts"
 import * as Cell from "./render/build/cell.ts"
@@ -165,6 +166,15 @@ export const shown = <A, E, B>(
 }
 
 type Asked = { readonly key: string; readonly input: Schema.Json }
+
+type Loading = { readonly store: object; readonly name: string }
+
+const LoadsAround = Context.Reference<ReadonlyArray<Loading>>("spar/internal/LoadsAround", {
+  defaultValue: () => [],
+})
+
+const pathOf = (around: ReadonlyArray<Loading>): string =>
+  around.map(({ name }) => name).join(" > ")
 
 const isFresh = <A, E>(entry: Entry<A, E>, now: number, staleAfter: number): boolean => {
   if (entry.status === "loading") return true
@@ -529,7 +539,11 @@ export const Tag =
       )
     const loading = (store: Held, asked: Asked, request: number): Effect.Effect<void, never, R> =>
       Effect.andThen(
-        Effect.scoped(Effect.annotateSpans(fetched(store, asked, request), "spar.kind", "data")),
+        Effect.updateService(
+          Effect.scoped(Effect.annotateSpans(fetched(store, asked, request), "spar.kind", "data")),
+          LoadsAround,
+          (around) => [...around, { store, name: key }],
+        ),
         Effect.flatMap(store.state.get, (now) =>
           isLoading(now.entries[asked.key], request + 1)
             ? loading(store, asked, request + 1)
@@ -869,6 +883,15 @@ export const Tag =
     })
     const invalidate = Effect.gen(function* () {
       const store = yield* Effect.service(base)
+      const around = yield* LoadsAround
+
+      if (around.some((load) => load.store === store)) {
+        return yield* noticed(
+          "SPAR_QUERY_INVALIDATES_ITSELF",
+          `${key}/invalidate`,
+          `${key} was invalidated from its own load (${pathOf(around)}), which would load it again without end. That invalidate was refused: nothing was loaded again.`,
+        )
+      }
 
       yield* store.commands.invalidated()
 

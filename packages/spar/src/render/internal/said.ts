@@ -27,6 +27,11 @@ export const atRun = {
     what: "The same request was made again while an identical one was still on its way.",
     fix: "Load it once with a Query and let each component that needs it ask for it (yield* TheQuery.ask(input)): one request runs for each input and everyone shares the answer. Do not fetch in a component and pass the data down, and do not fetch the same thing once in each row.",
   },
+  SPAR_QUERY_INVALIDATES_ITSELF: {
+    kind: "run",
+    what: "A query was invalidated by its own load, which would load it again without end. That invalidate was refused: nothing was loaded again.",
+    fix: "Take the invalidate out of the load, and out of what the load calls. Invalidate after a save, in the service method that saves. To load again as time passes, give the query refetchEvery.",
+  },
   SPAR_TYPING_REPLACED: {
     kind: "run",
     what: "A field the user typed in was given a different value by something that began before their last keystroke, so what they typed since was replaced.",

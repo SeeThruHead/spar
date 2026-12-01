@@ -126,6 +126,13 @@
     "reportedBy": "The running app: an error's message, or an entry in the log."
   },
   {
+    "code": "SPAR_QUERY_INVALIDATES_ITSELF",
+    "kind": "run",
+    "what": "A query was invalidated by its own load, which would load it again without end. That invalidate was refused: nothing was loaded again.",
+    "fix": "Take the invalidate out of the load, and out of what the load calls. Invalidate after a save, in the service method that saves. To load again as time passes, give the query refetchEvery.",
+    "reportedBy": "The running app: an error's message, or an entry in the log."
+  },
+  {
     "code": "SPAR_TYPING_REPLACED",
     "kind": "run",
     "what": "A field the user typed in was given a different value by something that began before their last keystroke, so what they typed since was replaced.",
