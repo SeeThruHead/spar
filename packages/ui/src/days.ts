@@ -6,52 +6,72 @@ const isoOf = (day: DateTime.Utc): string => DateTime.formatIsoDateUtc(day)
 
 export const monthOf = (iso: string): string => iso.slice(0, 7)
 
-const weekdayOf = (iso: string): number => DateTime.getPartUtc(dayOf(iso), "weekDay")
+const later = (iso: string, days: number): string => isoOf(DateTime.add(dayOf(iso), { days }))
 
-export const dayIn = (month: string, index: number): string => {
+const intoWeek = (iso: string, weekStart: number): number =>
+  (DateTime.getPartUtc(dayOf(iso), "weekDay") - weekStart + 7) % 7
+
+export const dayIn = (month: string, index: number, weekStart: number): string => {
   const first = `${month}-01`
 
-  return isoOf(DateTime.add(dayOf(first), { days: index - weekdayOf(first) }))
+  return later(first, index - intoWeek(first, weekStart))
 }
 
-export const gridOf = (month: string): ReadonlyArray<string> =>
-  Array.makeBy(42, (index) => dayIn(month, index))
+export const gridOf = (month: string, weekStart = 0): ReadonlyArray<string> =>
+  Array.makeBy(42, (index) => dayIn(month, index, weekStart))
 
-export const indexIn = (iso: string): number => gridOf(monthOf(iso)).indexOf(iso)
+export const indexIn = (iso: string, weekStart = 0): number =>
+  gridOf(monthOf(iso), weekStart).indexOf(iso)
 
 export const shiftedMonth = (iso: string, by: number): string =>
   isoOf(DateTime.add(dayOf(iso), { months: by }))
 
-const moves: Readonly<Record<string, (iso: string) => string>> = {
-  ArrowLeft: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: 1 })),
-  ArrowRight: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 1 })),
-  ArrowUp: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: 7 })),
-  ArrowDown: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 7 })),
-  Home: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: weekdayOf(iso) })),
-  End: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 6 - weekdayOf(iso) })),
+export const daysBetween = (from: string, to: string): ReadonlyArray<string> =>
+  Array.unfold(from, (day) => (day > to ? Option.none() : Option.some([day, later(day, 1)])))
+
+const moves: Readonly<Record<string, (iso: string, weekStart: number) => string>> = {
+  ArrowLeft: (iso) => later(iso, -1),
+  ArrowRight: (iso) => later(iso, 1),
+  ArrowUp: (iso) => later(iso, -7),
+  ArrowDown: (iso) => later(iso, 7),
+  Home: (iso, weekStart) => later(iso, -intoWeek(iso, weekStart)),
+  End: (iso, weekStart) => later(iso, 6 - intoWeek(iso, weekStart)),
   PageUp: (iso) => shiftedMonth(iso, -1),
   PageDown: (iso) => shiftedMonth(iso, 1),
 }
 
-export const movedBy = (key: string, iso: string): Option.Option<string> =>
-  Option.map(Option.fromNullishOr(moves[key]), (move) => move(iso))
+export const movedBy = (key: string, iso: string, weekStart = 0): Option.Option<string> =>
+  Option.map(Option.fromNullishOr(moves[key]), (move) => move(iso, weekStart))
 
-export const monthTitle = (month: string): string =>
-  DateTime.formatUtc(dayOf(`${month}-01`), {
-    locale: "en-US",
-    month: "long",
-    year: "numeric",
-  })
+export const monthTitle = (month: string, locale = "en-US"): string =>
+  DateTime.formatUtc(dayOf(`${month}-01`), { locale, month: "long", year: "numeric" })
 
-export const dayTitle = (iso: string): string =>
+export const dayTitle = (iso: string, locale = "en-US"): string =>
   DateTime.formatUtc(dayOf(iso), {
-    locale: "en-US",
+    locale,
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   })
 
-export const dayNumber = (iso: string): string => String(Number(iso.slice(8, 10)))
+export const dayNumber = (iso: string, locale: string): string =>
+  new Intl.NumberFormat(locale).format(Number(iso.slice(8, 10)))
 
-export const isoDay = (day: DateTime.DateTime): string => isoOf(DateTime.toUtc(day))
+const aSunday = "2026-11-01"
+
+export const weekdays = (
+  locale: string,
+  weekStart: number,
+): ReadonlyArray<{ readonly long: string; readonly short: string }> =>
+  Array.makeBy(7, (index) => {
+    const day = dayOf(later(aSunday, weekStart + index))
+
+    return {
+      long: DateTime.formatUtc(day, { locale, weekday: "long" }),
+      short: DateTime.formatUtc(day, { locale, weekday: "short" }),
+    }
+  })
+
+export const isoDay = (now: DateTime.DateTime, zone: DateTime.TimeZone): string =>
+  DateTime.formatIsoDate(DateTime.setZone(now, zone))

@@ -931,6 +931,31 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/calendar-options",
+    title: "Calendar options",
+    play: async (page) => {
+      await page.getByRole("button", { name: "Donnerstag, 12. November 2026" }).first().focus()
+      await page.keyboard.press("ArrowUp")
+      await dayHasFocus(page, "Dienstag, 10. November 2026")
+      await page.keyboard.press("PageDown")
+      await dayHasFocus(page, "Donnerstag, 10. Dezember 2026")
+      await page.keyboard.press("PageDown")
+      await dayHasFocus(page, "Sonntag, 20. Dezember 2026")
+      await page.getByRole("button", { name: "Nächster Monat", disabled: true }).waitFor()
+      await page.keyboard.press("Enter")
+      await shows(page, "The day", "2026-12-20")
+      await page.getByRole("button", { name: "Tuesday, November 24, 2026" }).click()
+      await page.getByRole("button", { name: "Saturday, November 28, 2026" }).click()
+      await shows(page, "The days", "2026-11-02 2026-11-03")
+      await page.getByRole("button", { name: "Monday, November 30, 2026" }).click()
+      await shows(page, "The days", "2026-11-28 2026-11-30")
+      await page.getByRole("button", { name: /^Termin:/ }).click()
+      await page.getByRole("dialog", { name: "Termin" }).waitFor()
+      await dayHasFocus(page, "Sonntag, 20. Dezember 2026")
+      await staysOnScreen(page, "dialog")
+    },
+  },
+  {
     path: "/lists",
     title: "Lists",
     play: async (page) => {

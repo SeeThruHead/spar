@@ -776,11 +776,15 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 - `MultiListbox` and `MultiCombobox` are the same with a list for `value`: they stay open while values are
   ticked and unticked, and post an input for each. `MultiCombobox` shows each as a chip with a button to
   remove it; Backspace in the empty box removes the last.
-- `Calendar` (`label`, `value`, `onChange`): a month as a grid of days, weeks starting on
-  Sunday. Days are `YYYY-MM-DD` strings. One day takes Tab; the arrow keys move a day or a week,
-  Home and End go to the ends of the week, Page Up and Page Down change the month, and crossing
-  a month's edge turns the page. Enter, Space or a press picks the day. With no value it opens on
-  today, read from Effect's `Clock`. `autoFocus` puts focus on that day when it mounts.
+- `Calendar` (`label`, `value`, `onChange`, `dates?`): a month as a grid of days. Days are `YYYY-MM-DD`
+  strings. One day takes Tab; the arrow keys move a day or a week, Home and End go to the ends of the week, Page Up
+  and Page Down change the month, and crossing a month's edge turns the page. Enter, Space or a press picks the
+  day. With no value it opens on today, read from Effect's `Clock`, in the app's `DateTime.CurrentTimeZone` or
+  else the browser's own zone. `autoFocus` puts focus on that day when it mounts.
+- `dates` is taken by `Calendar`, `RangeCalendar`, `DatePicker` and `DateRangePicker`: `locale` (US English),
+  `weekStart` (0, Sunday), `min` and `max`, `isUnavailable(day)`, and `words` for what the buttons say. The
+  focus and the months stay between `min` and `max`. It goes over an unavailable day, which is not given, and a
+  range does not reach over one: picking past it starts again from there.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.

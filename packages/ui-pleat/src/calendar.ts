@@ -44,6 +44,12 @@ export const day = Style.make({
 }).pipe(
   Style.when(When.hover, { borderColor: tokens.color.line }),
   Style.when(When.data("outside"), { color: tokens.color.muted }),
+  Style.when(When.aria("disabled", "true"), {
+    color: tokens.color.muted,
+    textDecoration: "line-through",
+    cursor: "default",
+  }),
+  Style.when(When.all(When.hover, When.aria("disabled", "true")), { borderColor: "transparent" }),
   Style.when(When.within(here, When.selected), {
     backgroundColor: tokens.color.accent,
     color: tokens.color.onAccent,

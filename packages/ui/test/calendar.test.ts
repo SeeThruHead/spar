@@ -1,7 +1,8 @@
 import { UiState, View } from "spar"
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
-import { Effect, Option, Schema } from "effect"
+import { DateTime, Effect, Option, Schema } from "effect"
+import { TestClock } from "effect/testing"
 import * as Testing from "spar/testing"
 import { gridOf, indexIn, monthTitle, movedBy } from "../src/days.ts"
 import { shownDay } from "../src/headless/DatePicker.ts"
@@ -153,6 +154,7 @@ describe("calendars", () => {
 
   it.effect("with nothing picked, it opens on today", () =>
     Effect.gen(function* () {
+      yield* TestClock.adjust("12 hours")
       yield* Testing.mount(Kit(""))
       yield* Testing.find("grid", "January 1970")
 
@@ -160,5 +162,17 @@ describe("calendars", () => {
         screen.getByRole("button", { name: "Thursday, January 1, 1970" }).getAttribute("tabindex"),
       ).toBe("0")
     }),
+  )
+
+  it.effect("today is as it is in the app's time zone, when it has one", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("20 hours")
+      yield* Testing.mount(Kit(""))
+      yield* Testing.find("grid", "January 1970")
+
+      expect(
+        screen.getByRole("button", { name: "Friday, January 2, 1970" }).getAttribute("tabindex"),
+      ).toBe("0")
+    }).pipe(Effect.provide(DateTime.layerCurrentZoneNamed("Asia/Tokyo"))),
   )
 })

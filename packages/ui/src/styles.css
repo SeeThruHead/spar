@@ -219,6 +219,21 @@
   color: var(--spar-muted);
 }
 
+.spar-day[aria-disabled="true"] {
+  color: var(--spar-muted);
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.spar-day[aria-disabled="true"]:hover {
+  border-color: transparent;
+}
+
+.spar-calendar-head [aria-disabled="true"] {
+  color: var(--spar-muted);
+  cursor: default;
+}
+
 [aria-selected="true"] > .spar-day {
   background: var(--spar-accent);
   color: var(--spar-on-accent);

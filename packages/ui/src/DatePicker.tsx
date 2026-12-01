@@ -3,6 +3,7 @@ import { Held, Props, View } from "spar"
 import type { Action, Reactive } from "spar"
 import { Calendar } from "./Calendar.tsx"
 import * as Headless from "./headless/DatePicker.ts"
+import { Dates } from "./headless/Dates.ts"
 
 const Panel = pipe(
   Effect.fn("DatePickerPanel")(
@@ -13,6 +14,7 @@ const Panel = pipe(
       return {
         popup,
         label: picker.label,
+        dates: picker.dates,
         value,
         onPick: (next: string) => onAsk(next, "choose"),
       }
@@ -24,6 +26,7 @@ const Panel = pipe(
             label={props.label}
             value={View.live(props.value)}
             autoFocus={true}
+            dates={props.dates}
             onChange={props.onPick}
           />
         </div>
@@ -40,12 +43,14 @@ export const DatePicker = Effect.fn("DatePicker")(
     readonly name: string
     readonly value: Reactive.Reactive<string>
     readonly onChange: (given: string) => Action
+    readonly dates?: Dates
     readonly open?: Held.Given<boolean>
   }) {
     const picker = yield* Headless.make({
       label: props.label,
       name: props.name,
       value: { value: props.value, onAsk: props.onChange },
+      dates: props.dates ?? {},
       open: props.open ?? null,
     })
 
@@ -70,6 +75,7 @@ export const DatePicker = Effect.fn("DatePicker")(
     name: Schema.String,
     value: Props.Reactive(Schema.String),
     onChange: Props.Callback(Schema.String),
+    dates: Schema.optionalKey(Dates),
     open: Schema.optionalKey(Held.Given(Schema.Boolean)),
   }),
 )
