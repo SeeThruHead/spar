@@ -542,8 +542,18 @@ const stories: ReadonlyArray<Story> = [
       const other = await page.context().newPage()
 
       await other.goto(page.url())
-      await other.getByRole("button", { name: "Send a change" }).click()
-      await shows(page, "Sent by this tab", "rooms: a room, changes: a change, changes: a change")
+      await Array.from({ length: 20 }, (_, index) => index + 2).reduce(
+        (before, changes) =>
+          before.then(async () => {
+            await other.getByRole("button", { name: "Send a change" }).click()
+            await shows(
+              page,
+              "Sent by this tab",
+              `rooms: a room${", changes: a change".repeat(changes)}`,
+            )
+          }),
+        Promise.resolve(),
+      )
       await shows(other, "Waiting", "0")
       await page.goto("about:blank")
       await other.getByRole("button", { name: "Send a room" }).click()

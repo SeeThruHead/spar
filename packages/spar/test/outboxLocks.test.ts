@@ -169,16 +169,53 @@ describe("the channels of a tab", () => {
     }).pipe(Effect.provide(Outbox.layerBrowser)),
   )
 
+  it.live("look again when what another tab saved can be read, though it was told before", () =>
+    Effect.gen(function* () {
+      yield* withLocks(inTurn())
+
+      const stored = yield* KeyValueStore.KeyValueStore
+      const context = yield* Layer.build(
+        Outbox.Outbox.layer.pipe(
+          Layer.provide(Outbox.layerBrowser),
+          Layer.provide(Layer.succeed(KeyValueStore.KeyValueStore, stored)),
+        ),
+      )
+      const outbox = Context.get(context, Outbox.Outbox)
+      const { sent, send } = yield* recorder
+
+      yield* outbox.register("rooms", send("rooms"))
+      yield* Effect.sleep("30 millis")
+      yield* stored.set(
+        "spar/outbox/one",
+        JSON.stringify({ channel: "rooms", payload: {}, seq: 1 }),
+      )
+      yield* Effect.sync(() => window.dispatchEvent(new StorageEvent("storage", { key: "other" })))
+      yield* Effect.sleep("30 millis")
+      expect(Ref.getUnsafe(sent)).toEqual([])
+      yield* Effect.sync(() =>
+        window.dispatchEvent(new StorageEvent("storage", { key: "spar/outbox/one" })),
+      )
+      yield* sentIs(sent, "one by rooms")
+    }).pipe(Effect.provide(KeyValueStore.layerMemory)),
+  )
+
   it.live("stop listening to other tabs when the app stops", () =>
     Effect.gen(function* () {
-      const closed = yield* Effect.acquireRelease(
-        Effect.sync(() => vi.spyOn(BroadcastChannel.prototype, "close")),
-        (spy) => Effect.sync(() => spy.mockRestore()),
+      const spies = yield* Effect.acquireRelease(
+        Effect.sync(() => ({
+          closed: vi.spyOn(BroadcastChannel.prototype, "close"),
+          told: vi.spyOn(BroadcastChannel.prototype, "removeEventListener"),
+          stored: vi.spyOn(window, "removeEventListener"),
+        })),
+        ({ closed, told, stored }) =>
+          Effect.sync(() => [closed, told, stored].forEach((spy) => spy.mockRestore())),
       )
 
-      yield* Effect.scoped(Layer.build(Outbox.layerBrowser))
+      yield* Effect.scoped(inBrowser)
 
-      expect(closed.mock.contexts).toEqual([expect.objectContaining({ name: "spar/outbox" })])
+      expect(spies.closed.mock.contexts).toEqual([expect.objectContaining({ name: "spar/outbox" })])
+      expect(spies.told).toHaveBeenCalledWith("message", expect.any(Function))
+      expect(spies.stored).toHaveBeenCalledWith("storage", expect.any(Function))
     }),
   )
 

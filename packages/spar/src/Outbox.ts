@@ -369,6 +369,30 @@ const ownTheSending = (name: string): Effect.Effect<void, never, Scope.Scope> =>
     ),
   )
 
+const tells = (event: Event): boolean =>
+  event.type === "message" || String(Reflect.get(event, "key")).includes(sharedName)
+
+const told = (peers: BroadcastChannel): Stream.Stream<void> =>
+  Stream.suspend(() => {
+    const message = on(peers, "message")
+    const storage = on(window, "storage")
+    const source = {
+      add: (listener: (event: Event) => void) => {
+        message.add(listener)
+        storage.add(listener)
+      },
+      remove: (listener: (event: Event) => void) => {
+        message.remove(listener)
+        storage.remove(listener)
+      },
+    }
+
+    return events(source, tells).pipe(
+      Stream.filter(Function.identity),
+      Stream.map(Function.constVoid),
+    )
+  })
+
 export const layerBrowser = Layer.effect(
   Environment,
   Effect.gen(function* () {
@@ -382,7 +406,7 @@ export const layerBrowser = Layer.effect(
       online,
       ownership: ownTheSending,
       announce: Effect.sync(() => peers.postMessage("changed")),
-      announced: events(on(peers, "message"), Function.constVoid),
+      announced: told(peers),
     }
   }),
 )
