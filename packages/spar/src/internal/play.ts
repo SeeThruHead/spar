@@ -1,5 +1,5 @@
 import { fireEvent, within } from "@testing-library/dom"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Predicate, Ref, Schema } from "effect"
 import type { Scope } from "effect"
 import * as App from "../App.ts"
 import * as Renderer from "../render/Renderer.ts"
@@ -7,6 +7,7 @@ import { page } from "../renderer/memory.ts"
 import type * as View from "../render/View.ts"
 import type { AtRoot } from "../render/build/component.ts"
 import * as Diagnostics from "../render/build/diagnostics.ts"
+import { CrashReporter } from "../render/host/crash.ts"
 import { OnBrowserScheduler } from "../render/host/scheduler.ts"
 
 export class NotSettled extends Schema.TaggedError<NotSettled, { readonly brand: unique symbol }>()(
@@ -22,14 +23,20 @@ export class NotSettled extends Schema.TaggedError<NotSettled, { readonly brand:
 
 export class NotOnPage extends Schema.TaggedError<NotOnPage, { readonly brand: unique symbol }>()(
   "NotOnPage",
-  { expected: Schema.String, cause: Schema.Defect() },
+  { expected: Schema.String, crashed: Schema.Array(Schema.String), cause: Schema.Defect() },
 ) {
   override get message() {
     return Diagnostics.text("SPAR_PLAY_NOT_ON_PAGE", {
-      said: `Expected ${this.expected} on the page, and it was not there once the page settled.`,
+      said: [
+        `Expected ${this.expected} on the page, and it was not there once the page settled.`,
+        ...this.crashed.map((crash) => `A part of the page crashed: ${crash}`),
+      ].join(" "),
     })
   }
 }
+
+const crashOf = (defect: unknown): string =>
+  Predicate.hasProperty(defect, "message") ? String(defect.message) : String(defect)
 
 export type Play = {
   readonly body: HTMLElement
@@ -81,16 +88,20 @@ export const play = Effect.fnUntraced(function* <R = never>(
   const memory = page()
   const body = memory.target.ownerDocument.body
   const context = yield* Effect.context<AtRoot<R>>()
+  const crashes = yield* Ref.make<ReadonlyArray<string>>([])
+  const reporting = yield* CrashReporter
   const settle = Effect.suspend(() =>
     settledFrom(body, { seen: body.innerHTML, quiet: 0, round: 0 }),
   )
   const found = (role: string, name?: string) =>
     Effect.andThen(
       settle,
-      Effect.try({
-        try: () => within(body).getByRole(role, named(name)),
-        catch: (cause) => new NotOnPage({ expected: described(role, name), cause }),
-      }),
+      Effect.flatMap(Ref.get(crashes), (crashed) =>
+        Effect.try({
+          try: () => within(body).getByRole(role, named(name)),
+          catch: (cause) => new NotOnPage({ expected: described(role, name), crashed, cause }),
+        }),
+      ),
     )
   const acted = (role: string, name: string | undefined, act: (element: HTMLElement) => void) =>
     Effect.andThen(
@@ -108,6 +119,13 @@ export const play = Effect.fnUntraced(function* <R = never>(
       }),
       OnBrowserScheduler,
       false,
+    ).pipe(
+      Effect.provideService(CrashReporter, (defect, where) =>
+        Effect.andThen(
+          Ref.update(crashes, (all) => [...all, crashOf(defect)]),
+          reporting(defect, where),
+        ),
+      ),
     ),
     { startImmediately: true },
   )
