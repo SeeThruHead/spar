@@ -184,6 +184,11 @@ class Drafts extends Store.Tag<Drafts>()("mail/Drafts", {
 - **With `durable: true`** (or `{ savedAs: "key" }`) the store's state is saved on the device
   after each handler that changed it, and each `sends` is put in the outbox, saved first, sent in
   order, retried until confirmed, given up with a reason after the limit, as `Outbox` does today.
+  Two changes to that, asked for by macro-log: the limit is a schedule that can run without end
+  (a long outage must not bury a write after 8 tries), and `sends` says which failures are worth
+  retrying, `retryOn: (error) => boolean`. A failure it rejects, such as a definite refusal from
+  the server, is dead at once with its reason, instead of being turned into a defect to stop the
+  retries.
   The handler returns once the write is saved, not sent. A query that shows the same data reads
   the unsent writes, as `Query.sending` does today.
 - The outbox is the engine underneath and stays as it is (one owner per channel across tabs,
