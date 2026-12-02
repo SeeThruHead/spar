@@ -103,13 +103,14 @@ export const listen = Effect.fnUntraced(function* (
   target: EventTarget,
   type: string,
   handler: unknown,
+  capture = false,
 ) {
   const start = yield* starter()
   const listener = (event: Event): void =>
     start(traced(type, toAction(handler, event), event.currentTarget))
 
   yield* Effect.acquireRelease(
-    Effect.sync(() => target.addEventListener(type, listener)),
-    () => Effect.sync(() => target.removeEventListener(type, listener)),
+    Effect.sync(() => target.addEventListener(type, listener, capture)),
+    () => Effect.sync(() => target.removeEventListener(type, listener, capture)),
   )
 })
