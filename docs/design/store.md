@@ -172,7 +172,12 @@ class Drafts extends Store.Tag<Drafts>()("mail/Drafts", {
 
 - **`sends`** is the server write a handler makes, given the input and an idempotency key. The
   key is the entry's id, made once per call, so a retry is the same write. Every server write gets
-  one, durable or not.
+  one, durable or not. An app that already has an id for the write (a command id made before the
+  handler runs) gives it with `key: (input) => input.commandId`, and that is the key instead.
+- **`answered`** is a step run with the server's answer once the send is confirmed:
+  `answered: (answer, input) => Drafts.update(...)`, such as the position the server accepted the
+  write at. For a durable send that lands after a reload it runs as a new entry linked to the one
+  that queued it, so the state it changes is the state then, not the state at the click.
 - **Without `durable`** nothing is kept on the device. The handler's local steps run, then `sends`
   runs in the handler's fiber with the retry schedule, and its failure is the entry's outcome.
   A reload loses what was not sent. No outbox, no storage, no cost.
@@ -182,8 +187,16 @@ class Drafts extends Store.Tag<Drafts>()("mail/Drafts", {
   The handler returns once the write is saved, not sent. A query that shows the same data reads
   the unsent writes, as `Query.sending` does today.
 - The outbox is the engine underneath and stays as it is (one owner per channel across tabs,
-  dead letters, `pending` and `dead` for the page to show). Apps no longer call `Outbox.channel`
-  themselves.
+  dead letters). Apps no longer call `Outbox.channel` themselves. Each store has its own channel,
+  so `store.sends.pending` and `store.sends.dead` are that store's unsent and given-up writes,
+  for the page to show.
+
+**A server stream that changes a store.** Only handlers write, so a long-lived stream (an RPC
+stream of events after a position, a socket) is a feed: `feeds: { events: Store.feed((board) =>
+api.eventsAfter(board.position), (event) => Board.update(...)) }`. The store runs it for its whole life, and each element is a step
+of its own entry (`handler: "events"`), so the log stays bounded and each change from the server is
+in it with the span of the message that carried it. When the stream ends or fails, the feed's
+schedule starts it again, from the position the state holds.
 
 ## 6. Telemetry: one trace, and the cause of everything
 
