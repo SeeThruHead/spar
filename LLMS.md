@@ -1970,6 +1970,13 @@ component's Effect is closed when that Effect has run. The service has `pending`
 | `Events.online`, `Events.visible`, `Events.mediaQuery(query)`        | Reactive values for the connection, tab visibility and a media query.    |
 | `Events.title(text)`                                                 | Keeps the document's title in step with a reactive value while mounted.  |
 
+`Events.onWindow(type, handler, { capture: true })` hears the event on its way down, before the
+focused element does. It exists for key sequences (G then S), where the window must keep the second
+key from the element that would also act on it. The handler decides from state it holds, and an
+action with no waiting in it runs while the event is still being sent, so
+`Effect.map(pending.get, (before) => before === "g" ? [Effect.sync(() => event.stopPropagation()), go] : [])`
+stops the key in time.
+
 Event props are `on` plus the DOM event name capitalised: `onClick`, `onKeydown`, `onPointerdown`.
 
 ### Handle

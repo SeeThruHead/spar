@@ -64,8 +64,9 @@ export const cancel = (event: { readonly preventDefault: () => void }): Action =
 export const onWindow = <Type extends keyof WindowEventMap>(
   type: Type,
   handler: Handler<WindowEventMap[Type]>,
+  options: { readonly capture?: boolean } = {},
 ): Effect.Effect<void, never, Scope.Scope | ViewScope> =>
-  ViewScope.use(() => onPage((page) => listen(page, type, handler)))
+  ViewScope.use(() => onPage((page) => listen(page, type, handler, options.capture === true)))
 
 export const onDocument = <Type extends keyof DocumentEventMap>(
   type: Type,
