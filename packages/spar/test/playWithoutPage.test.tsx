@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "@effect/vitest"
 import { fireEvent } from "@testing-library/dom"
 import { Effect, Exit, pipe, Schema } from "effect"
-import { Handle, Overlay, Reactive, UiState, View } from "spar"
+import { Events, Handle, Overlay, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
+import { ViewScope } from "../src/render/internal/viewScope.ts"
 
 const browserGlobals = [
   "document",
@@ -63,6 +64,29 @@ const Ask = pipe(
     )),
   ),
   View.portal,
+)
+
+const Shortcuts = Effect.fn("Shortcuts")(
+  function* () {
+    const heard = yield* UiState.make("heard", Schema.String, "nothing")
+
+    yield* Events.onWindow("keydown", (event) =>
+      event.key === "k" ? UiState.update(heard, (now) => `${now}, window k`) : [],
+    )
+    yield* Events.onDocument("keydown", (event) =>
+      event.key === "k" ? UiState.update(heard, (now) => `${now}, document k`) : [],
+    )
+
+    return { heard: UiState.value(heard) }
+  },
+  Effect.map(
+    View.of((props) => (
+      <main>
+        <button>Somewhere</button>
+        <p>{props.heard}</p>
+      </main>
+    )),
+  ),
 )
 
 const Form = Effect.fn("Form")(
@@ -164,6 +188,34 @@ describe("a Play test where there is no page around the test", () => {
 
       yield* play.press("Escape")
       expect(yield* play.has("New name")).toBe(false)
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect("hears keys on the play page's own window and document", () =>
+    Effect.gen(function* () {
+      yield* withoutPage
+
+      const play = yield* Testing.play(Shortcuts)
+      const somewhere = yield* play.find("button", "Somewhere")
+
+      yield* Effect.sync(() => somewhere.focus())
+      yield* play.press("k")
+      expect(yield* play.has("nothing, document k, window k")).toBe(true)
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect("listens to nothing, and does not fail, when it runs outside any drawn page", () =>
+    Effect.gen(function* () {
+      yield* withoutPage
+
+      const scope = yield* Effect.scope
+      const listening = yield* Effect.exit(
+        Effect.andThen(Events.onWindow("keydown", []), Events.onDocument("keyup", [])).pipe(
+          Effect.provideService(ViewScope, { parent: undefined, label: "Lone", at: "", scope }),
+        ),
+      )
+
+      expect(Exit.isSuccess(listening)).toBe(true)
     }).pipe(Effect.scoped),
   )
 

@@ -1,4 +1,5 @@
-import { Context, Effect, Function, Predicate } from "effect"
+import { Context, Effect, Function, Option, Predicate } from "effect"
+import { Frame } from "./internal/frame.ts"
 import { Stream } from "effect"
 import type { Scope } from "effect"
 import { modify } from "./internal/action.ts"
@@ -25,6 +26,20 @@ const inBrowser = <A, R>(
 ): Effect.Effect<A, never, R> =>
   Effect.flatMap(outsidePage, (outside) => (outside ? Effect.succeed(otherwise) : there))
 
+const pageIn = (context: Context.Context<never>): Option.Option<Dom.Page> =>
+  Option.flatMap(Context.getOption(context, Frame), (frame) =>
+    Option.fromNullOr(frame.target.ownerDocument.defaultView),
+  )
+
+const onPage = <R>(
+  there: (page: Dom.Page) => Effect.Effect<void, never, R>,
+): Effect.Effect<void, never, R> =>
+  Effect.flatMap(Effect.context(), (context) => {
+    if (Context.get(context, OnServer)) return Effect.void
+
+    return Option.match(pageIn(context), { onNone: () => Effect.void, onSome: there })
+  })
+
 const streamInBrowser = <A>(there: Stream.Stream<A>): Stream.Stream<A> =>
   Stream.unwrap(Effect.map(outsidePage, (outside) => (outside ? Stream.empty : there)))
 
@@ -50,13 +65,13 @@ export const onWindow = <Type extends keyof WindowEventMap>(
   type: Type,
   handler: Handler<WindowEventMap[Type]>,
 ): Effect.Effect<void, never, Scope.Scope | ViewScope> =>
-  ViewScope.use(() => inBrowser(listen(window, type, handler), undefined))
+  ViewScope.use(() => onPage((page) => listen(page, type, handler)))
 
 export const onDocument = <Type extends keyof DocumentEventMap>(
   type: Type,
   handler: Handler<DocumentEventMap[Type]>,
 ): Effect.Effect<void, never, Scope.Scope | ViewScope> =>
-  ViewScope.use(() => inBrowser(listen(document, type, handler), undefined))
+  ViewScope.use(() => onPage((page) => listen(page.document, type, handler)))
 
 export const fromWindow = <Type extends keyof WindowEventMap>(
   type: Type,
