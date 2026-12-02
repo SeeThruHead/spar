@@ -1983,6 +1983,12 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 `right` or `bottom`; the bottom edge is `y + height`). Read it with `Option.match` or
 `Option.map(box => box.y + box.height)`.
 
+`Handle.select(handle, start, end?)` sets the selection of a text field or textarea; leave out `end`
+to place the caret at `start`. It exists because writing a bound value moves the browser's caret to
+the end, so an action that inserts text into the middle of a field (a mention, a slash command)
+puts the caret back after it: `[UiState.set(draft, next), Handle.select(field, at)]`. It does not
+focus the field, and on an element without a text selection (a checkbox, a button) it does nothing.
+
 ### Form
 
 ```tsx
