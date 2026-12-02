@@ -5,6 +5,7 @@ import * as App from "../App.ts"
 import * as Renderer from "../render/Renderer.ts"
 import { page } from "../renderer/memory.ts"
 import type * as View from "../render/View.ts"
+import type { AtRoot } from "../render/build/component.ts"
 import * as Diagnostics from "../render/build/diagnostics.ts"
 import { OnBrowserScheduler } from "../render/host/scheduler.ts"
 
@@ -76,10 +77,10 @@ const settledFrom = (body: HTMLElement, watch: Watch): Effect.Effect<void, NotSe
 
 export const play = Effect.fnUntraced(function* <R = never>(
   component: View.Mountable<App.NoProps, never, R>,
-): Effect.fn.Return<Play, never, Scope.Scope | Exclude<R, App.Frame>> {
+): Effect.fn.Return<Play, never, Scope.Scope | AtRoot<R>> {
   const memory = page()
   const body = memory.target.ownerDocument.body
-  const context = yield* Effect.context<Exclude<R, App.Frame>>()
+  const context = yield* Effect.context<AtRoot<R>>()
   const settle = Effect.suspend(() =>
     settledFrom(body, { seen: body.innerHTML, quiet: 0, round: 0 }),
   )
@@ -97,7 +98,7 @@ export const play = Effect.fnUntraced(function* <R = never>(
       settle,
     )
 
-  yield* Effect.forkScoped(
+  const app = yield* Effect.forkScoped(
     Effect.provideService(
       App.mount(component, {
         layer: Layer.merge(
@@ -111,6 +112,10 @@ export const play = Effect.fnUntraced(function* <R = never>(
     { startImmediately: true },
   )
   yield* Effect.orDie(settle)
+
+  const ended = app.pollUnsafe()
+
+  if (ended !== undefined) return yield* ended
 
   return {
     body,

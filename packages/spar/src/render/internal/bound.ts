@@ -9,13 +9,15 @@ const kept = new WeakMap<Host, Map<string, Last>>()
 
 const slides: ReadonlySet<string> = new Set(["color", "range"])
 
-const isSlid = (node: Host): boolean => node instanceof HTMLInputElement && slides.has(node.type)
+const isInput = (node: Host): node is HTMLInputElement => node.localName === "input"
+
+const isSlid = (node: Host): boolean => isInput(node) && slides.has(node.type)
 
 export const isBound = (node: Host, name: string): boolean => {
-  if (name === "checked") return node instanceof HTMLInputElement
+  if (name === "checked") return isInput(node)
   if (name === "open") return node.localName === "details"
 
-  return name === "value" && (node instanceof HTMLSelectElement || isSlid(node))
+  return name === "value" && (node.localName === "select" || isSlid(node))
 }
 
 export const eventsOf = (node: Host, name: string): ReadonlyArray<string> => {
@@ -34,21 +36,15 @@ const radios = (node: HTMLInputElement): ReadonlyArray<HTMLInputElement> =>
   )
 
 const movedTogether = (node: Host): ReadonlyArray<Host> =>
-  node instanceof HTMLInputElement && node.type === "radio" ? radios(node) : [node]
+  isInput(node) && node.type === "radio" ? radios(node) : [node]
 
 const putBack = (node: Host): void =>
   movedTogether(node).forEach((each) =>
     kept.get(each)?.forEach((last, name) => Dom.setAttribute(each, name, last.read())),
   )
 
-const nextFrame: Effect.Effect<void> = Effect.callback((resume) => {
-  const frame = requestAnimationFrame(() => resume(Effect.void))
-
-  return Effect.sync(() => cancelAnimationFrame(frame))
-})
-
 export const putBackSoon = (node: Host): Effect.Effect<void> =>
   Effect.andThen(
-    nextFrame,
+    Dom.nextFrame(node),
     Effect.sync(() => putBack(node)),
   )

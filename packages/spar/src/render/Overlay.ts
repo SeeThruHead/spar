@@ -21,25 +21,23 @@ export type Dismiss = Action | ((reason: DismissReason) => Action)
 const told = (onDismiss: Dismiss, reason: DismissReason): Action =>
   Predicate.isFunction(onDismiss) ? onDismiss(reason) : onDismiss
 
-const isEscape = (event: Event): boolean => event instanceof KeyboardEvent && event.key === "Escape"
-
 const onEscape = (overlays: HTMLElement, layer: HTMLElement, onDismiss: Dismiss) =>
-  listen(document, "keydown", (event: Event): Action => {
-    if (!isEscape(event)) return []
+  listen(layer.ownerDocument, "keydown", (event: Event): Action => {
+    if (!Dom.isKey(layer, event, "Escape")) return []
     if (!Dom.isTopLayer(overlays, layer)) return []
 
     return told(onDismiss, "escape")
   })
 
 const takeFocus = (layer: HTMLElement, node: Dom.Host): void => {
-  if (Dom.holds(layer, document.activeElement)) return
+  if (Dom.holds(layer, Dom.focusedIn(layer))) return
 
   Dom.focusInPlace(node)
 }
 
 const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<void> =>
   Effect.callback((resume) => {
-    const watching = new MutationObserver(() =>
+    const watching = new (Dom.pageOf(layer).MutationObserver)(() =>
       Option.toArray(SubscriptionRef.getUnsafe(handle[HandleTypeId]))
         .filter((node) => Dom.holds(layer, node))
         .forEach((node) => {
@@ -53,14 +51,8 @@ const insideAtOnce = (layer: HTMLElement, handle: Handle.Handle): Effect.Effect<
     return Effect.sync(() => watching.disconnect())
   })
 
-const nextFrame: Effect.Effect<void> = Effect.callback((resume) => {
-  const frame = requestAnimationFrame(() => resume(Effect.void))
-
-  return Effect.sync(() => cancelAnimationFrame(frame))
-})
-
 const intoView = (node: Dom.Host): void => {
-  if (document.activeElement !== node) return
+  if (Dom.focusedIn(node) !== node) return
 
   Dom.scrollIntoView(node)
 }
@@ -74,7 +66,10 @@ export const initialFocus = Effect.fnUntraced(function* (handle: Handle.Handle) 
     Effect.raceFirst(
       insideAtOnce(layer.element, handle),
       withNode(handle, (node) => takeFocus(layer.element, node)),
-    ).pipe(Effect.andThen(nextFrame), Effect.andThen(withNode(handle, intoView))),
+    ).pipe(
+      Effect.andThen(Dom.nextFrame(layer.element)),
+      Effect.andThen(withNode(handle, intoView)),
+    ),
     { startImmediately: true },
   )
 })
@@ -93,7 +88,7 @@ export const modal = Effect.fnUntraced(function* (options: {
     (restore) => Effect.sync(restore),
   )
   yield* onEscape(frame.overlays, layer.element, options.onDismiss)
-  yield* listen(document, "keydown", (event: Event): Action => {
+  yield* listen(layer.element.ownerDocument, "keydown", (event: Event): Action => {
     Dom.keepTabInside(layer.element, event)
 
     return []
@@ -125,7 +120,7 @@ export const dismissable = Effect.fnUntraced(function* (options: {
   const layer = yield* OverlayLayer
 
   yield* onEscape(frame.overlays, layer.element, options.onDismiss)
-  yield* listen(document, "pointerdown", (event: Event): Action => {
+  yield* listen(layer.element.ownerDocument, "pointerdown", (event: Event): Action => {
     const inside = [...layersFrom(frame.overlays, layer.element), ...anchorNodes(options.anchor)]
     if (inside.some((node) => Dom.holds(node, event.target))) return []
 
@@ -152,73 +147,78 @@ export const Placement: Schema.declare<Placement> = Props.kind(
 
 const corner: Dom.Box = { x: 0, y: 0, width: 0, height: 0 }
 
-const viewportMoves: Source<Event> = {
+const viewportMoves = (page: Dom.Page): Source<Event> => ({
   add: (listener) => {
-    window.addEventListener("resize", listener)
-    window.addEventListener("scroll", listener, true)
+    page.addEventListener("resize", listener)
+    page.addEventListener("scroll", listener, true)
   },
   remove: (listener) => {
-    window.removeEventListener("resize", listener)
-    window.removeEventListener("scroll", listener, true)
+    page.removeEventListener("resize", listener)
+    page.removeEventListener("scroll", listener, true)
   },
-}
+})
 
 const margin = 8
 
-const spaceBelow = (box: Dom.Box): number => window.innerHeight - (box.y + box.height)
+type Seen = { readonly box: Dom.Box; readonly width: number; readonly height: number }
 
-const fitsBelow = (box: Dom.Box): boolean => spaceBelow(box) >= box.y
+const spaceBelow = ({ box, height }: Seen): number => height - (box.y + box.height)
 
-const room = (box: Dom.Box): number => (fitsBelow(box) ? spaceBelow(box) : box.y)
+const fitsBelow = (seen: Seen): boolean => spaceBelow(seen) >= seen.box.y
 
-const spaceRight = (box: Dom.Box): number => window.innerWidth - (box.x + box.width)
+const room = (seen: Seen): number => (fitsBelow(seen) ? spaceBelow(seen) : seen.box.y)
 
-const startsLeft = (box: Dom.Box): boolean => box.x <= spaceRight(box)
+const spaceRight = ({ box, width }: Seen): number => width - (box.x + box.width)
+
+const startsLeft = (seen: Seen): boolean => seen.box.x <= spaceRight(seen)
 
 export type Side = "below" | "beside"
 
 type Placing = Pick<Placement, "left" | "right" | "top" | "bottom" | "minWidth" | "maxHeight">
 
-const goesRight = (box: Dom.Box): boolean => spaceRight(box) >= box.x
+const goesRight = (seen: Seen): boolean => spaceRight(seen) >= seen.box.x
 
-const goesDown = (box: Dom.Box): boolean => window.innerHeight - box.y >= box.y + box.height
+const goesDown = ({ box, height }: Seen): boolean => height - box.y >= box.y + box.height
 
-const heightBeside = (box: Dom.Box): number =>
-  goesDown(box) ? window.innerHeight - box.y : box.y + box.height
+const heightBeside = (seen: Seen): number =>
+  goesDown(seen) ? seen.height - seen.box.y : seen.box.y + seen.box.height
 
-const besideOf = (box: Reactive<Dom.Box>): Placing => ({
-  left: map(box, (now) => (goesRight(now) ? `${now.x + now.width}px` : null)),
-  right: map(box, (now) => (goesRight(now) ? null : `${window.innerWidth - now.x}px`)),
-  top: map(box, (now) => (goesDown(now) ? `${now.y}px` : null)),
-  bottom: map(box, (now) =>
-    goesDown(now) ? null : `${window.innerHeight - (now.y + now.height)}px`,
+const besideOf = (seen: Reactive<Seen>): Placing => ({
+  left: map(seen, (now) => (goesRight(now) ? `${now.box.x + now.box.width}px` : null)),
+  right: map(seen, (now) => (goesRight(now) ? null : `${now.width - now.box.x}px`)),
+  top: map(seen, (now) => (goesDown(now) ? `${now.box.y}px` : null)),
+  bottom: map(seen, (now) =>
+    goesDown(now) ? null : `${now.height - (now.box.y + now.box.height)}px`,
   ),
-  minWidth: map(box, () => "0px"),
-  maxHeight: map(box, (now) => `${Math.max(heightBeside(now) - margin, 0)}px`),
+  minWidth: map(seen, () => "0px"),
+  maxHeight: map(seen, (now) => `${Math.max(heightBeside(now) - margin, 0)}px`),
 })
 
-const belowOf = (box: Reactive<Dom.Box>): Placing => ({
-  left: map(box, (now) => (startsLeft(now) ? `${Math.max(now.x, margin)}px` : null)),
-  right: map(box, (now) => (startsLeft(now) ? null : `${Math.max(spaceRight(now), margin)}px`)),
-  top: map(box, (now) => (fitsBelow(now) ? `${now.y + now.height}px` : null)),
-  bottom: map(box, (now) => (fitsBelow(now) ? null : `${window.innerHeight - now.y}px`)),
-  minWidth: map(box, (now) => `${now.width}px`),
-  maxHeight: map(box, (now) => `${Math.max(room(now) - margin, 0)}px`),
+const belowOf = (seen: Reactive<Seen>): Placing => ({
+  left: map(seen, (now) => (startsLeft(now) ? `${Math.max(now.box.x, margin)}px` : null)),
+  right: map(seen, (now) => (startsLeft(now) ? null : `${Math.max(spaceRight(now), margin)}px`)),
+  top: map(seen, (now) => (fitsBelow(now) ? `${now.box.y + now.box.height}px` : null)),
+  bottom: map(seen, (now) => (fitsBelow(now) ? null : `${now.height - now.box.y}px`)),
+  minWidth: map(seen, (now) => `${now.box.width}px`),
+  maxHeight: map(seen, (now) => `${Math.max(room(now) - margin, 0)}px`),
 })
 
 export const position = Effect.fnUntraced(function* (anchor: Handle.Handle, side: Side = "below") {
-  const measured = Effect.map(
-    Handle.measure(anchor),
-    Option.getOrElse(() => corner),
-  )
+  const frame = yield* Frame
+  const page = Dom.pageOf(frame.target)
+  const measured = Effect.map(Handle.measure(anchor), (box): Seen => ({
+    box: Option.getOrElse(box, () => corner),
+    width: page.innerWidth,
+    height: page.innerHeight,
+  }))
   const first = yield* measured
-  const box = yield* fromStream(
+  const seen = yield* fromStream(
     first,
-    Stream.mapEffect(events(viewportMoves, Function.constVoid), () => measured),
+    Stream.mapEffect(events(viewportMoves(page), Function.constVoid), () => measured),
   )
   const placement: Placement = {
     position: "fixed",
-    ...(side === "beside" ? besideOf(box) : belowOf(box)),
+    ...(side === "beside" ? besideOf(seen) : belowOf(seen)),
     maxWidth: `calc(100vw - ${margin * 2}px)`,
   }
 
