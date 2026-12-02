@@ -67,8 +67,10 @@ docs show.
   disabled parts, orientation, locales, transitions, and whole features such as submenus, snap points
   and measured rows. [The kit beside Effect UI's kit](beside-effect-ui-kit.md) goes through them.
 - **Testing a screen as data.** `Story` sends messages and resolves Commands by hand, and
-  `HtmlScene` clicks by role, both with no browser and no clock. Spar tests stores as services
-  and components by role in a page.
+  `HtmlScene` clicks by role, both with no browser and no clock. Since 27 Nov (after 6f86af8),
+  `Story.check` runs random sequences of messages and Command answers against an invariant, and
+  `Story.explore` walks every order up to a depth. Spar tests stores as services and components
+  by role in a page.
 - **Every message of a component in one place,** `update` keyed by message tag: leave one out
   and it does not compile.
 - **The causal chain in the devtools:** each entry links to what sent it and to where each
@@ -85,12 +87,23 @@ docs show.
 - **A view runs once.** Reactive values update the nodes that show them; Effect UI renders the
   instance again and patches what changed (with `h.lazy` to skip unchanged rows).
 - **Traces.** Every command, task, query and call is an Effect span, drawn as a waterfall in the
-  devtools with no collector. Effect UI's core has no spans at 6f86af8; its log is the record.
+  devtools with no collector, and joined to the backend's spans in one trace. Effect UI makes each
+  Command run and each query load a span (`internal/commandRun.ts`, `Query.ts`, already at
+  6f86af8; this page said otherwise before), but not its messages or updates; its log is the
+  record of those.
 - **The log is the state.** Always on, replayed to rebuild state, rewound and forked, and kept on
   the device for a saved store; an outbox resends what the server has not confirmed.
 - **Data where it is used.** A component asks for a query in its own Effect, and a reactive input
   makes a dependent query wait by itself. In Effect UI a component declares its queries by name
   with their args, which is close; a query's result stays beside the Model in both.
+
+## Where this is going
+
+[The store design](design/store.md), not built yet, changes Spar's side of this page: handlers that
+are Effects instead of reducers and tasks, a log that is a record rather than how a store keeps its
+state, durability as one line, the causal chain across the network, and tests to match `Story`.
+Its last section is the requirement table against Effect UI after that change, including where
+Effect UI still wins.
 
 ## Speed and size
 
