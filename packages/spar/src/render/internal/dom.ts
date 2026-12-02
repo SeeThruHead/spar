@@ -1,4 +1,4 @@
-import { Option, Predicate, Schema } from "effect"
+import { Effect, Option, Predicate, Schema } from "effect"
 import * as Cell from "./cell.ts"
 import * as Given from "./given.ts"
 
@@ -280,7 +280,25 @@ export const measure = (node: Host): Box => {
   return { x, y, width, height }
 }
 
-const isHtml = (node: unknown): node is HTMLElement => node instanceof HTMLElement
+export type Page = Window & typeof globalThis
+
+export const pageOf = (node: Node): Page => node.ownerDocument?.defaultView ?? window
+
+const isHtmlIn = (page: Page, node: unknown): node is HTMLElement =>
+  node instanceof page.HTMLElement
+
+export const isKey = (around: Node, event: Event, key: string): event is KeyboardEvent =>
+  event instanceof pageOf(around).KeyboardEvent && event.key === key
+
+export const focusedIn = (node: Element): Element | null => node.ownerDocument.activeElement
+
+export const nextFrame = (node: Node): Effect.Effect<void> =>
+  Effect.callback((resume) => {
+    const page = pageOf(node)
+    const frame = page.requestAnimationFrame(() => resume(Effect.void))
+
+    return Effect.sync(() => page.cancelAnimationFrame(frame))
+  })
 
 export const addOverlayRoot = (): HTMLElement => {
   const root = document.createElement("div")
@@ -290,7 +308,7 @@ export const addOverlayRoot = (): HTMLElement => {
 }
 
 export const addLayer = (overlays: HTMLElement): HTMLElement => {
-  const layer = document.createElement("div")
+  const layer = overlays.ownerDocument.createElement("div")
   layer.tabIndex = -1
 
   return overlays.appendChild(layer)
@@ -300,18 +318,20 @@ export const isTopLayer = (overlays: HTMLElement, layer: HTMLElement): boolean =
   overlays.lastElementChild === layer
 
 export const holds = (node: Node, target: EventTarget | null): boolean =>
-  target instanceof Node && node.contains(target)
+  target instanceof pageOf(node).Node && node.contains(target)
 
 export const openModal = (
   frame: { readonly target: HTMLElement; readonly overlays: HTMLElement },
   layer: HTMLElement,
 ): (() => void) => {
-  const layers = [...frame.overlays.children].filter(isHtml)
+  const page = pageOf(layer)
+  const document = layer.ownerDocument
+  const layers = [...frame.overlays.children].filter((node) => isHtmlIn(page, node))
   const beneath = [frame.target, ...layers.slice(0, layers.indexOf(layer))].filter(
     (node) => node.querySelector("[data-spar-above-modals]") === null,
   )
   const wasInert = beneath.map((node) => node.hasAttribute("inert"))
-  const hadFocus = [document.activeElement].filter(isHtml)
+  const hadFocus = [document.activeElement].filter((node) => isHtmlIn(page, node))
   const overflow = document.documentElement.style.overflow
 
   beneath.forEach((node) => node.toggleAttribute("inert", true))
@@ -327,20 +347,17 @@ export const openModal = (
 const focusable =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-const isTab = (event: Event): event is KeyboardEvent =>
-  event instanceof KeyboardEvent && event.key === "Tab"
-
 export const keepTabInside = (layer: HTMLElement, event: Event): void => {
-  if (!isTab(event)) return
+  if (!isKey(layer, event, "Tab")) return
 
   const stops = [...layer.querySelectorAll<HTMLElement>(focusable)]
   const edge = event.shiftKey ? stops.at(0) : stops.at(-1)
   const wrapTo = event.shiftKey ? stops.at(-1) : stops.at(0)
 
-  if (document.activeElement !== edge) return
+  if (focusedIn(layer) !== edge) return
 
   event.preventDefault()
-  ;[wrapTo].filter(isHtml).forEach((stop) => stop.focus())
+  ;[wrapTo].filter((stop) => isHtmlIn(pageOf(layer), stop)).forEach((stop) => stop.focus())
 }
 
 export const listen = (

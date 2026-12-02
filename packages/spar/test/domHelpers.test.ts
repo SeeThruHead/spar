@@ -11,6 +11,64 @@ const boxed = (id: number, box: Readonly<Record<"left" | "top" | "right" | "bott
 }
 
 describe("small DOM helpers", () => {
+  it("the events heard once at the root are the ones that bubble, and no others", () => {
+    const bubbling = [
+      "auxclick",
+      "beforeinput",
+      "change",
+      "click",
+      "contextmenu",
+      "dblclick",
+      "focusin",
+      "focusout",
+      "input",
+      "keydown",
+      "keyup",
+      "mousedown",
+      "mouseup",
+      "pointerdown",
+      "pointerup",
+      "submit",
+    ]
+
+    expect(bubbling.filter(Dom.isDelegated)).toEqual(bubbling)
+    expect(["focus", "blur", "scroll", "pointerenter", ""].filter(Dom.isDelegated)).toEqual([])
+  })
+
+  it("Tab and Shift Tab go round inside a layer, and other keys move nothing", () => {
+    const overlays = document.body.appendChild(document.createElement("div"))
+    const layer = Dom.addLayer(overlays)
+    const [first, middle, last] = ["One", "Two", "Three"].map(() =>
+      layer.appendChild(document.createElement("button")),
+    )
+    const pressed = (key: string, shiftKey: boolean) =>
+      Dom.keepTabInside(layer, new KeyboardEvent("keydown", { key, shiftKey, cancelable: true }))
+
+    expect(layer.tabIndex).toBe(-1)
+    last?.focus()
+    pressed("a", false)
+    expect(document.activeElement).toBe(last)
+    pressed("Tab", false)
+    expect(document.activeElement).toBe(first)
+    pressed("Tab", true)
+    expect(document.activeElement).toBe(last)
+    middle?.focus()
+    pressed("Tab", false)
+    pressed("Tab", true)
+    expect(document.activeElement).toBe(middle)
+    overlays.remove()
+  })
+
+  it("a node is read against its own page, and against the global one when its document has none", () => {
+    const apart = document.implementation.createHTMLDocument("apart")
+    const inside = apart.body.appendChild(apart.createElement("p"))
+    const here = document.createElement("div")
+
+    expect([Dom.pageOf(here), Dom.pageOf(apart)]).toEqual([window, window])
+    expect(Dom.holds(apart.body, inside)).toBe(true)
+    expect(Dom.holds(here, inside)).toBe(false)
+  })
+
   it("the box around several marked nodes is the smallest that holds them all", () => {
     const nodes = [
       boxed(7, { left: 30, top: 50, right: 90, bottom: 70 }),
