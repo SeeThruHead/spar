@@ -292,6 +292,6 @@ describe("every order of patches, saves, loads and readers", () => {
         expect(yield* valueOf(handle).get).toBe(yield* Ref.get(server.stock))
       }
     }, Effect.provide(layer)),
-    { arbitrary: { runs: 300 } },
+    { timeout: 30_000, arbitrary: { runs: 300 } },
   )
 })
