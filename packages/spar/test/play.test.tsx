@@ -107,6 +107,7 @@ describe("a Play test", () => {
       const play = yield* Effect.exit(Testing.play(Restless))
 
       expect(Exit.isFailure(play) && String(play.cause)).toContain("never settled")
+      expect(Exit.isFailure(play) && String(play.cause)).toContain("NotSettled")
     }).pipe(Effect.scoped),
   )
 })
