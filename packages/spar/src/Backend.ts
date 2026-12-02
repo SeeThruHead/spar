@@ -106,8 +106,21 @@ export const socket = (
 export const layerSocket = (url: string): Layer.Layer<Socket.Socket> =>
   Layer.provide(Layer.effect(Socket.Socket, socket(url)), Socket.layerWebSocketConstructorGlobal)
 
-export const rpc = <Rpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<Rpcs>, url: string) =>
+export type RpcOptions = {
+  readonly serialization?: Layer.Layer<RpcSerialization.RpcSerialization>
+}
+
+export const rpc = <Rpcs extends Rpc.Any>(
+  group: RpcGroup.RpcGroup<Rpcs>,
+  url: string,
+  options: RpcOptions = {},
+) =>
   Effect.flatMap(
-    Layer.build(Layer.provide(RpcClient.layerProtocolHttp({ url }), RpcSerialization.layerNdjson)),
+    Layer.build(
+      Layer.provide(
+        RpcClient.layerProtocolHttp({ url }),
+        options.serialization ?? RpcSerialization.layerNdjson,
+      ),
+    ),
     (protocol) => Effect.provide(RpcClient.make(group), protocol),
   )

@@ -586,7 +586,11 @@ the log.
 How the other ways fit:
 
 - **Effect RPC** is the one to use for a backend you own: the contract, its errors and the trace
-  context are shared, and an error the component does not handle is a compile error.
+  context are shared, and an error the component does not handle is a compile error. Calls are
+  framed as newline-delimited JSON, which streams. For a server that answers with one JSON body
+  (`RpcSerialization.layerJson` on its side), pass the same framing:
+  `Backend.rpc(group, url, { serialization: RpcSerialization.layerJson })`. The page cannot build
+  its own `RpcClient`, so this option is how it matches a server it does not control.
 - **Effect HttpApi** clients and **hand-written JSON calls** take `HttpClient.HttpClient` from
   context. Provide `Backend.layer` and they are logged and traced like RPC.
 - **Generated OpenAPI clients** fit when they are built on an Effect `HttpClient`. Ones that call

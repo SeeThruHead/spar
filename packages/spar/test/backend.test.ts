@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Ref, Schema } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
-import { Rpc, RpcGroup } from "effect/rpc"
+import { Rpc, RpcGroup, RpcSerialization } from "effect/rpc"
 import { Socket } from "effect/socket"
 import { Backend, Timeline } from "spar"
 
@@ -31,6 +31,32 @@ const answering: typeof fetch = Object.assign(
   { preconnect: () => undefined },
 )
 
+const textOf = (body: BodyInit | null | undefined): string => {
+  if (typeof body === "string") return body
+
+  return body instanceof Uint8Array ? new TextDecoder().decode(body) : `not text: ${typeof body}`
+}
+
+const GreetingSent = Schema.Struct({
+  id: Schema.Union([Schema.String, Schema.Finite]),
+  tag: Schema.Literal("Greet"),
+  payload: Schema.Struct({ name: Schema.String }),
+})
+
+const answerJson = (body: string): Response =>
+  Option.match(
+    body.endsWith("\n")
+      ? Option.none()
+      : Schema.decodeUnknownOption(GreetingSent)(JSON.parse(body)),
+    {
+      onNone: () => new Response("not one JSON body", { status: 400 }),
+      onSome: (sent) =>
+        new Response(JSON.stringify({ ...JSON.parse(exit), requestId: sent.id }), {
+          headers: { "content-type": "application/json" },
+        }),
+    },
+  )
+
 const recording = (seen: Ref.Ref<ReadonlyArray<Timeline.Noted>>) =>
   Option.some((noted: Timeline.Noted) => Ref.update(seen, (all) => [...all, noted]))
 
@@ -50,6 +76,24 @@ describe("Backend", () => {
       ])
       expect(noted[0]?.traceId).toHaveLength(32)
     }).pipe(Effect.provide(Backend.layer), Effect.provideService(FetchHttpClient.Fetch, answering)),
+  )
+
+  it.live("an RPC can be framed as one JSON body, for a server that answers JSON", () =>
+    Effect.gen(function* () {
+      const answeringJson: typeof fetch = Object.assign(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          Promise.resolve(answerJson(textOf(init?.body))),
+        { preconnect: () => undefined },
+      )
+      const greetings = yield* Backend.rpc(Greetings, "http://backend.test/rpc", {
+        serialization: RpcSerialization.layerJson,
+      }).pipe(Effect.provideService(FetchHttpClient.Fetch, answeringJson))
+      const said = yield* greetings
+        .Greet({ name: "Ada" })
+        .pipe(Effect.provideService(FetchHttpClient.Fetch, answeringJson))
+
+      expect(said).toBe("Hello Ada")
+    }).pipe(Effect.provide(Backend.layer)),
   )
 
   it.live("a plain request through the same client is noted too, whatever its address", () =>
