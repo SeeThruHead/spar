@@ -6,7 +6,9 @@ The principles are in `docs/principles.md`. Tickets are in `.tickets/` (`tk read
 ## Commands
 
 Everything runs through package.json scripts wrapped by moon tasks. Never call a tool binary directly.
-Run one heavy command at a time (`--concurrency 1`).
+`bun run check` and the mutation script take one of STHDEV's heavy slots through `scripts/heavy.ts`
+(it runs them straight where there is no `heavy`, as in CI) and keep vitest to 4 workers each with
+moon at 2 projects at once. Wrap any other heavy run (browser suites, benchmarks) in `heavy` yourself.
 
 | Command                                     | What it does                                                                                   |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
