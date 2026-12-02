@@ -14,6 +14,9 @@ export const focus = (self: Handle): Effect.Effect<void> => withNode(self, Dom.f
 
 export const focusInPlace = (self: Handle): Effect.Effect<void> => withNode(self, Dom.focusInPlace)
 
+export const select = (self: Handle, start: number, end: number = start): Effect.Effect<void> =>
+  withNode(self, Dom.select(start, end))
+
 export const scrollIntoView = (self: Handle): Effect.Effect<void> =>
   withNode(self, Dom.scrollIntoView)
 

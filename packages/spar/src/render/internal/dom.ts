@@ -204,6 +204,17 @@ export const focusInPlace = (node: Host): void => {
   node.focus({ preventScroll: true })
 }
 
+const takesSelection = (node: Host): node is HTMLInputElement | HTMLTextAreaElement =>
+  Predicate.isNumber(Reflect.get(node, "selectionStart"))
+
+export const select =
+  (start: number, end: number) =>
+  (node: Host): void => {
+    if (!takesSelection(node)) return
+
+    node.setSelectionRange(start, end)
+  }
+
 export const scrollIntoView = (node: Host): void => {
   node.scrollIntoView({ block: "nearest", inline: "nearest" })
 }
