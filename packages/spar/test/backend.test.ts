@@ -35,7 +35,7 @@ const recording = (seen: Ref.Ref<ReadonlyArray<Timeline.Noted>>) =>
   Option.some((noted: Timeline.Noted) => Ref.update(seen, (all) => [...all, noted]))
 
 describe("Backend", () => {
-  it.live("an RPC goes through the one client, and the call is noted with its trace", () =>
+  it.live("an RPC goes to the address given, through the one client, noted with its trace", () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<Timeline.Noted>>([])
       const greetings = yield* Backend.rpc(Greetings, "http://backend.test/rpc")
@@ -46,7 +46,7 @@ describe("Backend", () => {
 
       expect(said).toBe("Hello Ada")
       expect(noted.map((call) => [call.kind, call.name, call.detail])).toEqual([
-        ["call", "POST /rpc/", { method: "POST", url: "http://backend.test/rpc/" }],
+        ["call", "POST /rpc", { method: "POST", url: "http://backend.test/rpc" }],
       ])
       expect(noted[0]?.traceId).toHaveLength(32)
     }).pipe(Effect.provide(Backend.layer), Effect.provideService(FetchHttpClient.Fetch, answering)),

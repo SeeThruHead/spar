@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
-import type { HttpClientRequest } from "effect/http"
+import { HttpClientRequest } from "effect/http"
 import { RpcClient, RpcSerialization } from "effect/rpc"
 import type { Rpc, RpcGroup } from "effect/rpc"
 import { Socket } from "effect/socket"
@@ -108,6 +108,14 @@ export const layerSocket = (url: string): Layer.Layer<Socket.Socket> =>
 
 export const rpc = <Rpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<Rpcs>, url: string) =>
   Effect.flatMap(
-    Layer.build(Layer.provide(RpcClient.layerProtocolHttp({ url }), RpcSerialization.layerNdjson)),
+    Layer.build(
+      Layer.provide(
+        RpcClient.layerProtocolHttp({
+          url: "",
+          transformClient: HttpClient.mapRequest(HttpClientRequest.setUrl(url)),
+        }),
+        RpcSerialization.layerNdjson,
+      ),
+    ),
     (protocol) => Effect.provide(RpcClient.make(group), protocol),
   )
