@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Schema, Scope, Stream } from "effect"
+import { Array, Context, Effect, Layer, Option, Schema, Scope, Semaphore, Stream } from "effect"
 import { KeyValueStore } from "effect/persistence"
 import * as Tabs from "./Tabs.ts"
 import * as Cell from "./render/build/cell.ts"
@@ -6,7 +6,7 @@ import { fromCell } from "./render/build/reactive.ts"
 import type { Reactive } from "./render/build/reactive.ts"
 import { Tree as UiTreeClass, UiTree } from "./internal/uiTree.ts"
 import type { Kept, Snapshot, Tree, Written } from "./internal/uiTree.ts"
-import { fromAnotherTab, restoredFromStorage, writeTo } from "./internal/written.ts"
+import { fromAnotherTab, restoredFromStorage, writeTo, writeWith } from "./internal/written.ts"
 
 export type { Snapshot, Written } from "./internal/uiTree.ts"
 
@@ -74,34 +74,48 @@ const replacedBy = <A, I>(
     writeTo(kept, name, value, payload),
   )
 
-const writtenAndSaved = <A, I>(
-  saving: Option.Option<KeyValueStore.KeyValueStore>,
-  tabs: Tabs.Tabs,
-  key: string,
-  schema: Schema.Codec<A, I>,
+const changed = <A>(
   kept: Kept<A>,
   name: string,
   next: (now: A) => A,
   payload?: Schema.Json,
 ): Effect.Effect<void> =>
-  Option.match(saving, {
-    onNone: () => Effect.suspend(() => writeTo(kept, name, next(kept.current()), payload)),
-    onSome: (store) =>
-      Effect.andThen(
-        Effect.suspend(() => {
-          const value = next(kept.current())
+  Effect.asVoid(writeWith(kept, name, (now) => Option.some(next(now)), payload))
 
-          return Effect.andThen(
-            writeTo(kept, name, value, payload),
-            Effect.flatMap(
-              Effect.orDie(
-                Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(schema)))(value),
-              ),
-              (text) => Effect.orDie(store.set(key, text)),
-            ),
-          )
-        }),
-        tabs.announce(key),
+type Saver<A, I> = {
+  readonly store: KeyValueStore.KeyValueStore
+  readonly key: string
+  readonly schema: Schema.Codec<A, I>
+  readonly turn: Semaphore.Semaphore
+}
+
+const savedNow = <A, I>(kept: Kept<A>, { store, key, schema, turn }: Saver<A, I>) =>
+  Semaphore.withPermit(
+    turn,
+    Effect.flatMap(
+      Effect.orDie(
+        Effect.suspend(() =>
+          Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(schema)))(kept.current()),
+        ),
+      ),
+      (text) => Effect.orDie(store.set(key, text)),
+    ),
+  )
+
+const writtenAndSaved = <A, I>(
+  saver: Option.Option<Saver<A, I>>,
+  tabs: Tabs.Tabs,
+  kept: Kept<A>,
+  name: string,
+  next: (now: A) => A,
+  payload?: Schema.Json,
+): Effect.Effect<void> =>
+  Option.match(saver, {
+    onNone: () => changed(kept, name, next, payload),
+    onSome: (saving) =>
+      Effect.andThen(
+        Effect.andThen(changed(kept, name, next, payload), savedNow(kept, saving)),
+        tabs.announce(saving.key),
       ),
   })
 
@@ -142,8 +156,11 @@ const slotIn = (tree: Tree) =>
       Effect.sync(() => tree.hold(tree.root(), path.join(" / "), schema, initial)),
       (held) => Effect.sync(() => tree.release(held)),
     )
+    const saver = yield* Effect.forEach(Option.toArray(saving), (store) =>
+      Effect.map(Semaphore.make(1), (turn): Saver<A, I> => ({ store, key, schema, turn })),
+    )
     const written = (name: string, next: (now: A) => A, payload?: Schema.Json) =>
-      writtenAndSaved(saving, tabs, key, schema, kept, name, next, payload)
+      writtenAndSaved(Array.head(saver), tabs, kept, name, next, payload)
 
     yield* Effect.forEach(
       Option.toArray(saved),
