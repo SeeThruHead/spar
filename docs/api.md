@@ -894,6 +894,9 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
   `NumberField`. `Controls.check({ checked, mixed, disabled, onToggle })` is a checkbox with no form, for a
   plain view: `mixed` is its indeterminate state, and `onToggle` is told what a press would make it. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
+- `PreviewCard.popup(card, { label })` makes the card a dialog by that name, still without taking focus. With
+  `Avatar.make({ name, namedBy: "image" })` the root is a plain part and the image is named by its own `alt`,
+  so nothing is an image once the picture fails; by default the root is the image, named for the person.
 - `Menu.popup` gives `rows`, each a `leaf`, a `group` of them, a `separator` or a `menu`, whose trigger and popup
   come from `Menu.submenu`.
 - `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for

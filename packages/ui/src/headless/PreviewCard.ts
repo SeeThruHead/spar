@@ -53,12 +53,19 @@ export const make = Effect.fnUntraced(function* (
   }
 })
 
-export const popup = Effect.fnUntraced(function* (card: PreviewCard) {
+const namedAs = (label: string | undefined) =>
+  label === undefined ? {} : { role: "dialog", "aria-label": label }
+
+export const popup = Effect.fnUntraced(function* (
+  card: PreviewCard,
+  options: { readonly label?: string } = {},
+) {
   const place = yield* Overlay.position(card.anchor)
 
   yield* Overlay.dismissable({ onDismiss: card.onClose, anchor: card.anchor })
 
   return Part.make({
+    ...namedAs(options.label),
     "data-state": "open",
     style: place,
     onPointerenter: card.onStay,
