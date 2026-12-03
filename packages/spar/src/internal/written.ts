@@ -17,22 +17,35 @@ export const tracedBy: Effect.Effect<Trace> = Effect.map(
     }),
 )
 
+const entryNoted = (seq: Option.Option<number>): Effect.Effect<void> =>
+  Effect.forEach(
+    Option.toArray(seq),
+    (at) => Effect.annotateCurrentSpan("spar.entry", String(at)),
+    {
+      discard: true,
+    },
+  )
+
+export const writeWith = <A>(
+  kept: Kept<A>,
+  name: string,
+  change: (now: A) => Option.Option<A>,
+  payload?: Schema.Json,
+): Effect.Effect<boolean> =>
+  Effect.flatMap(tracedBy, (trace) =>
+    Effect.flatMap(
+      Effect.sync(() =>
+        Option.map(change(kept.current()), (value) =>
+          kept.writtenAs(name, value, payload === undefined ? trace : { ...trace, payload }),
+        ),
+      ),
+      (landed) => Effect.as(entryNoted(Option.flatten(landed)), Option.isSome(landed)),
+    ),
+  )
+
 export const writeTo = <A>(
   kept: Kept<A>,
   name: string,
   next: A,
   payload?: Schema.Json,
-): Effect.Effect<void> =>
-  Effect.flatMap(tracedBy, (trace) =>
-    Effect.flatMap(
-      Effect.sync(() =>
-        kept.writtenAs(name, next, payload === undefined ? trace : { ...trace, payload }),
-      ),
-      (logged) =>
-        Effect.forEach(
-          Option.toArray(logged),
-          (seq) => Effect.annotateCurrentSpan("spar.entry", String(seq)),
-          { discard: true },
-        ),
-    ),
-  )
+): Effect.Effect<void> => Effect.asVoid(writeWith(kept, name, () => Option.some(next), payload))
