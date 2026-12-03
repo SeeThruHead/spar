@@ -20,8 +20,8 @@ jobs:
           bun-version: "1.4.4"
       - name: Install
         run: bun install --frozen-lockfile
-      - name: Install Chromium for the diagrams
-        run: bun run --cwd apps/site browser:install
+      - name: Install Chromium for the diagrams (the host has its libraries; --with-deps would need sudo)
+        run: cd apps/site && bun x playwright install chromium
       - name: Build the static site
         run: bun run --cwd apps/site static
       - name: Push the built site to the gh-pages branch, which the GitHub mirror carries to GitHub Pages
