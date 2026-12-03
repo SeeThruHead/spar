@@ -50,3 +50,16 @@ export const popup = Effect.fnUntraced(function* (options: {
     close: Part.make({ ref: close, type: "button", onClick: options.onClose("press") }),
   }
 })
+
+const namedBy = (id: string, label: string | undefined) =>
+  label === undefined ? { "aria-labelledby": `${id}-title` } : { "aria-label": label }
+
+export const panel = (options: {
+  readonly id: string
+  readonly label?: string
+  readonly onClose: (reason: Held.Reason) => Action
+}) => ({
+  part: Part.make({ role: "dialog", ...namedBy(options.id, options.label), "data-state": "open" }),
+  title: Part.make({ id: `${options.id}-title` }),
+  close: Part.make({ type: "button", onClick: options.onClose("press") }),
+})

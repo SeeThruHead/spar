@@ -899,6 +899,10 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
   `aria-orientation` and keeps to that axis's arrows; with neither, all four move), and `disabled` on a tab
   (`aria-disabled`, a press does nothing, and the arrows still reach it). Focus moves without asking when there
   is nothing to ask (manual, or a disabled tab); otherwise it follows only a selection the app accepted.
+- `Dialog.panel({ id, label?, onClose })` is a dialog that is not modal, such as a box in a corner its owner
+  opens and closes: it gives `part`, `title` and `close`, named by the title or by `label`, with no backdrop,
+  no focus trap, and nothing that closes it but its close button (`"press"`). It holds nothing, so it is not
+  yielded.
 - `PreviewCard.popup(card, { label })` makes the card a dialog by that name, still without taking focus. With
   `Avatar.make({ name, namedBy: "image" })` the root is a plain part and the image is named by its own `alt`,
   so nothing is an image once the picture fails; by default the root is the image, named for the person.
