@@ -2,17 +2,22 @@ import { Array, DateTime, Effect, Option, Schema } from "effect"
 import { Events, Handle, Part, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import {
+  clamped,
   dayIn,
   dayNumber,
   dayTitle,
   indexIn,
+  isAllowed,
   isoDay,
   monthOf,
   monthTitle,
   movedBy,
   shiftedMonth,
 } from "../days.ts"
+import type { Bounds } from "../days.ts"
 import { Direction, facing, focusAt } from "../roving.ts"
+
+export type { Bounds } from "../days.ts"
 
 export type Range = { readonly from: string; readonly to: string }
 
@@ -30,11 +35,18 @@ export const month = Effect.fnUntraced(function* (props: {
   readonly label: string
   readonly several: boolean
   readonly range: Reactive.Reactive<Range>
+  readonly bounds: Bounds
   readonly autoFocus: boolean
   readonly onPick: (day: string) => Action
   readonly onSeen: (day: string) => Action
 }) {
-  const first = yield* Effect.flatMap(props.range.get, ({ from }) => startingDay(from))
+  const kept = (day: string): string => clamped(day, props.bounds)
+  const allowed = (day: string): boolean => isAllowed(day, props.bounds)
+  const shifted = (day: string, by: number): string => kept(shiftedMonth(day, by))
+  const isStuck = (day: string, by: number): boolean => monthOf(shifted(day, by)) === monthOf(day)
+  const first = yield* Effect.flatMap(props.range.get, ({ from }) =>
+    Effect.map(startingDay(from), kept),
+  )
   const focused = yield* UiState.make("focused", Schema.String, first)
   const both = yield* Reactive.zip(focused, props.range)
   const handles = yield* Effect.forEach(Array.range(0, 41), () => Handle.make)
@@ -49,21 +61,25 @@ export const month = Effect.fnUntraced(function* (props: {
 
     return Option.match(movedBy(facing(direction, event.key), now), {
       onNone: () => [],
-      onSome: (day) => [Events.cancel(event), movedTo(day)],
+      onSome: (day) => [Events.cancel(event), movedTo(kept(day))],
     })
   })
   const pickedAt = (index: number): Action =>
     Effect.map(focused.get, (now): Action => {
       const day = dayAt(now, index)
 
-      return [props.onPick(day), UiState.set(focused, day)]
+      return allowed(day) ? [props.onPick(day), UiState.set(focused, day)] : []
     })
   const title = Reactive.map(focused, (day) => monthTitle(monthOf(day)))
 
   yield* Effect.forkScoped(Effect.forEach(Option.toArray(opening), Handle.focus))
 
   const cells = Array.zip(Array.range(0, 41), handles).map(([index, handle]) => {
-    const onSeen = Effect.map(focused.get, (now) => props.onSeen(dayAt(now, index)))
+    const onSeen = Effect.map(focused.get, (now) => {
+      const day = dayAt(now, index)
+
+      return allowed(day) ? props.onSeen(day) : []
+    })
     const outside = Reactive.map(focused, (now) => isOutside(now, index))
 
     return {
@@ -78,6 +94,7 @@ export const month = Effect.fnUntraced(function* (props: {
         ref: handle,
         type: "button",
         "aria-label": Reactive.map(focused, (now) => dayTitle(dayAt(now, index))),
+        "aria-disabled": Reactive.map(focused, (now) => (allowed(dayAt(now, index)) ? null : true)),
         "data-outside": Reactive.map(outside, (is) => (is ? "" : null)),
         tabIndex: Reactive.map(focused, (now) => (dayAt(now, index) === now ? 0 : -1)),
         onClick: pickedAt(index),
@@ -100,12 +117,14 @@ export const month = Effect.fnUntraced(function* (props: {
     previous: Part.make({
       type: "button",
       "aria-label": "Previous month",
-      onClick: UiState.update(focused, (day) => shiftedMonth(day, -1)),
+      disabled: Reactive.map(focused, (day) => isStuck(day, -1)),
+      onClick: UiState.update(focused, (day) => shifted(day, -1)),
     }),
     next: Part.make({
       type: "button",
       "aria-label": "Next month",
-      onClick: UiState.update(focused, (day) => shiftedMonth(day, 1)),
+      disabled: Reactive.map(focused, (day) => isStuck(day, 1)),
+      onClick: UiState.update(focused, (day) => shifted(day, 1)),
     }),
     weeks: Array.chunksOf(cells, 7).map((days) => ({ first: days[0].index, days })),
   }
