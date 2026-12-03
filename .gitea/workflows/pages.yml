@@ -1,0 +1,39 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: boat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: https://github.com/oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Install Chromium for the diagrams
+        run: bun run --cwd apps/site browser:install
+      - name: Build the static site
+        run: bun run --cwd apps/site static
+      - name: Push the built site to the gh-pages branch, which the GitHub mirror carries to GitHub Pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+          SOURCE: ${{ github.sha }}
+        run: |
+          cd apps/site/static
+          echo spar.seethruhead.vip > CNAME
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="Gitea CI" -c user.email="ci@gitea.sthloc.vip" commit -q -m "Docs site built from $SOURCE"
+          git -c http.extraHeader="Authorization: token $TOKEN" push -q -f "$REMOTE" gh-pages
