@@ -2612,6 +2612,11 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
   `NumberField`. `Controls.check({ checked, mixed, disabled, onToggle })` is a checkbox with no form, for a
   plain view: `mixed` is its indeterminate state, and `onToggle` is told what a press would make it. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
+- `Tabs.make` also takes `activation` (`"automatic"`, the default, selects as the arrows move; `"manual"` only
+  moves focus, and a press, Enter or Space selects), `orientation` (`"horizontal"` or `"vertical"`: sets
+  `aria-orientation` and keeps to that axis's arrows; with neither, all four move), and `disabled` on a tab
+  (`aria-disabled`, a press does nothing, and the arrows still reach it). Focus moves without asking when there
+  is nothing to ask (manual, or a disabled tab); otherwise it follows only a selection the app accepted.
 - `PreviewCard.popup(card, { label })` makes the card a dialog by that name, still without taking focus. With
   `Avatar.make({ name, namedBy: "image" })` the root is a plain part and the image is named by its own `alt`,
   so nothing is an image once the picture fails; by default the root is the image, named for the person.
