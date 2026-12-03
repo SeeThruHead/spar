@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect"
 import { Held, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import { month } from "./month.ts"
+import type { Bounds } from "./month.ts"
 
 export const DateRange = Schema.Struct({ start: Schema.String, end: Schema.String })
 
@@ -20,6 +21,7 @@ export const make = Effect.fnUntraced(function* (options: {
   readonly label: string
   readonly autoFocus: boolean
   readonly value: Held.Given<DateRange> | null
+  readonly bounds?: Bounds
 }) {
   const held = yield* Held.make("value", DateRange, noDays, options.value)
   const picking = yield* UiState.make("picking", Picking, notPicking)
@@ -40,6 +42,7 @@ export const make = Effect.fnUntraced(function* (options: {
   const parts = yield* month({
     label: options.label,
     several: true,
+    bounds: options.bounds ?? {},
     range: Reactive.map(range, ({ start, end }) => ({ from: start, to: end })),
     autoFocus: options.autoFocus,
     onPick: picked,

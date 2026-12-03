@@ -2494,6 +2494,10 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   Home and End go to the ends of the week, Page Up and Page Down change the month, and crossing
   a month's edge turns the page. Enter, Space or a press picks the day. With no value it opens on
   today, read from Effect's `Clock`. `autoFocus` puts focus on that day when it mounts.
+  `earliest` and `latest` (optional, `YYYY-MM-DD`) limit what can be picked: the days outside are
+  `aria-disabled` and a press on one does nothing, a move or a month change stops at the nearest
+  allowed day, and the month buttons are disabled where no allowed day lies that way. The headless
+  `Calendar.make` and `RangeCalendar.make` take the same as `bounds: { earliest, latest }`.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.

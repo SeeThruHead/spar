@@ -33,6 +33,17 @@ const moves: Readonly<Record<string, (iso: string) => string>> = {
   PageDown: (iso) => shiftedMonth(iso, 1),
 }
 
+export type Bounds = { readonly earliest?: string; readonly latest?: string }
+
+export const clamped = (iso: string, { earliest, latest }: Bounds): string => {
+  if (earliest !== undefined && iso < earliest) return earliest
+  if (latest !== undefined && iso > latest) return latest
+
+  return iso
+}
+
+export const isAllowed = (iso: string, bounds: Bounds): boolean => clamped(iso, bounds) === iso
+
 export const movedBy = (key: string, iso: string): Option.Option<string> =>
   Option.map(Option.fromNullishOr(moves[key]), (move) => move(iso))
 
