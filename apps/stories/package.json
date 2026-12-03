@@ -14,7 +14,7 @@
   "dependencies": {
     "@spar/ui": "workspace:*",
     "@spar/ui-pleat": "workspace:*",
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "spar": "workspace:*"
   },
   "devDependencies": {

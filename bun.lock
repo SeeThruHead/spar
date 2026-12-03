@@ -7,7 +7,7 @@
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
         "@moonrepo/cli": "2.6.4",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "lefthook": "2.2.2",
         "oxfmt": "0.73.0",
         "typescript": "7.0.2",
@@ -18,15 +18,15 @@
       "dependencies": {
         "@alchemy.run/domain": "workspace:*",
         "alchemy": "2.0.0-beta.87",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "oxc-parser": "0.141.0",
         "spar": "workspace:*",
         "z3-solver": "5.3.3",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.4",
+        "@effect/platform-node": "4.2.0",
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@types/bun": "1.4.3",
         "happy-dom": "20.0.11",
         "oxfmt": "0.73.0",
@@ -37,11 +37,11 @@
     "apps/bench": {
       "name": "@spar/bench",
       "dependencies": {
-        "@effect/platform-browser": "4.1.4",
+        "@effect/platform-browser": "4.2.0",
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6f86af8",
         "@tanstack/react-query": "5.108.1",
         "@tanstack/react-router": "1.170.46",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "foldkit": "0.170.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -81,7 +81,7 @@
       "name": "@spar/demo",
       "dependencies": {
         "@spar/devtools-mcp": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
@@ -98,14 +98,14 @@
     "apps/sidebar": {
       "name": "@spar/sidebar",
       "dependencies": {
-        "@effect/platform-bun": "4.1.4",
+        "@effect/platform-bun": "4.2.0",
         "@spar/ui": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/browsers": "workspace:*",
         "@spar/lint": "workspace:*",
         "@testing-library/dom": "10.4.1",
@@ -125,7 +125,7 @@
       "name": "@spar/site",
       "dependencies": {
         "@spar/ui": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
@@ -143,7 +143,7 @@
     "apps/ssr": {
       "name": "@spar/ssr",
       "dependencies": {
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
@@ -162,7 +162,7 @@
       "dependencies": {
         "@spar/ui": "workspace:*",
         "@spar/ui-pleat": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
@@ -183,7 +183,7 @@
       "version": "0.0.0-vendored",
       "dependencies": {
         "alchemy": "2.0.0-beta.87",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "oxc-parser": "0.141.0",
         "z3-solver": "5.3.3",
       },
@@ -206,13 +206,13 @@
       "name": "@spar/devtools-mcp",
       "version": "0.0.0",
       "dependencies": {
-        "@effect/platform-bun": "4.1.4",
-        "effect": "4.1.4",
+        "@effect/platform-bun": "4.2.0",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@types/bun": "1.4.3",
         "@vitest/coverage-istanbul": "5.0.5",
@@ -227,12 +227,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@types/bun": "1.4.3",
         "@vitest/coverage-istanbul": "5.0.5",
@@ -246,12 +246,12 @@
     "packages/lint": {
       "name": "@spar/lint",
       "devDependencies": {
-        "@effect/platform-bun": "4.1.4",
+        "@effect/platform-bun": "4.2.0",
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@types/bun": "1.4.3",
         "@vitest/coverage-istanbul": "5.0.5",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "oxfmt": "0.73.0",
         "oxlint": "1.91.0",
         "typescript": "7.0.2",
@@ -262,12 +262,12 @@
       "name": "@spar/pleat",
       "version": "0.0.0",
       "dependencies": {
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@types/bun": "1.4.3",
         "@vitest/coverage-istanbul": "5.0.5",
@@ -282,13 +282,13 @@
       "name": "spar",
       "version": "0.0.0",
       "dependencies": {
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "happy-dom": "20.0.11",
         "oxc-parser": "0.99.0",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@stryker-mutator/api": "10.1.1",
         "@stryker-mutator/core": "10.1.1",
@@ -312,12 +312,12 @@
       "name": "@spar/ui",
       "version": "0.0.0",
       "dependencies": {
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@testing-library/dom": "10.4.1",
         "@types/bun": "1.4.3",
@@ -336,12 +336,12 @@
         "@pleat/core": "workspace:*",
         "@spar/pleat": "workspace:*",
         "@spar/ui": "workspace:*",
-        "effect": "4.1.4",
+        "effect": "4.2.0",
         "spar": "workspace:*",
       },
       "devDependencies": {
         "@effect/tsgo": "0.67.7",
-        "@effect/vitest": "4.1.4",
+        "@effect/vitest": "4.2.0",
         "@spar/lint": "workspace:*",
         "@testing-library/dom": "10.4.1",
         "@types/bun": "1.4.3",
@@ -371,9 +371,9 @@
     },
   },
   "overrides": {
-    "@effect/platform-bun": "4.1.4",
-    "@effect/vitest": "4.1.4",
-    "effect": "4.1.4",
+    "@effect/platform-bun": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "effect": "4.2.0",
     "vitest": "5.0.5",
   },
   "packages": {
@@ -445,13 +445,13 @@
 
     "@chevrotain/utils": ["@chevrotain/utils@13.2.0", "", {}, "sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q=="],
 
-    "@effect/platform-browser": ["@effect/platform-browser@4.1.4", "", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-oh6SxR62VaU8xzpVloHRJwK4ADBXCzlnjgcvV6zHc9h4PwmdhQvlfrXFu38tvqJTgK31Z1VnzbkLtymWHbEUSA=="],
+    "@effect/platform-browser": ["@effect/platform-browser@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0" } }, "sha512-9rU28t5eEv7tJR+NMIZc6NlrCTtflaKtK2Jnfffkz7LU10Z0ZSI204q3O4R8lyLjRl3OmIyz7g+xXSoM1TcglQ=="],
 
-    "@effect/platform-bun": ["@effect/platform-bun@4.1.4", "", { "dependencies": { "@effect/platform-node-shared": "4.1.4" }, "peerDependencies": { "effect": "^4.1.4" } }, "sha512-Vdq82GOrD5HVF43aXVwHeX+4uIOrgAnjju9MEyizzFZ3yt3A6x9prtmHej1q/zAOaeNddtkpPr2ExHEvZ13S6Q=="],
+    "@effect/platform-bun": ["@effect/platform-bun@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-cfkZD1TAMFbLqujyMjTrMKiawBS3I6Yaf8piaGXdZvGSyMXYjnGoQaqxi0RB8BG53MWnGnEgprWgQUm/8Rzd9w=="],
 
-    "@effect/platform-node": ["@effect/platform-node@4.1.4", "", { "dependencies": { "@effect/platform-node-shared": "4.1.4", "undici": "^8.12.4" }, "peerDependencies": { "effect": "^4.1.4", "redis": ">=5.1.0 <7.0.0" } }, "sha512-h7QExTPq/RfYtHP/8tMlgfBvqYsuJKhxfkU6w0+NaF/ihqQ8Y3GH9t28ltupQjoqMM7P6W5gy8rOji7F0qVrmg=="],
+    "@effect/platform-node": ["@effect/platform-node@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0", "undici": "^8.14.0" }, "peerDependencies": { "effect": "^4.2.0", "redis": ">=5.1.0 <7.0.0" } }, "sha512-WkG7WrPHMqwt4qEZJ7areQD3jrCqErPsfcwpi/qqgC2aw5ylkIf5iabNxKxzVyyqkkrM6Dmp5BKwZZ+9SXQKHw=="],
 
-    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.1.4", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.22.1" }, "peerDependencies": { "effect": "^4.1.4" } }, "sha512-DWdfphHGOFJNj/mYadgpT3jIm8aRXDcPrQiGXFBH4p2H4XmA7iYMrPsI8NxVgZ7kNX0q1+FGJZJama0tINHRAg=="],
+    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.0", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-jDUwIMXXv+K0cGVg/3P/rFeDNbmPZw1gMwLBXIl8YWo4tExNtE2BI6fSpiFG2ivF8vQ80ee9IZZ0D2YMoTXIEg=="],
 
     "@effect/tsgo": ["@effect/tsgo@0.67.7", "", { "optionalDependencies": { "@effect/tsgo-darwin-arm64": "0.67.7", "@effect/tsgo-darwin-x64": "0.67.7", "@effect/tsgo-linux-arm": "0.67.7", "@effect/tsgo-linux-arm64": "0.67.7", "@effect/tsgo-linux-x64": "0.67.7", "@effect/tsgo-win32-arm64": "0.67.7", "@effect/tsgo-win32-x64": "0.67.7" }, "bin": { "effect-tsgo": "dist/effect-tsgo.cjs" } }, "sha512-1OPkF+7L11BGGonHsgVgfplCqEq0AkoXWcr55hfs4KomhTdRhfSAzuHbRXWoloobVRNF3i7ZgABHm6xeJ5H9Tg=="],
 
@@ -471,7 +471,7 @@
 
     "@effect/ui": ["@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6f86af8", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-qJV3GQLGt6rVczK3kjanq6opSAwrRXpoBUj27kj2lUcLykzjwmyOb+tYDKVD8TuFM9kgg8J+zZhPfGI7zIZeWQ=="],
 
-    "@effect/vitest": ["@effect/vitest@4.1.4", "", { "peerDependencies": { "effect": "^4.1.4", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-AKpZ6zKihCRhY7hDbiQ2yp/krw+afIkxDRjFMwwzMiyhd0iYk0WaHa9J6GGC7TUF/C7HP2dZyMVq5xC0Qm/2/g=="],
+    "@effect/vitest": ["@effect/vitest@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA=="],
 
     "@emnapi/core": ["@emnapi/core@1.11.2", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.2", "tslib": "^2.4.0" } }, "sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA=="],
 
@@ -1099,7 +1099,7 @@
 
     "dunder-proto": ["dunder-proto@1.0.1", "", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="],
 
-    "effect": ["effect@4.1.4", "", {}, "sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ=="],
+    "effect": ["effect@4.2.0", "", {}, "sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ=="],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.486", "", {}, "sha512-rpybw4Ac4ak/An6G1Me2+61xzwobowDGyuJe71QHHOVpkZv4fPVobsLl7WH6zHSKusAMpaHxGKTpOvpy7+r3dQ=="],
 
@@ -1439,7 +1439,7 @@
 
     "underscore": ["underscore@1.13.8", "", {}, "sha512-DXtD3ZtEQzc7M8m4cXotyHR+FAS18C64asBYY5vqZexfYryNNnDc02W4hKg3rdQuqOYas1jkseX0+nZXjTXnvQ=="],
 
-    "undici": ["undici@8.12.4", "", {}, "sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA=="],
+    "undici": ["undici@8.14.0", "", {}, "sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ=="],
 
     "undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
@@ -1467,7 +1467,7 @@
 
     "why-is-node-running": ["why-is-node-running@3.2.1", "", { "bin": { "why-is-node-running": "cli.js" } }, "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ=="],
 
-    "ws": ["ws@8.23.0", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="],
+    "ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
 
     "yallist": ["yallist@3.1.1", "", {}, "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g=="],
 
@@ -1556,6 +1556,8 @@
     "d3-sankey/d3-array": ["d3-array@2.12.1", "", { "dependencies": { "internmap": "^1.0.0" } }, "sha512-B0ErZK/66mHtEsR1TkPEEkwdy+WDesimkM5gpZr5Dsg54BiTA5RXtYW5qTLIAcekaS9xfZrzBLF/OAkB3Qn1YQ=="],
 
     "d3-sankey/d3-shape": ["d3-shape@1.3.7", "", { "dependencies": { "d3-path": "1" } }, "sha512-EUkvKjqPFUAZyOlhY5gzCxCeI0Aep04LwIRpsZ/mLFelJiUfnK56jo5JMDSE7yyP2kLSb6LtF+S5chMk7uqPqw=="],
+
+    "foldkit/@effect/platform-browser": ["@effect/platform-browser@4.1.4", "", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-oh6SxR62VaU8xzpVloHRJwK4ADBXCzlnjgcvV6zHc9h4PwmdhQvlfrXFu38tvqJTgK31Z1VnzbkLtymWHbEUSA=="],
 
     "katex/commander": ["commander@15.1.0", "", {}, "sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ=="],
 
