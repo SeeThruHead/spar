@@ -46,6 +46,17 @@ describe("the JSX build check in a build", () => {
     expect(() => vitePlugin.transform(held, "/app/src/held.ts")).toThrow("SPAR_STATE_OUTSIDE_STORE")
   })
 
+  it("checks where state lives only in files under the app's own root", () => {
+    const held = `export const held = SubscriptionRef.make(0)`
+    const inApp = { environment: { config: { root: "/repo/apps/phone/" } } }
+
+    expect(() => vitePlugin.transform.call(inApp, held, "/repo/apps/phone/src/held.ts")).toThrow(
+      "SPAR_STATE_OUTSIDE_STORE",
+    )
+    expect(vitePlugin.transform.call(inApp, held, "/repo/packages/recorder/src/held.ts")).toBeNull()
+    expect(vitePlugin.transform.call(inApp, held, "/repo/apps/phone-old/src/held.ts")).toBeNull()
+  })
+
   it("tells Vitest what its modules were written by, so a change to it is not a stale module", () => {
     const [key, ...others] = keysOf(vitePlugin)
 
