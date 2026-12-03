@@ -2571,7 +2571,7 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `Avatar`, `Toast` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `Avatar`, `Toast` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
 
@@ -2617,6 +2617,12 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   `aria-orientation` and keeps to that axis's arrows; with neither, all four move), and `disabled` on a tab
   (`aria-disabled`, a press does nothing, and the arrows still reach it). Focus moves without asking when there
   is nothing to ask (manual, or a disabled tab); otherwise it follows only a selection the app accepted.
+- `Command.make({ label, choices, onChoose, filter?, locale?, empty?, limit? })` is a command palette's search,
+  to sit inside a dialog: `input` is the combobox, `list` a listbox drawn in place (never floated), and
+  `option(command, choice)` each shown action, from a component of yours as with `Combobox`. The arrows step
+  the active option and wrap, typing starts over, and Enter or a press calls `onChoose`, which decides whether
+  to close. Nothing is written back to the input, and Escape and outside presses are left to the dialog.
+  `Autocomplete` floats its list, owns Escape and writes the choice into its input, so it cannot be this.
 - `Dialog.panel({ id, label?, onClose })` is a dialog that is not modal, such as a box in a corner its owner
   opens and closes: it gives `part`, `title` and `close`, named by the title or by `label`, with no backdrop,
   no focus trap, and nothing that closes it but its close button (`"press"`). It holds nothing, so it is not
