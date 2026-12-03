@@ -1,5 +1,6 @@
 import { Effect, pipe, Schema } from "effect"
 import { Held, Props, View } from "spar"
+import type { Reactive } from "spar"
 import * as Headless from "./headless/Menu.ts"
 
 export const Item = Headless.Item
@@ -95,7 +96,7 @@ export const MenuList = pipe(
 export const Menu = Effect.fn("Menu")(
   function* (props: {
     readonly label: string
-    readonly text: string
+    readonly text: string | Reactive.Reactive<string>
     readonly items: ReadonlyArray<Entry>
     readonly open?: Held.Given<boolean>
   }) {
@@ -117,7 +118,7 @@ export const Menu = Effect.fn("Menu")(
   ),
   Props.of({
     label: Schema.String,
-    text: Schema.String,
+    text: Schema.Union([Schema.String, Props.Reactive(Schema.String)]),
     items: Schema.Array(Entry),
     open: Schema.optionalKey(Held.Given(Schema.Boolean)),
   }),

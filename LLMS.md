@@ -2470,7 +2470,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `{ label, onChoose, disabled? }`, or one with a `kind`: `check` (`checked`, `onChoose`), `radios` (`choices`,
   `value`, `onChange`), `link` (`href`, `onClick`), `group` (`items`), `menu` (`items`, a menu of its own) and
   `separator`. Typing finds an item. A check or a radio leaves the menu open. A menu in a menu opens by its
-  arrow key, a press, or the pointer over it. `ContextMenu` and `Menubar` take the same.
+  arrow key, a press, or the pointer over it. `ContextMenu` and `Menubar` take the same. `text` may be
+  `View.live(value)`, so a button that shows the current choice follows it without the menu being made
+  again, and an open menu stays open.
 - `Popover` (`label`, `text`, `content`): a button that opens a panel beside it. The panel takes
   focus, closes on Escape or a press elsewhere, and gives focus back.
 - `Tooltip.make(text)`: gives `trigger`, a part for the button it describes (`use={tip.trigger}`), and `bubble`,
