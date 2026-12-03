@@ -41,13 +41,13 @@
     "mutation:changed": "bun tools/mutate-changed.ts"
   },
   "dependencies": {
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "happy-dom": "20.0.11",
     "oxc-parser": "0.99.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.67.7",
-    "@effect/vitest": "4.1.4",
+    "@effect/vitest": "4.2.0",
     "@spar/lint": "workspace:*",
     "@stryker-mutator/api": "10.1.1",
     "@stryker-mutator/core": "10.1.1",

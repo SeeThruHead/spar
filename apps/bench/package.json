@@ -23,11 +23,11 @@
     "format:check": "oxfmt --check"
   },
   "dependencies": {
-    "@effect/platform-browser": "4.1.4",
+    "@effect/platform-browser": "4.2.0",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6f86af8",
     "@tanstack/react-query": "5.108.1",
     "@tanstack/react-router": "1.170.46",
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "foldkit": "0.170.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

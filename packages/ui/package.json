@@ -19,12 +19,12 @@
     "format:check": "oxfmt --check"
   },
   "dependencies": {
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "spar": "workspace:*"
   },
   "devDependencies": {
     "@effect/tsgo": "0.67.7",
-    "@effect/vitest": "4.1.4",
+    "@effect/vitest": "4.2.0",
     "@spar/lint": "workspace:*",
     "@testing-library/dom": "10.4.1",
     "@types/bun": "1.4.3",
