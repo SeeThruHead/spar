@@ -44,7 +44,7 @@ export const steppedTo = (key: string, active: number, count: number): number =>
   return Option.getOrElse(target(key, active, count), () => active)
 }
 
-const idOf = (listId: string, choices: ReadonlyArray<Choice>, value: string): string =>
+export const idOf = (listId: string, choices: ReadonlyArray<Choice>, value: string): string =>
   `${listId}-${choices.findIndex((choice) => choice.value === value)}`
 
 type Now = {
