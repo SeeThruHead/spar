@@ -2,6 +2,7 @@ import { Effect, Queue, Stream } from "effect"
 import { Part, Reactive } from "spar"
 import type { Action, Held } from "spar"
 import * as Dialog from "./Dialog.ts"
+import { captured } from "./pointer.ts"
 
 export { Dialog as Drawer, make } from "./Dialog.ts"
 
@@ -43,17 +44,6 @@ const shiftOf = (side: Side, offset: number): string | null => {
   return isDown(side) ? `translateY(${by})` : `translateX(${by})`
 }
 
-const held = (event: PointerEvent & { readonly currentTarget: HTMLElement }): Action => {
-  const { currentTarget, pointerId } = event
-
-  return Effect.ignore(
-    Effect.try({
-      try: () => currentTarget.setPointerCapture(pointerId),
-      catch: () => "the pointer is gone" as const,
-    }),
-  )
-}
-
 export const popup = Effect.fnUntraced(function* (options: {
   readonly id: string
   readonly side: Side
@@ -82,7 +72,7 @@ export const popup = Effect.fnUntraced(function* (options: {
       style: { transform: Reactive.map(swipe, ({ offset }) => shiftOf(options.side, offset)) },
     }),
     grip: Part.make({
-      onPointerdown: (event) => [held(event), told("down", event)],
+      onPointerdown: (event) => [captured(event), told("down", event)],
       onPointermove: (event) => told("move", event),
       onPointerup: onUp,
       onPointercancel: onUp,
