@@ -18,6 +18,21 @@ export const toggle = (options: { readonly on: boolean; readonly onToggle: Actio
     onClick: options.onToggle,
   })
 
+export const check = (options: {
+  readonly checked: boolean
+  readonly mixed: boolean
+  readonly disabled: boolean
+  readonly onToggle: (checked: boolean) => Action
+}): Part.InputPart =>
+  Part.forInput({
+    type: "checkbox",
+    checked: options.checked,
+    indeterminate: options.mixed,
+    disabled: options.disabled,
+    onChange: (event: { readonly currentTarget: { readonly checked: boolean } }) =>
+      options.onToggle(event.currentTarget.checked),
+  })
+
 export const text = (id: string, type: string, field: Form.Field<string>): Part.InputPart =>
   Part.forInput({ id, type, "aria-describedby": describedBy(id), ...Form.text(field) })
 

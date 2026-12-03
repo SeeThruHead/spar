@@ -886,12 +886,14 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
 - The components above are these with the kit's classes.
 - `make` takes what is held, such as `open`, `selected`, `value` or `sort`: `null`, or a `Held.Given` when the
   app holds it. The components take it as an optional prop. The app may refuse: the component stays as it
-  was, and so does the focus.
+  was, and so does the focus. `onAsk` is told why (`Held.Reason`), so refusing `"escape"` or `"outside"` for
+  a held `open` is how a popover or dialog stays open on Escape or a press elsewhere.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
-  `NumberField`. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
+  `NumberField`. `Controls.check({ checked, mixed, disabled, onToggle })` is a checkbox with no form, for a
+  plain view: `mixed` is its indeterminate state, and `onToggle` is told what a press would make it. `OTPField` and `FileDrop` have a `make`, and `FormRoot` a `part`.
 - `Menu.popup` gives `rows`, each a `leaf`, a `group` of them, a `separator` or a `menu`, whose trigger and popup
   come from `Menu.submenu`.
 - `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for
