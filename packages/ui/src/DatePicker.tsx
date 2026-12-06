@@ -45,6 +45,7 @@ export const DatePicker = Effect.fn("DatePicker")(
     const picker = yield* Headless.make({
       label: props.label,
       name: props.name,
+      placeholder: "Pick a date",
       value: { value: props.value, onAsk: props.onChange },
       open: props.open ?? null,
     })

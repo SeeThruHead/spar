@@ -930,7 +930,8 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree`, `FocusTrap`, `Carousel` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `MonthPickerInput`,
+`YearPickerInput`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree`, `FocusTrap`, `Carousel` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
 `Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
@@ -946,6 +947,13 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   app holds it. The components take it as an optional prop. The app may refuse: the component stays as it
   was, and so does the focus. `onAsk` is told why (`Held.Reason`), so refusing `"escape"` or `"outside"` for
   a held `open` is how a popover or dialog stays open on Escape or a press elsewhere.
+- The four pickers with a trigger (`DatePicker`, `DateRangePicker`, `MonthPickerInput` holding `YYYY-MM`,
+  `YearPickerInput` holding `YYYY`) show their value as `text`: by default the day as "November 26, 2026"
+  (`dayText(day, locale)`), a range as two of those joined by " – ", the month as "November 2026" and the year
+  as is; a `format` function replaces that, and when empty the text is `placeholder`, or nothing. The trigger
+  is named "label: text" unless `namedBy: "label"`, when it carries no name and your `<label for>` names it
+  through its `id`. `clear` is a button named `clearLabel` (by default "Clear label"), hidden when empty, that
+  asks the empty value and focuses the trigger.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,

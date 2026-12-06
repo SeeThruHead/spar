@@ -94,21 +94,18 @@ describe("dates whose app refuses", () => {
   it.live("a picked day, range and typed date go back to what they were", () =>
     Effect.gen(function* () {
       yield* app({ refusesOpen: false, refusesValue: true })
-      yield* Testing.click("button", "Due: Tuesday, February 3, 2026")
+      yield* Testing.click("button", "Due: February 3, 2026")
 
       const tenth = yield* inDialog("Tuesday, February 10, 2026")
 
       yield* Effect.sync(() => fireEvent.click(tenth))
       yield* Testing.gone("dialog")
-      yield* Testing.find("button", "Due: Tuesday, February 3, 2026")
+      yield* Testing.find("button", "Due: February 3, 2026")
       yield* Effect.sync(() => fireEvent.input(born(), { target: { value: "9/9/2026" } }))
       yield* shownAs("Born", "9/9/2026")
       yield* Effect.sync(() => fireEvent.blur(born()))
       yield* shownAs("Born", "03/02/2026")
-      yield* Testing.click(
-        "button",
-        "Away: Tuesday, February 3, 2026 to Thursday, February 5, 2026",
-      )
+      yield* Testing.click("button", "Away: February 3, 2026 – February 5, 2026")
 
       const from = yield* inDialog("Monday, February 9, 2026")
       const to = yield* inDialog("Wednesday, February 11, 2026")
@@ -116,14 +113,14 @@ describe("dates whose app refuses", () => {
       yield* Effect.sync(() => fireEvent.click(from))
       yield* Effect.sync(() => fireEvent.click(to))
       yield* Testing.gone("dialog")
-      yield* Testing.find("button", "Away: Tuesday, February 3, 2026 to Thursday, February 5, 2026")
+      yield* Testing.find("button", "Away: February 3, 2026 – February 5, 2026")
     }),
   )
 
   it.live("a picker kept open keeps the focus in it, and takes the day", () =>
     Effect.gen(function* () {
       yield* app({ refusesOpen: true, refusesValue: false })
-      yield* Testing.click("button", "Due: Tuesday, February 3, 2026")
+      yield* Testing.click("button", "Due: February 3, 2026")
 
       const tenth = yield* inDialog("Tuesday, February 10, 2026")
 
@@ -135,7 +132,7 @@ describe("dates whose app refuses", () => {
       yield* Effect.sync(() => tenth.focus())
       yield* Effect.sync(() => fireEvent.click(tenth))
       yield* says("asked", "true press, false choose, ")
-      yield* Testing.find("button", "Due: Tuesday, February 10, 2026")
+      yield* Testing.find("button", "Due: February 10, 2026")
       yield* key("Escape")
       yield* says("asked", "true press, false choose, false escape, ")
       expect(document.activeElement).toBe(tenth)

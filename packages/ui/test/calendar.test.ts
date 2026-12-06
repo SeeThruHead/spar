@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Option, Schema } from "effect"
 import * as Testing from "spar/testing"
 import { gridOf, indexIn, monthTitle, movedBy } from "../src/days.ts"
-import { shownDay } from "../src/headless/DatePicker.ts"
+import { dayText } from "../src/headless/DatePicker.ts"
 import { Calendar, DatePicker } from "../src/index.ts"
 import { CalendarKitView } from "./CalendarKit.tsx"
 
@@ -125,7 +125,8 @@ describe("calendars", () => {
 
       const trigger = yield* Testing.find("button", "Start: Pick a date")
 
-      expect(shownDay("2026-11-26")).toBe("Thursday, November 26, 2026")
+      expect(dayText("2026-11-26")).toBe("November 26, 2026")
+      expect(dayText("2026-11-26", "de-DE")).toBe("26. November 2026")
       expect(trigger.getAttribute("aria-expanded")).toBe("false")
       yield* Testing.click("button", "Start: Pick a date")
       yield* Testing.find("dialog", "Start")
@@ -140,13 +141,15 @@ describe("calendars", () => {
       yield* Testing.gone("dialog")
       yield* Testing.eventually(() => expect(document.activeElement).toBe(trigger))
 
-      expect(trigger.getAttribute("aria-label")).toBe(`Start: ${today}`)
-      expect(trigger.textContent).toBe(today)
+      const shown = today.replace(/^\w+, /, "")
+
+      expect(trigger.getAttribute("aria-label")).toBe(`Start: ${shown}`)
+      expect(trigger.textContent).toBe(shown)
       expect(screen.getByLabelText("Picked day").textContent).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
-      yield* Testing.click("button", `Start: ${today}`)
+      yield* Testing.click("button", `Start: ${shown}`)
       yield* Testing.eventually(() => expect(focusedDay()).toBe(today))
-      yield* Testing.click("button", `Start: ${today}`)
+      yield* Testing.click("button", `Start: ${shown}`)
       yield* Testing.gone("dialog")
     }),
   )
