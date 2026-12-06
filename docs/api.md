@@ -822,7 +822,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   give `page` to read. The focused day keeps its day of the month on a new page, or the month's last day.
   `week: { firstDay, locale }` (0 is Sunday; the default is Sunday and `en-US`) sets the day the grid,
   Home and End start a week on and the language of the titles and day names; `weekdays` gives the seven
-  days in that order as `{ name, short }` for the column heads.
+  days in that order as `{ name, short }` for the column heads. `excluded: (day) => boolean` marks days
+  that can't be picked (holidays, closed days): the arrows still reach them, and they read as
+  `aria-disabled` like days outside the bounds.
   `MonthPicker.make` and `YearPicker.make` take the same `label`, `autoFocus`, `value`, `bounds`, `page`
   and `initialPage`: a year's twelve months (`YYYY-MM`, page `YYYY`) or a decade's ten years (`YYYY`, page
   the decade's first year), in rows of three. Each gives `rows` of cells, each with a `cell` (`gridcell`,
