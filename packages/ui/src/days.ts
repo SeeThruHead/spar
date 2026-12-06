@@ -88,6 +88,18 @@ export const weekdaysOf = ({ firstDay, locale }: Week): ReadonlyArray<Weekday> =
     }
   })
 
+const daysBetween = (from: string, to: string): number =>
+  (DateTime.toEpochMillis(dayOf(to)) - DateTime.toEpochMillis(dayOf(from))) / 86_400_000
+
+export const isoWeekOf = (iso: string): number => {
+  const thursday = plus(iso, 3 - intoWeek(iso, 1))
+
+  return Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1
+}
+
+export const rowWeek = (first: string, firstDay: number): number =>
+  isoWeekOf(plus(first, (8 - firstDay) % 7))
+
 export const dayNumber = (iso: string): string => String(Number(iso.slice(8, 10)))
 
 export const isoDay = (day: DateTime.DateTime): string => isoOf(DateTime.toUtc(day))

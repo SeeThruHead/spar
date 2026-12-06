@@ -12,6 +12,7 @@ import {
   monthOf,
   monthTitle,
   movedBy,
+  rowWeek,
   sameDayIn,
   shiftedMonth,
   sundayFirst,
@@ -177,7 +178,11 @@ export const month = Effect.fnUntraced(function* (
       disabled: Reactive.map(focused, (day) => isStuck(day, 1)),
       onClick: turned(1),
     }),
-    weeks: Array.chunksOf(cells, 7).map((days) => ({ first: days[0].index, days })),
+    weeks: Array.chunksOf(cells, 7).map((days) => ({
+      first: days[0].index,
+      number: Reactive.map(focused, (now) => rowWeek(at(now, days[0].index), week.firstDay)),
+      days,
+    })),
   }
 })
 

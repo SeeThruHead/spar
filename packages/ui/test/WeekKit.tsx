@@ -23,6 +23,7 @@ export const Weeks = Effect.fn("Weeks")(
         <div use={props.grid}>
           {props.weeks.map((week) => (
             <div key={week.first} role="row">
+              <span role="rowheader">{week.number}</span>
               {week.days.map((cell) => (
                 <div key={cell.index} use={cell.cell}>
                   <button use={cell.day}>{cell.text}</button>

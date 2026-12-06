@@ -827,7 +827,8 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   days in that order as `{ name, short }` for the column heads. `excluded: (day) => boolean` marks days
   that can't be picked (holidays, closed days): the arrows still reach them, and they read as
   `aria-disabled` like days outside the bounds. `dayLabel: (day) => string` names each day button (the
-  default is the long date in the week's locale, `Thursday, November 26, 2026`).
+  default is the long date in the week's locale, `Thursday, November 26, 2026`). Each of `weeks` also
+  has `number`, its ISO 8601 week number (the week holding its Monday), for a week-number column.
   `MonthPicker.make` and `YearPicker.make` take the same `label`, `autoFocus`, `value`, `bounds`, `page`
   and `initialPage`: a year's twelve months (`YYYY-MM`, page `YYYY`) or a decade's ten years (`YYYY`, page
   the decade's first year), in rows of three. Each gives `rows` of cells, each with a `cell` (`gridcell`,
