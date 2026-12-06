@@ -2523,7 +2523,11 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `aria-selected`), a `period` button and its `text`, plus `title`, `grid`, `group`, `heading`, `previous`
   and `next`. The arrows move by one or a row and Home and End to the ends, staying in the grid; a
   period outside `bounds` is `aria-disabled` and a press on it does nothing. They start on the picked
-  value's year or decade, or this year's.
+  value's year or decade, or this year's. `Calendar.make` also gives the two levels above its days:
+  `months` and `years` are those grids, following the calendar's page, and `climb` is a button that goes
+  from month to year to decade (disabled at decade), named by `levelTitle` (`November 2026`, `2026`,
+  `2020 – 2029`). `level` says which to draw. A pick in `years` turns the page to that year and comes down
+  to `months`; a pick in `months` turns it to that month and comes down to the days.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.

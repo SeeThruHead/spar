@@ -135,6 +135,7 @@ export const month = Effect.fnUntraced(function* (
 
   return {
     page: page.value,
+    turn: page.ask,
     title,
     group: Part.make({ role: "group", "aria-label": props.label }),
     heading: Part.make({ "aria-live": "polite" }),
