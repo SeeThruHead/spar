@@ -46,6 +46,9 @@ describe("what a menu may hold", () => {
       const print = yield* Testing.find("menuitem", "Print")
 
       expect(print.getAttribute("aria-disabled")).toBe("true")
+      expect(print.hasAttribute("data-disabled")).toBe(true)
+      expect(print.hasAttribute("disabled")).toBe(false)
+      expect((yield* Testing.find("menuitem", "Open")).hasAttribute("data-disabled")).toBe(false)
       yield* Effect.sync(() => fireEvent.click(print))
       yield* Effect.sleep("20 millis")
       yield* did("")
@@ -57,6 +60,41 @@ describe("what a menu may hold", () => {
       yield* key("ArrowUp")
       yield* key("ArrowUp")
       yield* onItem("Nothing here")
+    }),
+  )
+
+  it.live("opens from the trigger on its first item with ArrowDown and its last with ArrowUp", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(FullMenu)
+
+      const trigger = yield* Testing.find("button", "File")
+
+      yield* Effect.sync(() => trigger.focus())
+      yield* key("ArrowUp")
+      yield* onItem("Nothing here")
+      yield* key("Home")
+      yield* onItem("Open")
+      yield* key("ArrowDown")
+      yield* onItem("Print")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Effect.sync(() => trigger.focus())
+      yield* key("ArrowDown")
+      yield* onItem("Open")
+      yield* key("End")
+      yield* onItem("Nothing here")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Effect.sync(() => trigger.focus())
+      yield* key("ArrowUp")
+      yield* onItem("Nothing here")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onItem("Open")
+      yield* Effect.sync(() => trigger.focus())
+      yield* key("x")
+      expect(isOpen("File")).toBe(true)
     }),
   )
 

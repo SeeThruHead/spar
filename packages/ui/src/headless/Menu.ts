@@ -10,12 +10,17 @@ import { typeahead } from "./typeahead.ts"
 
 export { Entry, Item }
 
+export const End = Schema.Literals(["first", "last"])
+
+export type End = typeof End.Type
+
 export const Opener = Schema.Struct({
   anchor: Props.Handle,
   onClose: Props.Callback(Held.Reason),
   onAcross: Schema.NullOr(Props.Callback(Schema.Int)),
   side: Schema.Literals(["below", "beside"]),
   focuses: Props.Reactive(Schema.Boolean),
+  startsAt: Props.Reactive(End),
   onStay: Props.Action,
 })
 
@@ -32,14 +37,24 @@ export type Menu = typeof Menu.Type
 export const below = {
   side: "below",
   focuses: Reactive.succeed(true),
+  startsAt: Reactive.succeed<End>("first"),
   onStay: Effect.void,
 } as const
 
+const opensAt: Readonly<Record<string, End>> = { ArrowDown: "first", ArrowUp: "last" }
+
 export const make = Effect.fnUntraced(function* (options: OpenOptions) {
   const { held, anchor, state, onClose, onToggle } = yield* opened(options)
+  const startsAt = yield* UiState.make("startsAt", End, "first")
+  const keyed = (event: KeyboardEvent): Action =>
+    Option.match(Option.fromUndefinedOr(opensAt[event.key]), {
+      onNone: () => [],
+      onSome: (end) => [Events.cancel(event), UiState.set(startsAt, end), held.ask(true, "key")],
+    })
 
   return {
     ...below,
+    startsAt: UiState.value(startsAt),
     open: held.value,
     anchor,
     onAcross: null,
@@ -49,7 +64,8 @@ export const make = Effect.fnUntraced(function* (options: OpenOptions) {
       "aria-haspopup": "menu",
       "aria-expanded": held.value,
       "data-state": state,
-      onClick: onToggle,
+      onClick: [UiState.set(startsAt, "first"), onToggle],
+      onKeydown: keyed,
     }),
     onClose,
   }
@@ -132,16 +148,17 @@ export const popup = Effect.fnUntraced(function* (
     (index) => focusAt(handles, index),
   )
   const takesFocus = yield* opener.focuses.get
-  const [first] = handles
+  const end = yield* opener.startsAt.get
+  const starting = end === "last" ? Array.takeRight(handles, 1) : Array.take(handles, 1)
 
   yield* Overlay.dismissable({ onDismiss: opener.onClose, anchor: opener.anchor })
   yield* takesFocus
-    ? Effect.forEach(Array.take(handles, 1), Overlay.initialFocus)
+    ? Effect.forEach(starting, Overlay.initialFocus)
     : Effect.forkScoped(
         opener.focuses.changes.pipe(
           Stream.filter((does) => does),
           Stream.take(1),
-          Stream.runForEach(() => (first === undefined ? Effect.void : Handle.focus(first))),
+          Stream.runForEach(() => Effect.forEach(starting, Handle.focus)),
         ),
       )
 
@@ -197,7 +214,12 @@ export const popup = Effect.fnUntraced(function* (
     }
 
     const isOff = leaf.disabled === true
-    const shared = { ...stop, type: "button", "aria-disabled": isOff ? true : null }
+    const shared = {
+      ...stop,
+      type: "button",
+      "aria-disabled": isOff ? true : null,
+      "data-disabled": isOff ? "" : null,
+    }
     if (leaf.kind === "check") {
       return {
         ...row,
@@ -311,6 +333,7 @@ export const submenu = Effect.fnUntraced(function* (parent: Opener, row: SubRow)
     onAcross,
     side: "beside",
     focuses: row.focuses,
+    startsAt: below.startsAt,
     onStay: row.onStay,
   }
 
