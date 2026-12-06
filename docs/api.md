@@ -416,6 +416,14 @@ its children (children added later too) with a `ResizeObserver`, and stops when 
 goes. It exists because `measure` reads once: a scroll area sizes its thumbs from how much of its
 content shows, and that changes as the window or the content does.
 
+`Handle.trapFocus(handle, active)`, yielded in a component, keeps focus inside the element while
+`active` is true: each time it turns on it focuses, unless focus is already inside, an element marked
+`data-autofocus`, else the first tabbable, else the first focusable, else the element itself
+(given `tabindex="-1"` when it has none), and Tab and Shift+Tab wrap at its edges. While off it does
+nothing. It exists because a trap in place, with no overlay, inert page or Escape (a form step, a
+panel), has to search content the component does not own, and only Spar reaches the page.
+`Overlay.modal` uses the same trap on its layer.
+
 `Handle.select(handle, start, end?)` sets the selection of a text field or textarea; leave out `end`
 to place the caret at `start`. It exists because writing a bound value moves the browser's caret to
 the end, so an action that inserts text into the middle of a field (a mention, a slash command)
@@ -468,7 +476,9 @@ and after back or forward it leaves the scroll position alone. Layers: `Router.R
 ## Overlay
 
 Inside a component wrapped in `View.portal`: `Overlay.modal({ onDismiss, initialFocus? })` makes
-everything beneath inert, locks scrolling, keeps Tab inside, dismisses on Escape and returns focus;
+everything beneath inert, locks scrolling, keeps Tab inside with the same trap as `Handle.trapFocus`,
+dismisses on Escape and returns focus. Without `initialFocus` it focuses as that trap does (an element
+marked `data-autofocus`, else the first tabbable, else the first focusable, else the layer);
 `onDismiss` is an action, or a function that is told `"escape"` or `"outside"`;
 `Overlay.initialFocus(handle)` focuses something once the layer is on the page, and leaves focus alone
 if it is already inside; `Overlay.dismissable({ onDismiss, anchor? })` is for menus; `Overlay.position(anchor, side?)` gives styles
@@ -920,7 +930,7 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree`, `FocusTrap` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
 `Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
@@ -964,6 +974,8 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   toward the start unpins and holds the place while content keeps arriving; reaching the end again pins.
   `pin` pins again, for a jump-to-latest button.
   `ScrollArea.part(label)` stays for a plain focusable region.
+- `FocusTrap.make({ active })` gives a `root` part that traps focus in place through
+  `Handle.trapFocus`, for content that should hold focus without being an overlay.
 - `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels?, disabled?,
   readOnly? })` is a time
   typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`
