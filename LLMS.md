@@ -1316,6 +1316,12 @@ As the last step of a component, inline or by name:
   the item is given as `View.live(item)`. A row with no key (`SPAR_ROW_WITHOUT_A_KEY`), and one that
   takes its index or is not one element (`SPAR_ROW_NOT_FOLLOWED`), is refused.
 - `Reactive.mapBy` and `Reactive.when` make a list or a choice in the Effect, as before.
+- A component that lays out its children by how many there are (a group that gives each `1/n` of its
+  width) takes them as one `Element` (several are written inside `<>...</>`) and reads `View.count(children)`,
+  a `Reactive<number>`. A keyed list
+  counts its rows and follows them; a fragment adds up its children; `null`, `undefined` and booleans count
+  nothing; anything else counts one. A list written as a prop arrives as one element, never an array, so
+  this is the way to count it.
 
 #### Services and layers
 
