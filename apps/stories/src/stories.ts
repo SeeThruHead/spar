@@ -231,8 +231,8 @@ export const ToastStory = Effect.fn("ToastStory")(function* () {
 
   return {
     idle,
-    onNotify: toasts.show("Your changes are saved", "success"),
-    onWarn: toasts.show("The server could not be reached", "problem"),
+    onNotify: toasts.show({ message: "Your changes are saved", tone: "success" }),
+    onWarn: toasts.show({ message: "The server could not be reached", tone: "problem" }),
   }
 }, Effect.map(ToastStoryView))
 
