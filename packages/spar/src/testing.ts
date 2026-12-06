@@ -41,7 +41,6 @@ export const mount = Effect.fnUntraced(function* <R = never>(
   const context = yield* Effect.context<AtRoot<R>>()
 
   const app = yield* App.mount(component, { target, layer: Layer.succeedContext(context) }).pipe(
-    Effect.tapCause((cause) => Effect.logError("The component being tested stopped", cause)),
     Effect.forkScoped({ startImmediately: true }),
   )
   const ended = app.pollUnsafe()

@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Scheduler, Schema, Semaphore, Tracer } from "effect"
+import { Cause, Effect, Layer, Option, Scheduler, Schema, Semaphore, Tracer } from "effect"
 import type { Context } from "effect"
 import * as Cell from "./render/build/cell.ts"
 import { Text, stateId } from "./internal/dehydrated.ts"
@@ -188,6 +188,7 @@ const started = <R, LayerError>(
       }),
     Effect.scoped,
     scheduled,
+    Effect.tapCauseIf(Cause.hasDies, (cause) => Effect.logError(`${name} stopped`, cause)),
   )
 }
 
