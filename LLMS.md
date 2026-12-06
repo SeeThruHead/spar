@@ -2632,6 +2632,8 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   the active option and wrap, typing starts over, and Enter or a press calls `onChoose`, which decides whether
   to close. Nothing is written back to the input, and Escape and outside presses are left to the dialog.
   `Autocomplete` floats its list, owns Escape and writes the choice into its input, so it cannot be this.
+- `Dialog.popup` sends first focus to its `close` part; give it `initialFocus` (a `Handle` on one of your
+  elements) for a dialog with no close button, such as a search window whose input should take it.
 - `Dialog.panel({ id, label?, onClose })` is a dialog that is not modal, such as a box in a corner its owner
   opens and closes: it gives `part`, `title` and `close`, named by the title or by `label`, with no backdrop,
   no focus trap, and nothing that closes it but its close button (`"press"`). It holds nothing, so it is not

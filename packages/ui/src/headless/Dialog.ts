@@ -32,10 +32,11 @@ export const make = Effect.fnUntraced(function* (options: OpenOptions) {
 export const popup = Effect.fnUntraced(function* (options: {
   readonly id: string
   readonly onClose: (reason: Held.Reason) => Action
+  readonly initialFocus?: Handle.Handle
 }) {
   const close = yield* Handle.make
 
-  yield* Overlay.modal({ onDismiss: options.onClose, initialFocus: close })
+  yield* Overlay.modal({ onDismiss: options.onClose, initialFocus: options.initialFocus ?? close })
 
   return {
     backdrop: Part.make({ "data-state": "open", onClick: options.onClose("outside") }),
