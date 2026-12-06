@@ -1017,7 +1017,9 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   container as wide as the view and the kit setting `--slide-size`, nothing is measured. Each of
   `slides` has a group `part` named `N of M`, hidden from assistive tech while out of view (the
   `slidesToScroll` slides from `index` count as in view). `previous` and `next` are
-  buttons, `aria-disabled` at the ends unless `loop`, which wraps. `indicatorList` is a tablist and
+  buttons with `aria-disabled` `"true"` or `"false"`, and at the ends (unless `loop`, which wraps)
+  `data-inactive` and `tabIndex` -1; `canPrevious` and `canNext` are the same as `Reactive<boolean>`s for
+  the kit. `indicatorList` is a tablist and
   `indicators` one tab per stop, `Go to slide N`, with one tab stop on the selected one; the arrows on
   an indicator move to the next or previous stop and take focus with them.
 - `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels?, disabled?,

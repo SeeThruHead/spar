@@ -29,7 +29,11 @@ describe("a carousel", () => {
       yield* Testing.find("region", "Photos")
 
       expect(screen.getByRole("region").getAttribute("aria-roledescription")).toBe("carousel")
-      expect([disabled("Previous slide"), disabled("Next slide")]).toEqual(["true", null])
+      expect([disabled("Previous slide"), disabled("Next slide")]).toEqual(["true", "false"])
+      expect([button("Previous slide").tabIndex, button("Next slide").tabIndex]).toEqual([-1, 0])
+      expect(button("Previous slide").hasAttribute("data-inactive")).toBe(true)
+      expect(button("Next slide").hasAttribute("data-inactive")).toBe(false)
+      expect([shown("Can previous"), shown("Can next")]).toEqual(["false", "true"])
       expect(visible()).toEqual(["1 of 3"])
 
       yield* Testing.click("button", "Next slide")
@@ -37,6 +41,8 @@ describe("a carousel", () => {
       expect(visible()).toEqual(["2 of 3"])
       yield* Testing.click("button", "Next slide")
       yield* Testing.eventually(() => expect(disabled("Next slide")).toBe("true"))
+      expect([disabled("Previous slide"), button("Next slide").tabIndex]).toEqual(["false", -1])
+      expect([shown("Can previous"), shown("Can next")]).toEqual(["true", "false"])
       yield* Testing.click("button", "Next slide")
       yield* Effect.sleep("20 millis")
       expect(shown("Index")).toBe("2")
@@ -50,7 +56,7 @@ describe("a carousel", () => {
     Effect.gen(function* () {
       yield* Testing.mount(Slides({ count: 4, loop: true, owned: true }))
       yield* Testing.find("region", "Photos")
-      expect(disabled("Previous slide")).toBeNull()
+      expect(disabled("Previous slide")).toBe("false")
 
       yield* Testing.click("button", "Previous slide")
       yield* Testing.eventually(() => expect([shown("Index"), shown("Owner")]).toEqual(["3", "3"]))

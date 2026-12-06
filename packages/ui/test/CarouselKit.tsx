@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { UiState, View } from "spar"
+import { Reactive, UiState, View } from "spar"
 import * as Headless from "../src/headless/index.ts"
 
 type Setup = {
@@ -21,7 +21,12 @@ export const Slides = ({ owned, ...setup }: Setup) =>
         index: owned === true ? { value: index, onAsk: (next) => UiState.set(index, next) } : null,
       })
 
-      return { ...carousel, owner: UiState.value(index) }
+      return {
+        ...carousel,
+        owner: UiState.value(index),
+        canPreviousText: Reactive.map(carousel.canPrevious, String),
+        canNextText: Reactive.map(carousel.canNext, String),
+      }
     },
     Effect.map(
       View.of((carousel) => (
@@ -44,6 +49,8 @@ export const Slides = ({ owned, ...setup }: Setup) =>
           </section>
           <output aria-label="Index">{carousel.index}</output>
           <output aria-label="Owner">{carousel.owner}</output>
+          <output aria-label="Can previous">{carousel.canPreviousText}</output>
+          <output aria-label="Can next">{carousel.canNextText}</output>
         </main>
       )),
     ),

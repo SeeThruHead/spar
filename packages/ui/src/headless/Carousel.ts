@@ -17,6 +17,13 @@ const backward: Readonly<Record<Orientation, string>> = {
   vertical: "ArrowUp",
 }
 
+const control = (able: Reactive.Reactive<boolean>) => ({
+  type: "button",
+  "aria-disabled": Reactive.map(able, (is) => !is),
+  "data-inactive": Reactive.map(able, (is) => (is ? null : "")),
+  tabIndex: Reactive.map(able, (is) => (is ? 0 : -1)),
+})
+
 export const make = Effect.fnUntraced(function* (options: {
   readonly label: string
   readonly count: number
@@ -66,8 +73,9 @@ export const make = Effect.fnUntraced(function* (options: {
           ],
         },
       )
-  const stuck = (move: typeof nextOf) =>
-    Reactive.map(index, (now) => Option.isNone(move(now, track)))
+  const can = (move: typeof nextOf) => Reactive.map(index, (now) => Option.isSome(move(now, track)))
+  const canPrevious = can(previousOf)
+  const canNext = can(nextOf)
 
   return {
     index,
@@ -90,16 +98,16 @@ export const make = Effect.fnUntraced(function* (options: {
         "aria-hidden": Reactive.map(index, (now) => (isShown(slide, now, track) ? null : true)),
       }),
     })),
+    canPrevious,
+    canNext,
     previous: Part.make({
-      type: "button",
+      ...control(canPrevious),
       "aria-label": "Previous slide",
-      "aria-disabled": Reactive.map(stuck(previousOf), (is) => (is ? true : null)),
       onClick: toward(previousOf, "press"),
     }),
     next: Part.make({
-      type: "button",
+      ...control(canNext),
       "aria-label": "Next slide",
-      "aria-disabled": Reactive.map(stuck(nextOf), (is) => (is ? true : null)),
       onClick: toward(nextOf, "press"),
     }),
     indicatorList: Part.make({ role: "tablist", "aria-label": `${options.label} slides` }),
