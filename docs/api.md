@@ -959,6 +959,15 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   so nothing is an image once the picture fails; by default the root is the image, named for the person.
 - `Menu.popup` gives `rows`, each a `leaf`, a `group` of them, a `separator` or a `menu`, whose trigger and popup
   come from `Menu.submenu`.
+- `FileDrop.make({ id, accept, several, onFiles, maxSize?, maxFiles?, onReject?, drag?, click?, keyboard?,
+  disabled? })` judges each file dropped or chosen: a type `accept` refuses, more bytes than `maxSize`, and
+  more files at once than `maxFiles`, which refuses them all. `onFiles` gets what passed and `onReject` each
+  refused file with its reasons (`"type"`, `"size"`, `"count"`), so a look can say why. `drag` is `"idle"`,
+  `"accept"` or `"reject"` while files are over the zone (also as `data-accept` and `data-reject`), judged on
+  type and count only, because a browser shows neither names nor sizes until the drop; an `accept` that names
+  extensions lets every type through until then. `drag: false` ignores drops, `click: false` keeps the zone's
+  press from opening the picker, `keyboard: false` takes the input out of the tab order, and `disabled` does
+  all three.
 - `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for
   each element.
 - `Pagination.stepsOf(page, pages, { siblings?, boundaries?, start? })` lists the pages to draw: `boundaries`
