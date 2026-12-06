@@ -28,11 +28,11 @@ const scrolledTo = vi.fn<(top: number) => void>()
 
 const leftTo = vi.fn<(left: number) => void>()
 
-const laidOut = (top: number, wide = 100) => {
+const laidOut = (top: number, wide = 100, tall = 400) => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100)
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100)
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(wide)
-  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(tall)
   vi.spyOn(Element.prototype, "scrollLeft", "get").mockReturnValue(0)
   vi.spyOn(Element.prototype, "scrollLeft", "set").mockImplementation(leftTo)
   vi.spyOn(Element.prototype, "scrollTop", "get").mockReturnValue(top)
@@ -45,6 +45,12 @@ const scroll = (top: number) =>
   Effect.sync(() => {
     laidOut(top)
     fireEvent.scroll(viewport())
+  })
+
+const grown = (top: number, tall: number) =>
+  Effect.sync(() => {
+    laidOut(top, 100, tall)
+    viewport().append(document.createElement("p"))
   })
 
 const shown = (label: string) => screen.getByLabelText(label).textContent
@@ -257,6 +263,70 @@ describe("a headless scroll area", () => {
       expect(state("Horizontal")).toBe("hidden")
       expect(screen.getByLabelText("Thumb").getAttribute("data-state")).toBe("visible")
       expect(viewport().style.overflowY).toBe("hidden")
+    }),
+  )
+
+  it.live("stays at the end while pinned, holds a place scrolled away, and pins again", () =>
+    Effect.gen(function* () {
+      yield* mounted({ type: "always", stick: true })
+      yield* Testing.eventually(() => expect(scrolledTo).toHaveBeenLastCalledWith(300))
+      expect(shown("Pinned")).toBe("true")
+
+      yield* grown(300, 600)
+      yield* Testing.eventually(() => expect(scrolledTo).toHaveBeenLastCalledWith(500))
+      yield* scroll(500)
+      expect(shown("Pinned")).toBe("true")
+
+      yield* Effect.sync(() => {
+        laidOut(200, 100, 600)
+        fireEvent.scroll(viewport())
+      })
+      yield* Testing.eventually(() => expect(shown("Pinned")).toBe("false"))
+      scrolledTo.mockClear()
+      yield* grown(200, 900)
+      yield* Effect.sleep("20 millis")
+      expect(scrolledTo).not.toHaveBeenCalledWith(800)
+      yield* Effect.sync(() => {
+        laidOut(400, 100, 900)
+        fireEvent.scroll(viewport())
+      })
+      yield* Effect.sleep("20 millis")
+      expect(shown("Pinned")).toBe("false")
+
+      yield* Effect.sync(() => {
+        laidOut(800, 100, 900)
+        fireEvent.scroll(viewport())
+      })
+      yield* Testing.eventually(() => expect(shown("Pinned")).toBe("true"))
+
+      const thumb = screen.getByLabelText("Thumb")
+      yield* Effect.sync(() => fireEvent.pointerDown(thumb, { clientY: 50 }))
+      yield* Effect.sync(() => fireEvent.pointerMove(thumb, { clientY: 10 }))
+      yield* Testing.eventually(() => expect(shown("Pinned")).toBe("false"))
+      yield* Effect.sync(() => fireEvent.pointerMove(thumb, { clientY: 200 }))
+      yield* Testing.eventually(() => expect(shown("Pinned")).toBe("true"))
+      yield* Effect.sync(() => fireEvent.pointerMove(thumb, { clientY: 10 }))
+      yield* Effect.sync(() => fireEvent.pointerUp(thumb))
+      yield* Testing.eventually(() => expect(shown("Pinned")).toBe("false"))
+
+      yield* Testing.click("button", "Latest")
+      yield* Testing.eventually(() =>
+        expect([shown("Pinned"), scrolledTo.mock.lastCall?.[0]]).toEqual(["true", 800]),
+      )
+    }),
+  )
+
+  it.live("leaves the pin alone when it does not stick, or a drag is across", () =>
+    Effect.gen(function* () {
+      yield* mounted({ type: "always" }, 400)
+
+      yield* scroll(300)
+      expect(shown("Pinned")).toBe("false")
+      const across = screen.getByLabelText("Across")
+      yield* Effect.sync(() => fireEvent.pointerDown(across, { clientX: 0 }))
+      yield* Effect.sync(() => fireEvent.pointerMove(across, { clientX: 21 }))
+      yield* Effect.sync(() => fireEvent.pointerUp(across))
+      expect(shown("Pinned")).toBe("false")
     }),
   )
 })

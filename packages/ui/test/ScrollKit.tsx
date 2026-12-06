@@ -6,6 +6,7 @@ type Setup = {
   readonly type?: Headless.ScrollArea.Type
   readonly scrollbars?: Headless.ScrollArea.Bars
   readonly silent?: boolean
+  readonly stick?: boolean
 }
 
 export const Area = (setup: Setup) =>
@@ -23,6 +24,7 @@ export const Area = (setup: Setup) =>
         ...(setup.type === undefined ? {} : { type: setup.type }),
         ...(setup.scrollbars === undefined ? {} : { scrollbars: setup.scrollbars }),
         ...(setup.silent === true ? {} : { ...told, scrollHideDelay: 30 }),
+        ...(setup.stick === undefined ? {} : { stickToEnd: setup.stick }),
         label: "Log",
       })
 
@@ -31,12 +33,13 @@ export const Area = (setup: Setup) =>
         visible: Reactive.map(area.visible("y"), String),
         overflow: Reactive.map(area.overflowing("x"), String),
         cornerSize: Reactive.map(area.cornerSize, String),
+        pinned: Reactive.map(area.pinned, String),
         edges: UiState.value(edges),
         moved: UiState.value(moved),
       }
     },
     Effect.map(
-      View.of(({ area, visible, overflow, cornerSize, edges, moved }) => (
+      View.of(({ area, visible, overflow, cornerSize, pinned, edges, moved }) => (
         <main>
           <div aria-label="Root" use={area.root}>
             <div use={area.viewport}>
@@ -53,6 +56,8 @@ export const Area = (setup: Setup) =>
           <output aria-label="Visible">{visible}</output>
           <output aria-label="Overflow across">{overflow}</output>
           <output aria-label="Corner size">{cornerSize}</output>
+          <output aria-label="Pinned">{pinned}</output>
+          <button onClick={area.pin}>Latest</button>
           <output aria-label="Edges">{edges}</output>
           <output aria-label="Moved">{moved}</output>
         </main>
