@@ -2679,6 +2679,12 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   each element.
 - `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,
   `problem`) hold nothing, so a plain view builds them from its props.
+- `RadioGroup.manual(id, field, choices)` is yielded in a component when an arrow should only move, not pick,
+  as a rating's stars do (the browser picks on every arrow, and `input` follows it). It gives `choices`, each
+  with its `input` part, and `previewed`, the value of the focused choice or `null`: the arrows, Home and End
+  move focus among the enabled choices without picking, Enter, Space or a press picks through `field.change`,
+  and leaving the group clears the preview, so a rating fills its stars up to `previewed` and falls back to
+  the field's value.
 
 
 # State, events that interleave, and server data
