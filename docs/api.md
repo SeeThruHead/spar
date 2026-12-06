@@ -828,7 +828,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   that can't be picked (holidays, closed days): the arrows still reach them, and they read as
   `aria-disabled` like days outside the bounds. `dayLabel: (day) => string` names each day button (the
   default is the long date in the week's locale, `Thursday, November 26, 2026`). Each of `weeks` also
-  has `number`, its ISO 8601 week number (the week holding its Monday), for a week-number column.
+  has `number`, its ISO 8601 week number (the week holding its Monday), for a week-number column, and
+  each day beside `text` and `outside` has `date`, its ISO date, for marking weekends or today.
+  `static: true` draws a month that can't be focused or pressed, for showing one read-only.
   `MonthPicker.make` and `YearPicker.make` take the same `label`, `autoFocus`, `value`, `bounds`, `page`
   and `initialPage`: a year's twelve months (`YYYY-MM`, page `YYYY`) or a decade's ten years (`YYYY`, page
   the decade's first year), in rows of three. Each gives `rows` of cells, each with a `cell` (`gridcell`,
@@ -839,7 +841,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `months` and `years` are those grids, following the calendar's page, and `climb` is a button that goes
   from month to year to decade (disabled at decade), named by `levelTitle` (`November 2026`, `2026`,
   `2020 – 2029`). `level` says which to draw. A pick in `years` turns the page to that year and comes down
-  to `months`; a pick in `months` turns it to that month and comes down to the days.
+  to `months`; a pick in `months` turns it to that month and comes down to the days. `level` starts it
+  at another level, and `minLevel` and `maxLevel` keep it between two: a pick at `minLevel` stays
+  there, and `climb` is disabled at `maxLevel`.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.
