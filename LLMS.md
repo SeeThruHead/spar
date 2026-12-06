@@ -2502,7 +2502,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
 - `Menu` (`label`, `text`, `items`): a button that opens a list of things to do. An item is
   `{ label, onChoose, disabled? }`, or one with a `kind`: `check` (`checked`, `onChoose`), `radios` (`choices`,
   `value`, `onChange`), `link` (`href`, `onClick`), `group` (`items`), `menu` (`items`, a menu of its own) and
-  `separator`. Typing finds an item. A check or a radio leaves the menu open. A menu in a menu opens by its
+  `separator`. ArrowDown on the button opens it on the first item and ArrowUp on the last. A `disabled`
+  item stays in the arrow keys' order with `aria-disabled` and `data-disabled`, and pressing it does
+  nothing. Typing finds an item. A check or a radio leaves the menu open. A menu in a menu opens by its
   arrow key, a press, or the pointer over it. `ContextMenu` and `Menubar` take the same. `text` may be
   `View.live(value)`, so a button that shows the current choice follows it without the menu being made
   again, and an open menu stays open.
