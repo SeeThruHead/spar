@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect"
-import { Held, Part, Reactive } from "spar"
+import { Held } from "spar"
 import { dayText } from "../days.ts"
 import type { OpenOptions } from "./disclosure.ts"
-import { Opened, choosing, picker } from "./picker.ts"
+import { Opened, choosing, picker, spanFields } from "./picker.ts"
 import type { Shown } from "./picker.ts"
 import { DateRange, noDays } from "./RangeCalendar.ts"
 
@@ -39,15 +39,6 @@ export const make = Effect.fnUntraced(function* (
     ...parts,
     value: held.value,
     days: choosing(held, parts.onClose),
-    start: Part.forInput({
-      type: "hidden",
-      name: `${options.name}-start`,
-      value: Reactive.map(held.value, ({ start }) => start),
-    }),
-    end: Part.forInput({
-      type: "hidden",
-      name: `${options.name}-end`,
-      value: Reactive.map(held.value, ({ end }) => end),
-    }),
+    ...spanFields(options.name, held.value),
   }
 })

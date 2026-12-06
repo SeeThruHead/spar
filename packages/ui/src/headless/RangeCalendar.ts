@@ -1,21 +1,16 @@
-import { Effect, Schema } from "effect"
-import { Held, Reactive, UiState } from "spar"
-import type { Action } from "spar"
+import { Effect } from "effect"
+import { Held } from "spar"
 import { month, pagingOf } from "./month.ts"
 import type { Bounds, Paging } from "./month.ts"
+import { Span, noSpan, ordered, pickingSpan } from "./picked.ts"
 
-export const DateRange = Schema.Struct({ start: Schema.String, end: Schema.String })
+export const DateRange = Span
 
-export type DateRange = typeof DateRange.Type
+export type DateRange = Span
 
-export const noDays: DateRange = { start: "", end: "" }
+export const noDays: DateRange = noSpan
 
-export const ordered = (one: string, other: string): DateRange =>
-  one <= other ? { start: one, end: other } : { start: other, end: one }
-
-const Picking = Schema.Struct({ from: Schema.String, to: Schema.String })
-
-const notPicking = { from: "", to: "" }
+export { ordered }
 
 export const make = Effect.fnUntraced(function* (
   options: Paging & {
@@ -26,30 +21,16 @@ export const make = Effect.fnUntraced(function* (
   },
 ) {
   const held = yield* Held.make("value", DateRange, noDays, options.value)
-  const picking = yield* UiState.make("picking", Picking, notPicking)
-  const seen = yield* Reactive.zip(picking, held.value)
-  const picked = (day: string): Action =>
-    Effect.map(picking.get, ({ from }) =>
-      from === ""
-        ? UiState.set(picking, { from: day, to: day })
-        : [UiState.set(picking, notPicking), held.ask(ordered(from, day), "choose")],
-    )
-  const passed = (day: string): Action =>
-    Effect.map(picking.get, ({ from, to }) =>
-      from === "" || to === day ? [] : UiState.set(picking, { from, to: day }),
-    )
-  const range = Reactive.map(seen, ([{ from, to }, value]) =>
-    from === "" ? value : ordered(from, to),
-  )
+  const span = yield* pickingSpan(held)
   const parts = yield* month({
     ...pagingOf(options),
     label: options.label,
     several: true,
     bounds: options.bounds ?? {},
-    range: Reactive.map(range, ({ start, end }) => ({ from: start, to: end })),
+    picked: span.picked,
     autoFocus: options.autoFocus,
-    onPick: picked,
-    onSeen: passed,
+    onPick: span.onPick,
+    onSeen: span.onSeen,
   })
 
   return { ...parts, value: held.value }

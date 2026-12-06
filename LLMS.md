@@ -2684,6 +2684,15 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   is named "label: text" unless `namedBy: "label"`, when it carries no name and your `<label for>` names it
   through its `id`. `clear` is a button named `clearLabel` (by default "Clear label"), hidden when empty, that
   asks the empty value and focuses the trigger.
+- Picking a span or several, as Mantine's `type="range"` and `type="multiple"`, is its own `make`, beside
+  `RangeCalendar` for days: `MonthPicker.makeRange` and `YearPicker.makeRange` hold `{ start, end }` in the
+  same strings and pick as `RangeCalendar` does (the first press starts, the span follows the pointer and
+  the focus, the second press reports it in order, and every cell in it is `aria-selected`).
+  `MonthPickerInput.makeRange` and `YearPickerInput.makeRange` are their inputs, as `DateRangePicker` is
+  for days, giving `months` or `years` as the `Held.Given` for the grid, hidden `start` and `end` fields
+  named `name-start` and `name-end`, and text such as "March 2026 – May 2026" (`monthsText`).
+  `Calendar.makeSeveral` holds a list of days: a press adds or removes one, the list stays in order, and
+  each held day is `aria-selected`.
 - `DateField.make` reads the typed text with a `format`: `DateField.numeric` (the default, the locale's
   digits) or `DateField.long` ("March 5, 2024", read back from "march 5 2024" too), or your own `show`,
   `parse`, `pattern` and `inputMode`. It asks the day on leaving or Enter, or with `reportAs: "typed"` each

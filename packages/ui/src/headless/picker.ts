@@ -92,3 +92,19 @@ export const choosing = <A>(
   value: held.value,
   onAsk: (next, reason) => [held.ask(next, reason), onClose("choose")],
 })
+
+export const spanFields = (
+  name: string,
+  value: Reactive.Reactive<{ readonly start: string; readonly end: string }>,
+) => ({
+  start: Part.forInput({
+    type: "hidden",
+    name: `${name}-start`,
+    value: Reactive.map(value, ({ start }) => start),
+  }),
+  end: Part.forInput({
+    type: "hidden",
+    name: `${name}-end`,
+    value: Reactive.map(value, ({ end }) => end),
+  }),
+})

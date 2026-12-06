@@ -20,10 +20,9 @@ import {
 } from "../days.ts"
 import type { Bounds, Week } from "../days.ts"
 import { Direction, facing, focusAt } from "../roving.ts"
+import type { Picked } from "./picked.ts"
 
 export type { Bounds } from "../days.ts"
-
-export type Range = { readonly from: string; readonly to: string }
 
 const startingDay = (value: string, today: string): string => (value === "" ? today : value)
 
@@ -32,8 +31,6 @@ const dayAt = (focused: string, index: number, firstDay: number): string =>
 
 const isOutside = (focused: string, index: number, firstDay: number): boolean =>
   monthOf(dayAt(focused, index, firstDay)) !== monthOf(focused)
-
-export const isWithin = (day: string, { from, to }: Range): boolean => day >= from && day <= to
 
 export type Paging = {
   readonly page?: Held.Given<string> | null
@@ -66,7 +63,7 @@ export const month = Effect.fnUntraced(function* (
   props: Paging & {
     readonly label: string
     readonly several: boolean
-    readonly range: Reactive.Reactive<Range>
+    readonly picked: Reactive.Reactive<Picked>
     readonly bounds: Bounds
     readonly autoFocus: boolean
     readonly onPick: (day: string) => Action
@@ -82,7 +79,9 @@ export const month = Effect.fnUntraced(function* (
   const shifted = (day: string, by: number): string => kept(shiftedMonth(day, by))
   const isStuck = (day: string, by: number): boolean => monthOf(shifted(day, by)) === monthOf(day)
   const today = yield* Effect.map(DateTime.now, isoDay)
-  const started = yield* Effect.map(props.range.get, ({ from }) => kept(startingDay(from, today)))
+  const started = yield* Effect.map(props.picked.get, ({ first }) =>
+    kept(startingDay(first, today)),
+  )
   const page = yield* Held.make(
     "page",
     Schema.String,
@@ -95,7 +94,7 @@ export const month = Effect.fnUntraced(function* (
     monthOf(day) === shown ? day : kept(sameDayIn(shown, day)),
   )
   const first = yield* focused.get
-  const both = yield* Reactive.zip(focused, props.range)
+  const both = yield* Reactive.zip(focused, props.picked)
   const handles = yield* Effect.forEach(Array.range(0, 41), () => Handle.make)
   const opening = props.autoFocus
     ? Array.get(handles, indexIn(first, week.firstDay))
@@ -150,7 +149,7 @@ export const month = Effect.fnUntraced(function* (
       outside,
       cell: Part.make({
         role: "gridcell",
-        "aria-selected": Reactive.map(both, ([now, range]) => isWithin(at(now, index), range)),
+        "aria-selected": Reactive.map(both, ([now, picked]) => picked.has(at(now, index))),
       }),
       day: Part.make({
         ref: handle,

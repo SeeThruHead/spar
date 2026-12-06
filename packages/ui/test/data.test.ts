@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect"
 import * as Testing from "spar/testing"
 import { rangeText } from "../src/headless/DateRangePicker.ts"
 import { isAccepted } from "../src/headless/FileDrop.ts"
-import { isWithin } from "../src/headless/month.ts"
+import { among, spanning, toggled } from "../src/headless/picked.ts"
 import { ordered } from "../src/headless/RangeCalendar.ts"
 import { cellOf, sortAfter, sorted } from "../src/Table.tsx"
 import { firstAt, shownFrom } from "../src/headless/VirtualList.ts"
@@ -278,7 +278,12 @@ describe("a date range picker", () => {
     expect(rangeText({ start: "2026-11-10", end: "2026-11-12" })).toBe(
       "November 10, 2026 – November 12, 2026",
     )
-    expect(isWithin("2026-11-10", { from: "", to: "" })).toBe(false)
+    expect(spanning("", "").has("2026-11-10")).toBe(false)
+    expect(spanning("2026-11-10", "2026-11-12").has("2026-11-12")).toBe(true)
+    expect(among(["2026-11-12", "2026-11-10"]).first).toBe("2026-11-10")
+    expect(among([]).first).toBe("")
+    expect(toggled(["2026-11-12"], "2026-11-10")).toEqual(["2026-11-10", "2026-11-12"])
+    expect(toggled(["2026-11-10", "2026-11-12"], "2026-11-10")).toEqual(["2026-11-12"])
   })
 
   it.live("shows its days, takes a first and a last in either order, and closes", () =>
