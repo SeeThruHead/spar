@@ -1,3 +1,4 @@
+import { Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
 import * as App from "./app.ts"
 import { check, checkAll, checkNames, format, isViewFile } from "./check.ts"
@@ -11,7 +12,20 @@ const viewProblems = (source: string, id: string) => {
   return isTypeScript(id) ? checkNames(fileOf(id), source) : []
 }
 
-const appProblems = (source: string, id: string) => (App.isAppFile(id) ? App.check(id, source) : [])
+const appProblems = (source: string, id: string, root: string | undefined) =>
+  App.isAppFile(id, root) ? App.check(id, source) : []
+
+const rootOf = (context: unknown): string | undefined =>
+  Option.getOrUndefined(
+    Option.map(
+      Schema.decodeUnknownOption(
+        Schema.Struct({
+          environment: Schema.Struct({ config: Schema.Struct({ root: Schema.String }) }),
+        }),
+      )(context),
+      ({ environment }) => environment.config.root,
+    ),
+  )
 
 const isTypeScript = (id: string): boolean => /\.tsx?(\?|$)/.test(id)
 
@@ -31,7 +45,10 @@ export const wholeProgram = (ids: ReadonlyArray<string>): string =>
 
 type Tests = { readonly defineCacheKeyGenerator: (key: () => string) => void }
 
-const plugin = (problemsIn: (source: string, id: string) => string, options: Options) =>
+const plugin = (
+  problemsIn: (source: string, id: string, root: string | undefined) => string,
+  options: Options,
+) =>
   ({
     name: "spar-jsx",
     enforce: "pre",
@@ -44,11 +61,12 @@ const plugin = (problemsIn: (source: string, id: string) => string, options: Opt
       const problems = wholeProgram([...this.getModuleIds()])
       if (problems !== "") throw new Error(problems)
     },
-    transform: (
+    transform(
+      this: unknown,
       source: string,
       id: string,
-    ): { readonly code: string; readonly map: null } | null => {
-      const problems = problemsIn(source, id)
+    ): { readonly code: string; readonly map: null } | null {
+      const problems = problemsIn(source, id, rootOf(this))
       if (problems !== "") throw new Error(problems)
       if (!isTypeScript(id)) return null
 
@@ -59,7 +77,10 @@ const plugin = (problemsIn: (source: string, id: string) => string, options: Opt
   }) as const
 
 export const sparJsxWith = (options: Options) =>
-  plugin((source, id) => format([...viewProblems(source, id), ...appProblems(source, id)]), options)
+  plugin(
+    (source, id, root) => format([...viewProblems(source, id), ...appProblems(source, id, root)]),
+    options,
+  )
 
 export const sparJsx = sparJsxWith({})
 

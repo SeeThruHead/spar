@@ -188,9 +188,13 @@ export const check = (file: string, source: string): ReadonlyArray<Violation> =>
 const outside =
   /\/(node_modules|vendor|packages\/(spar|ui|browsers|lint|devtools-mcp)|server|test|scripts)\//
 
-export const isAppFile = (path: string): boolean => {
+const isUnder = (path: string, root: string | undefined): boolean =>
+  root === undefined || path.startsWith(`${root.replace(/\/$/, "")}/`)
+
+export const isAppFile = (path: string, root?: string): boolean => {
   if (!/\.tsx?(\?|$)/.test(path)) return false
   if (/\.(test|config)\.tsx?(\?|$)/.test(path)) return false
+  if (!isUnder(path, root)) return false
 
   return !outside.test(path)
 }

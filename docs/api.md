@@ -357,7 +357,8 @@ action. (`apps/sidebar/src/Notes.tsx`)
 
 The build refuses any other way to hold state in app code (rule `state-only-through-spar`):
 `Ref.make`, `SubscriptionRef.make` and their relatives, `let` and `var`. Code under a `server/`
-folder is not page state and is left alone.
+folder is not page state and is left alone, and so is anything outside the Vite root of the app
+being built: another workspace package the app reaches is that package's business.
 
 ### Several tabs
 
