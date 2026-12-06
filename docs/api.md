@@ -930,7 +930,7 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree`, `FocusTrap` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree`, `FocusTrap`, `Carousel` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
 `Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
@@ -976,6 +976,18 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   `ScrollArea.part(label)` stays for a plain focusable region.
 - `FocusTrap.make({ active })` gives a `root` part that traps focus in place through
   `Handle.trapFocus`, for content that should hold focus without being an overlay.
+- `Carousel.make({ label, count, index, loop?, orientation?, slidesToScroll?, withKeyboardEvents? })`
+  is a carousel whose slides move by `slidesToScroll` (default 1). `index` is a `Held.Given<number>`
+  or `null`, the first slide in view, kept on a stop (a multiple of the step, up to the last).
+  `root` is a region with `aria-roledescription="carousel"`; while `withKeyboardEvents` is not false
+  the arrows along `orientation` step it. `container` carries `aria-live="polite"` and its transform:
+  `translateX` (or `translateY` when vertical) of `-index` times `var(--slide-size, 100%)`, so with the
+  container as wide as the view and the kit setting `--slide-size`, nothing is measured. Each of
+  `slides` has a group `part` named `N of M`, hidden from assistive tech while out of view (the
+  `slidesToScroll` slides from `index` count as in view). `previous` and `next` are
+  buttons, `aria-disabled` at the ends unless `loop`, which wraps. `indicatorList` is a tablist and
+  `indicators` one tab per stop, `Go to slide N`, with one tab stop on the selected one; the arrows on
+  an indicator move to the next or previous stop and take focus with them.
 - `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels?, disabled?,
   readOnly? })` is a time
   typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`
