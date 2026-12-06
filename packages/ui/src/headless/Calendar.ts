@@ -1,16 +1,19 @@
 import { Effect, Schema } from "effect"
 import { Held, Reactive } from "spar"
-import { month } from "./month.ts"
-import type { Bounds } from "./month.ts"
+import { month, pagingOf } from "./month.ts"
+import type { Bounds, Paging } from "./month.ts"
 
-export const make = Effect.fnUntraced(function* (options: {
-  readonly label: string
-  readonly autoFocus: boolean
-  readonly value: Held.Given<string> | null
-  readonly bounds?: Bounds
-}) {
+export const make = Effect.fnUntraced(function* (
+  options: Paging & {
+    readonly label: string
+    readonly autoFocus: boolean
+    readonly value: Held.Given<string> | null
+    readonly bounds?: Bounds
+  },
+) {
   const held = yield* Held.make("value", Schema.String, "", options.value)
   const parts = yield* month({
+    ...pagingOf(options),
     label: options.label,
     several: false,
     bounds: options.bounds ?? {},
