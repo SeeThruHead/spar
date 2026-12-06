@@ -117,6 +117,10 @@ export const month = Effect.fnUntraced(function* (
 
       return allowed(day) ? [props.onPick(day), turnedTo(day, "choose")] : []
     })
+  const focusedAt = (index: number): Action =>
+    Effect.map(focused.get, (now) =>
+      isOutside(now, index, week.firstDay) ? [] : UiState.set(chosen, at(now, index)),
+    )
   const turned = (by: number): Action =>
     Effect.map(focused.get, (day) => turnedTo(shifted(day, by), "press"))
   const title = Reactive.map(focused, (day) => monthTitle(monthOf(day), week.locale))
@@ -148,7 +152,7 @@ export const month = Effect.fnUntraced(function* (
         tabIndex: Reactive.map(focused, (now) => (at(now, index) === now ? 0 : -1)),
         onClick: pickedAt(index),
         onPointerenter: onSeen,
-        onFocus: onSeen,
+        onFocus: [onSeen, focusedAt(index)],
         onKeydown: keyed,
       }),
     }

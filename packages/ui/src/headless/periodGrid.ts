@@ -93,6 +93,7 @@ export const periodGrid = Effect.fnUntraced(function* (props: {
       ),
       tabIndex: Reactive.map(focused, (now) => (now === index ? 0 : -1)),
       onClick: pickedAt(index),
+      onFocus: UiState.set(focused, index),
       onKeydown: keyed(index),
     }),
   }))
