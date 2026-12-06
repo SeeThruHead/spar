@@ -954,6 +954,15 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   is named "label: text" unless `namedBy: "label"`, when it carries no name and your `<label for>` names it
   through its `id`. `clear` is a button named `clearLabel` (by default "Clear label"), hidden when empty, that
   asks the empty value and focuses the trigger.
+- `DateField.make` reads the typed text with a `format`: `DateField.numeric` (the default, the locale's
+  digits) or `DateField.long` ("March 5, 2024", read back from "march 5 2024" too), or your own `show`,
+  `parse`, `pattern` and `inputMode`. It asks the day on leaving or Enter, or with `reportAs: "typed"` each
+  time the text reads as a day, rewriting the text on leaving. Text that does not read, or a day outside
+  `bounds`, sets `problem`, or with `onInvalid: "clear"` goes back to the value's text. `placeholder` replaces
+  the pattern. `clear` is a button named `clearLabel` (by default "Clear date"), hidden when empty, that asks
+  `""`. With `dropdown: { label, open }` focus opens it and Escape closes it; `popup(field.dropdown)` gives
+  the popup's part, and `field.dropdown.day` is the `Held.Given` for your calendar: a picked day writes,
+  closes and returns focus to the field.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
