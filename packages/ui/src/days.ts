@@ -22,6 +22,12 @@ export const indexIn = (iso: string): number => gridOf(monthOf(iso)).indexOf(iso
 export const shiftedMonth = (iso: string, by: number): string =>
   isoOf(DateTime.add(dayOf(iso), { months: by }))
 
+const monthNumber = (month: string): number =>
+  Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7))
+
+export const sameDayIn = (month: string, iso: string): string =>
+  shiftedMonth(iso, monthNumber(month) - monthNumber(monthOf(iso)))
+
 const moves: Readonly<Record<string, (iso: string) => string>> = {
   ArrowLeft: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: 1 })),
   ArrowRight: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 1 })),
