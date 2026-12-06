@@ -24,6 +24,24 @@ class Watcher {
   disconnect(): void {}
 }
 
+type Added = ReadonlyArray<{ readonly addedNodes: ReadonlyArray<Node> }>
+
+const mutated = vi.fn<(fire: (changes: Added) => void, node: Node) => void>()
+
+class Mutations {
+  readonly fire: (changes: Added) => void
+
+  constructor(fire: (changes: Added) => void) {
+    this.fire = fire
+  }
+
+  observe(node: Node): void {
+    mutated(this.fire, node)
+  }
+
+  disconnect(): void {}
+}
+
 const scrolledTo = vi.fn<(top: number) => void>()
 
 const leftTo = vi.fn<(left: number) => void>()
@@ -49,8 +67,13 @@ const scroll = (top: number) =>
 
 const grown = (top: number, tall: number) =>
   Effect.sync(() => {
+    const line = document.createElement("p")
+
     laidOut(top, 100, tall)
-    viewport().append(document.createElement("p"))
+    viewport().append(line)
+    mutated.mock.calls
+      .filter(([, watched]) => watched === viewport())
+      .forEach(([fire]) => fire([{ addedNodes: [line] }]))
   })
 
 const shown = (label: string) => screen.getByLabelText(label).textContent
@@ -59,6 +82,7 @@ const state = (label: string) => screen.getByLabelText(label).getAttribute("data
 
 const mounted = Effect.fnUntraced(function* (setup: Parameters<typeof Area>[0], wide = 100) {
   vi.stubGlobal("ResizeObserver", Watcher)
+  vi.stubGlobal("MutationObserver", Mutations)
   laidOut(0, wide)
   yield* Testing.mount(Area(setup))
   yield* Testing.find("region", "Log")
@@ -71,6 +95,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   scrolledTo.mockClear()
+  mutated.mockClear()
 })
 
 const look: Look = { type: "always", bars: "xy", barSize: 12 }

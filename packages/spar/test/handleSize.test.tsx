@@ -7,6 +7,11 @@ const told = vi.fn<(fire: () => void) => void>()
 const watching = vi.fn<(node: Element) => void>()
 const stopped = vi.fn<() => void>()
 
+type Added = ReadonlyArray<{ readonly addedNodes: ReadonlyArray<Node> }>
+
+const mutated = vi.fn<(fire: (changes: Added) => void, node: Node) => void>()
+const mutationsStopped = vi.fn<() => void>()
+
 class Watcher {
   constructor(fire: () => void) {
     told(fire)
@@ -19,6 +24,28 @@ class Watcher {
   disconnect(): void {
     stopped()
   }
+}
+
+class Mutations {
+  readonly fire: (changes: Added) => void
+
+  constructor(fire: (changes: Added) => void) {
+    this.fire = fire
+  }
+
+  observe(node: Node): void {
+    mutated(this.fire, node)
+  }
+
+  disconnect(): void {
+    mutationsStopped()
+  }
+}
+
+const added = (into: Node, node: Node): void => {
+  mutated.mock.calls
+    .filter(([, watched]) => watched === into)
+    .forEach(([fire]) => fire([{ addedNodes: [node] }]))
 }
 
 const Sized = Effect.fn("Sized")(
@@ -86,15 +113,18 @@ afterEach(() => {
   told.mockClear()
   watching.mockClear()
   stopped.mockClear()
+  mutated.mockClear()
+  mutationsStopped.mockClear()
 })
 
 describe("a handle's size", () => {
   it.live("follows the element and its content as they resize, and stops watching on unmount", () =>
     Effect.gen(function* () {
       vi.stubGlobal("ResizeObserver", Watcher)
+      vi.stubGlobal("MutationObserver", Mutations)
       sized(200)
 
-      const kept = yield* Effect.scoped(
+      yield* Effect.scoped(
         Effect.gen(function* () {
           yield* Testing.mount(Sized)
           yield* Testing.eventually(() => expect(shown()).toBe("100x50 of 100x200"))
@@ -104,28 +134,25 @@ describe("a handle's size", () => {
           yield* Effect.sync(() => told.mock.calls[0]?.[0]())
           yield* Testing.eventually(() => expect(shown()).toBe("100x50 of 100x400"))
 
-          const viewport = document.querySelector("[aria-label=Viewport]")
+          const viewport = yield* Testing.find("generic", "Viewport")
 
           sized(600)
-          yield* Effect.sync(() => viewport?.append(document.createElement("section")))
+          yield* Effect.sync(() => {
+            const section = document.createElement("section")
+
+            viewport.append(section)
+            added(viewport, section)
+          })
           yield* Testing.eventually(() => expect(shown()).toBe("100x50 of 100x600"))
           expect(watching.mock.calls.at(-1)?.[0].tagName).toBe("SECTION")
 
-          yield* Effect.sync(() => viewport?.append("text"))
-          yield* Effect.sleep("20 millis")
+          yield* Effect.sync(() => added(viewport, document.createTextNode("text")))
           expect(watching.mock.calls.at(-1)?.[0].tagName).toBe("SECTION")
-
-          return viewport
         }),
       )
 
       expect(stopped).toHaveBeenCalled()
-
-      const before = watching.mock.calls.length
-
-      yield* Effect.sync(() => kept?.append(document.createElement("aside")))
-      yield* Effect.sleep("20 millis")
-      expect(watching.mock.calls.length).toBe(before)
+      expect(mutationsStopped).toHaveBeenCalled()
     }),
   )
 
