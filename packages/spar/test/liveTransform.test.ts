@@ -29,6 +29,12 @@ const code = (source: string) => nameComponents("a.tsx", source, { locations: fa
 
 const props = (body: string) => written("props", body)
 
+const builtView = (source: string) =>
+  code(`const A = ${source}`).replace(
+    /^import \* as __sparLive from "spar\/live"; const A = \/\* @__PURE__ \*\/ __sparLive\.view\("A", /,
+    "",
+  )
+
 const same = (body: string) => expect(props(body)).toBe(body)
 
 const refused = (source: string) =>
@@ -408,6 +414,47 @@ describe("what the build writes for a view with plain props", () => {
     expect(props("{ const b = 1; return (<p>{props.a + b}</p>) }")).toBe(
       "{ const b = 1; return (<p>{__sparLive.hole([props.a], (__spar0) => (__spar0 + b))}</p>) }",
     )
+  })
+
+  it("writes each read with the use it has, names shadowed in a row left alone", () => {
+    expect(builtView("({ a, b }) => <p>{f(a) + b}</p>")).toBe(
+      "({ a, b }) => <p>{__sparLive.hole([__sparLive.argument(a), __sparLive.value(b)], (__spar0, __spar1) => (f(__spar0) + __spar1))}</p>)",
+    )
+    expect(builtView("({ a, b }) => <p>{f(a.b, b)}</p>")).toBe(
+      "({ a, b }) => <p>{__sparLive.hole([__sparLive.value(a), __sparLive.argument(b)], (__spar0, __spar1) => (f(__spar0.b, __spar1)))}</p>)",
+    )
+    expect(builtView("({ a }) => <p>{a ? <b /> : null}</p>")).toBe(
+      "({ a }) => <p>{__sparLive.choose(__sparLive.hole([__sparLive.value(a)], (__spar0) => ((__spar0) ? 0 : -1)), [() => (<b />)])}</p>)",
+    )
+    expect(builtView("({ a, s }) => <p style={{ ...s, color: a, a }} />")).toBe(
+      "({ a, s }) => <p style={__sparLive.hole([__sparLive.argument(s), __sparLive.argument(a)], (__spar0, __spar1) => ({ ...__spar0, color: __spar1, a: __spar1 }))} />)",
+    )
+    expect(
+      builtView(
+        "({ items }) => <ul>{items.map((item) => <li key={item.id}>{item.id}{item.name}</li>)}</ul>",
+      ),
+    ).toBe(
+      "({ items }) => <ul>{__sparLive.each(__sparLive.value(items), (item) => (item.id), (item, __sparKey59) => (<li >{__sparKey59}{__sparLive.hole([item], (__spar0) => (__spar0.name))}</li>))}</ul>)",
+    )
+    expect(
+      builtView(
+        "({ items }) => <ul>{items.map((item) => <li key={item}>{f((item) => item)}</li>)}</ul>",
+      ),
+    ).toBe(
+      "({ items }) => <ul>{__sparLive.each(__sparLive.value(items), (item) => (item), (item, __sparKey59) => (<li >{f((item) => item)}</li>))}</ul>)",
+    )
+    expect(
+      builtView(
+        "({ items }) => <ul>{items.map((item) => { return <li key={item}>{item}</li> })}</ul>",
+      ),
+    ).toBe(
+      "({ items }) => <ul>{__sparLive.each(__sparLive.value(items), (item) => (item), (item, __sparKey68) => (<li >{__sparKey68}</li>))}</ul>)",
+    )
+    expect(
+      refused(
+        "const A = ({ items }) => <ul>{items.map((item) => { const x = 1; return <li key={item}>{x}</li> })}</ul>",
+      ),
+    ).toEqual(["row-not-followed"])
   })
 
   it("imports what it uses, once, and marks the view as built", () => {

@@ -89,7 +89,9 @@ As the last step of a component, inline or by name:
 - Choose what to show with a ternary or `&&`: `{props.open ? <Panel /> : <p>Closed</p>}`,
   `{props.count > 0 && <Badge />}`. An arm can be JSX, text or nothing (`null`, `undefined`, `false`),
   and holds expressions and conditions of its own. It is drawn when it is first shown and closed when
-  it goes. JSX anywhere else in an expression is refused (`SPAR_JSX_OUTSIDE_VIEW`).
+  it goes. JSX written as a component's prop, `<Divider label={<b>{props.text}</b>} />`, is drawn the
+  same way and follows what it reads. JSX anywhere else in an expression is refused
+  (`SPAR_JSX_OUTSIDE_VIEW`).
 - What a view shows is text, a number, JSX, nothing, a list of these, or a `Reactive` of them. Anything
   else (a record, a function, `true`, an Effect, a Stream) is refused when it is drawn
   (`SPAR_CHILD_NOT_DRAWN`), and never shown as nothing. The same goes for an attribute, a class, a

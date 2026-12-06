@@ -707,6 +707,7 @@ const attributeIn = (view: View, tag: string, attribute: unknown): Found => {
     return found(node, isComponentTag(tag) ? actedAt(view, node) : handledAt(view, node))
   const drawn = jsxIn(view, node)
   if (Option.isSome(drawn)) return drawn.value
+  if (isComponentTag(tag) && isJsx(unwrapped(node))) return armIn(view, node)
   if (isComponentTag(tag) && name !== "key") return found(node, givenTo(view, tag, node))
   if (isObject(node) && canBeEach(node)) return eachValue(view, node.properties)
 
