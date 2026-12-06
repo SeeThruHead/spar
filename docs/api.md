@@ -963,6 +963,12 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   `""`. With `dropdown: { label, open }` focus opens it and Escape closes it; `popup(field.dropdown)` gives
   the popup's part, and `field.dropdown.day` is the `Held.Given` for your calendar: a picked day writes,
   closes and returns focus to the field.
+- `MiniCalendar.make({ value, page?, initialPage?, count?, bounds?, locale?, labels? })` is a strip of `count`
+  days (7 by default) from `page`, which starts at the picked day or today. Each day gives `date`, `month`
+  (short, in `locale`), `day` and a button `part` named by its ISO date, pressed when it is the value and
+  disabled outside `bounds`; a press asks it. `previous` and `next` turn by `count` and are disabled when the
+  day beyond is outside `bounds`; they carry no name unless `labels` gives one. There is no grid and no arrow
+  keys, as in Mantine.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
 - `Listbox.make` and `makeSeveral` with `readOnly: true` keep the trigger focusable with its role and name and

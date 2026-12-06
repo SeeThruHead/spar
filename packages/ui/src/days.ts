@@ -4,7 +4,10 @@ const dayOf = (iso: string): DateTime.Utc => DateTime.makeUnsafe(`${iso}T00:00:0
 
 const isoOf = (day: DateTime.Utc): string => DateTime.formatIsoDateUtc(day)
 
-const plus = (iso: string, days: number): string => isoOf(DateTime.add(dayOf(iso), { days }))
+export const plus = (iso: string, days: number): string => isoOf(DateTime.add(dayOf(iso), { days }))
+
+export const shortMonth = (iso: string, locale: string): string =>
+  DateTime.formatUtc(dayOf(iso), { locale, month: "short" })
 
 export const monthOf = (iso: string): string => iso.slice(0, 7)
 
