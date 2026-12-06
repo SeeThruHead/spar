@@ -911,7 +911,7 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `Avatar`, `Toast` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
 `Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
@@ -948,6 +948,17 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   proportion. `onScrollPositionChange` hears each new position and `onReached` each edge arrived at
   (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position` and `visible(axis)` are there to read.
   `ScrollArea.part(label)` stays for a plain focusable region.
+- `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels? })` is a time
+  typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`
+  unless `withSeconds` shows a seconds field), and `""` while any shown field is empty; it is asked only once every field is set. `format`
+  is `"24h"` (the default) or `"12h"`, which adds an AM/PM field. `fields` are spinbuttons in order, each
+  with its `kind` (`hours`, `minutes`, `seconds`, `period`), its two-digit `text` (`--` when empty) and a
+  `part` named by `labels[kind]` (default `Hours`, `Minutes`, `Seconds`, `AM/PM`). A typed digit fills a
+  field and moves focus on once the field is full (`1` then `4` is 14; a `3` in hours is 03 at once); the
+  arrows step by `steps[kind]` and wrap; Backspace or Delete empties a field. AM/PM takes A, P and the
+  arrows. Leaving a field pulls a value outside `min` or `max` to the nearer bound. `lists` give a listbox
+  per field whose options pick that field, for a dropdown that stays one state with the fields, and
+  `clear` empties them all.
 - `Toast.Toasts` is the queue of notifications. `show({ message, id?, tone?, data?, position?, priority?,
   autoClose? })` adds one (a second show with an id already there does nothing), `update({ id, ...changes })`
   changes it and restarts its wait, `dismiss(id)` removes it, `clean` removes all and `cleanQueue` only those
