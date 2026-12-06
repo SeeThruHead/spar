@@ -2679,7 +2679,8 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   toward the start unpins and holds the place while content keeps arriving; reaching the end again pins.
   `pin` pins again, for a jump-to-latest button.
   `ScrollArea.part(label)` stays for a plain focusable region.
-- `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels? })` is a time
+- `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels?, disabled?,
+  readOnly? })` is a time
   typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`
   unless `withSeconds` shows a seconds field), and `""` while any shown field is empty; it is asked only once every field is set. `format`
   is `"24h"` (the default) or `"12h"`, which adds an AM/PM field. `fields` are spinbuttons in order, each
@@ -2689,7 +2690,8 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   arrows step by `steps[kind]` and wrap; Backspace or Delete empties a field. AM/PM takes A, P and the
   arrows. Leaving a field pulls a value outside `min` or `max` to the nearer bound. `lists` give a listbox
   per field whose options pick that field, for a dropdown that stays one state with the fields, and
-  `clear` empties them all.
+  `clear` empties them all; it is named by `labels.clear` (default `Clear time`). `disabled` takes the
+  fields out of the tab order; both it and `readOnly` leave keys, picks and `clear` doing nothing.
 - `Tree.make({ label, data, expanded, selected, multiple?, expandOnClick?, expandOnSpace?, selectOnClick?,
   allowRangeSelection? })` is the ARIA tree. `data` is nested `{ value, label, children? }` and is read
   once; `expanded` and `selected` are `Held.Given<ReadonlyArray<string>>` or `null` to keep them inside.
