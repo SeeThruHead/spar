@@ -186,7 +186,7 @@ describe("a component whose app holds its state", () => {
     Effect.gen(function* () {
       yield* app("menu", "true", refuse)
       yield* Testing.find("menuitem", "Rename")
-      yield* Testing.eventually(() => expect(document.activeElement?.textContent).toBe("Rename"))
+      yield* Testing.eventually(() => expect(document.activeElement).toBe(screen.getByRole("menu")))
       yield* Testing.click("menuitem", "Rename")
       yield* key("Tab")
       yield* key("Escape")

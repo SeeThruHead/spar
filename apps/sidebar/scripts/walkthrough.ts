@@ -159,6 +159,7 @@ const walk = async (browser: Browser, size: Size): Promise<ReadonlyArray<string>
   const menu = [...(await audit(page, `${size.name} menu`)), ...(await spoken(page, size, "menu"))]
 
   await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
   await page.keyboard.press("Enter")
   await page.getByRole("dialog", { name: "Edit tags" }).waitFor()
   await page.getByRole("textbox", { name: "Tags" }).fill("travel")
