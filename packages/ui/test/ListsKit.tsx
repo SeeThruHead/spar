@@ -104,6 +104,30 @@ export const OwnLists = Effect.fn("OwnLists")(
   ),
 )
 
+export const ReadOnlyList = Effect.fn("ReadOnlyList")(
+  function* () {
+    const listbox = yield* Headless.Listbox.make({
+      name: "fruit",
+      label: "Fruit",
+      choices: fruits,
+      value: null,
+      open: null,
+      readOnly: true,
+    })
+
+    return { listbox, open: listbox.open }
+  },
+  Effect.map(
+    View.of((props) => (
+      <main>
+        <button use={props.listbox.trigger}>{props.listbox.text}</button>
+        <input use={props.listbox.field} />
+        {props.open ? <OwnList listbox={props.listbox} /> : null}
+      </main>
+    )),
+  ),
+)
+
 type Refusing = { readonly value: boolean; readonly open: boolean; readonly startsOpen: boolean }
 
 export const Lists = Effect.fn("Lists")(
