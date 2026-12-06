@@ -2677,6 +2677,12 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   come from `Menu.submenu`.
 - `Pagination`, `Progress`, `Meter`, `Breadcrumb`, `ScrollArea` and `Separator` are functions that give a part for
   each element.
+- `Pagination.stepsOf(page, pages, { siblings?, boundaries?, start? })` lists the pages to draw: `boundaries`
+  pages at each end and `siblings` either side of this one (1 and 1 by default), from `start` (1) to `pages`,
+  the last page number as Mantine counts it, with a gap only where two or more pages are hidden. `first`,
+  `previous`, `next`, `last` and `to(step)` take `{ page, pages, onPage, start?, disabled?, label? }`: the
+  first two are disabled on the first page and the last two on the last, `disabled` turns every one off, and
+  `label` names a page's button (`Page 3` by default, or `null` to leave it named by its number).
 - `Toggle.part({ pressed, onToggle })` and the parts of a `RadioGroup` (`group`, `label`, `labelled`, `input`,
   `problem`) hold nothing, so a plain view builds them from its props.
 - `RadioGroup.manual(id, field, choices)` is yielded in a component when an arrow should only move, not pick,
