@@ -1991,6 +1991,13 @@ and a `Box` is `{ x, y, width, height }` in pixels, not a DOMRect (there is no `
 `right` or `bottom`; the bottom edge is `y + height`). Read it with `Option.match` or
 `Option.map(box => box.y + box.height)`.
 
+`Handle.size(handle)`, yielded in a component, is a `Reactive<Size>` that follows the element as it
+or its content resizes: `{ width, height, scrollWidth, scrollHeight }`, the visible size and the
+size of what is inside, all zero until something is attached. It watches the element and each of
+its children (children added later too) with a `ResizeObserver`, and stops when the component
+goes. It exists because `measure` reads once: a scroll area sizes its thumbs from how much of its
+content shows, and that changes as the window or the content does.
+
 `Handle.select(handle, start, end?)` sets the selection of a text field or textarea; leave out `end`
 to place the caret at `start`. It exists because writing a bound value moves the browser's caret to
 the end, so an action that inserts text into the middle of a field (a mention, a slash command)

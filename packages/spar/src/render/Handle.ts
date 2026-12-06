@@ -1,10 +1,16 @@
 import { Effect, Option, SubscriptionRef } from "effect"
+import type { Scope } from "effect"
 import * as Dom from "./internal/dom.ts"
 import { HandleTypeId, withNode } from "./internal/handle.ts"
 import type { Handle } from "./internal/handle.ts"
+import { sizes, unmeasured } from "./internal/sized.ts"
+import type { Size } from "./internal/sized.ts"
 import { ViewScope } from "./internal/viewScope.ts"
+import { fromStream } from "./Reactive.ts"
+import type { Reactive } from "./Reactive.ts"
 
 export type { Handle } from "./internal/handle.ts"
+export type { Size } from "./internal/sized.ts"
 
 export const make: Effect.Effect<Handle, never, ViewScope> = ViewScope.use(() =>
   Effect.map(SubscriptionRef.make(Option.none<Dom.Host>()), (node) => ({ [HandleTypeId]: node })),
@@ -22,3 +28,6 @@ export const scrollIntoView = (self: Handle): Effect.Effect<void> =>
 
 export const measure = (self: Handle): Effect.Effect<Option.Option<Dom.Box>> =>
   Effect.map(SubscriptionRef.get(self[HandleTypeId]), Option.map(Dom.measure))
+
+export const size = (self: Handle): Effect.Effect<Reactive<Size>, never, Scope.Scope> =>
+  fromStream(unmeasured, sizes(self))
