@@ -8,6 +8,9 @@ const decimalsOf = (step: number): number => (String(step).split(".")[1] ?? "").
 
 const clamped = (value: number, { min, max }: Bounds): number => Math.min(max, Math.max(min, value))
 
+export const within = (values: ReadonlyArray<number>, bounds: Bounds): ReadonlyArray<number> =>
+  values.map((value) => clamped(value, bounds))
+
 export const snapped = (value: number, bounds: Bounds): number => {
   const steps = Math.round((value - bounds.min) / bounds.step)
 

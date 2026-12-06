@@ -943,7 +943,10 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   drags it until the pointer is let go (`data-dragging` on the thumb meanwhile). Two thumbs stay `minRange`
   apart (a step by default): one moving into the gap pushes the other along, or stops short with
   `pushOnOverlap: false`. `fraction(index)` is where a thumb sits from 0 to 1, for your offsets. Changes go
-  to the owner through `onAsk` with `"key"` or `"press"`. `Slider.input` stays for a native range in a form.
+  to the owner through `onAsk` with `"key"` or `"press"`. `bounds` is a `Reactive` of `{ min, max, step }`
+  (`Reactive.succeed` for fixed ones), so a slider follows bounds that change: the `aria-value*`,
+  `values` and `fraction` move with them, and a held value past new bounds is shown at the edge and asked
+  for again only when the user next moves it. `Slider.input` stays for a native range in a form.
 - `Command.make({ label, choices, onChoose, filter?, locale?, empty?, limit? })` is a command palette's search,
   to sit inside a dialog: `input` is the combobox, `list` a listbox drawn in place (never floated), and
   `option(command, choice)` each shown action, from a component of yours as with `Combobox`. The arrows step
