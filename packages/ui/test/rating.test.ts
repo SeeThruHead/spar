@@ -30,7 +30,9 @@ describe("a radio group in manual mode", () => {
       expect(radio("Three stars")).toHaveProperty("disabled", true)
       expect(yield* key("Four stars", "a")).toBe(true)
       yield* key("Four stars", "Enter")
-      yield* Testing.eventually(() => expect(shown("Picked")).toBe("4"))
+      yield* Testing.eventually(() =>
+        expect([shown("Picked"), shown("Asked")]).toEqual(["4", "4 key"]),
+      )
       expect(radio("Four stars")).toHaveProperty("checked", true)
 
       yield* key("Four stars", "Home")
@@ -39,16 +41,25 @@ describe("a radio group in manual mode", () => {
     }),
   )
 
-  it.live("picks on a press, and clears the preview when focus leaves", () =>
-    Effect.gen(function* () {
-      yield* Testing.mount(Rating)
-      yield* Testing.click("radio", "Two stars")
-      yield* Testing.eventually(() => expect(shown("Picked")).toBe("2"))
+  it.live(
+    "asks its owner on every press, the checked choice too, and clears the preview on blur",
+    () =>
+      Effect.gen(function* () {
+        yield* Testing.mount(Rating)
+        yield* Testing.click("radio", "Two stars")
+        yield* Testing.eventually(() =>
+          expect([shown("Picked"), shown("Asked")]).toEqual(["2", "2 choose"]),
+        )
+        yield* Testing.click("radio", "Two stars")
+        yield* Testing.eventually(() => expect(shown("Picked")).toBe(""))
+        expect(radio("Two stars")).toHaveProperty("checked", false)
 
-      yield* Effect.sync(() => radio("Two stars").focus())
-      yield* Testing.eventually(() => expect(shown("Previewed")).toBe("2"))
-      yield* Effect.sync(() => radio("Two stars").blur())
-      yield* Testing.eventually(() => expect(shown("Previewed")).toBe("none"))
-    }),
+        yield* Effect.sync(() => radio("Two stars").focus())
+        yield* Testing.eventually(() => expect(shown("Previewed")).toBe("2"))
+        yield* Effect.sync(() => radio("Two stars").blur())
+        yield* Testing.eventually(() => expect(shown("Previewed")).toBe("none"))
+        yield* Testing.click("button", "Hover four")
+        yield* Testing.eventually(() => expect(shown("Previewed")).toBe("4"))
+      }),
   )
 })
