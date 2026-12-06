@@ -142,12 +142,15 @@ export const make = Effect.fnUntraced(function* (options: {
 
     return axis === "x" ? { width: length, transform } : { height: length, transform }
   }
-  const corner = Reactive.map(now, (state) => px(cornerOf(state, look)))
+  const cornerSize = Reactive.map(now, (state) => cornerOf(state, look))
+  const corner = Reactive.map(cornerSize, px)
 
   return {
     axes,
     position: UiState.value(position),
     visible: (axis: Axis) => Reactive.map(now, (state) => isVisible(state, look, axis)),
+    overflowing: (axis: Axis) => Reactive.map(size, (measured) => overflows(measured, axis)),
+    cornerSize,
     root: Part.make({
       onPointerenter: hovers
         ? UiState.update(seen, (was) => ({ ...was, shown: true, token: was.token + 1 }))

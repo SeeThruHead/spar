@@ -946,7 +946,9 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   `root` and for `scrollHideDelay` after it leaves, `"scroll"` while scrolling and for the delay after,
   `"auto"` whenever the content overflows, `"always"` or `"never"`. Dragging a thumb scrolls the viewport in
   proportion. `onScrollPositionChange` hears each new position and `onReached` each edge arrived at
-  (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position` and `visible(axis)` are there to read.
+  (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position`, `visible(axis)`, `overflowing(axis)` (the
+  content is larger than the viewport that way, for hiding a reserved bar's space) and `cornerSize` (the
+  corner in pixels, 0 unless two bars show, for stopping each bar short of it) are there to read.
   `ScrollArea.part(label)` stays for a plain focusable region.
 - `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels? })` is a time
   typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`

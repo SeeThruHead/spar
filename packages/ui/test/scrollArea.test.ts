@@ -129,10 +129,12 @@ describe("a headless scroll area", () => {
       expect(state("Horizontal")).toBe("hidden")
       expect(shown("Visible")).toBe("true")
       expect(screen.getByLabelText("Corner").style.width).toBe("12px")
+      expect([shown("Corner size"), shown("Overflow across")]).toEqual(["12", "false"])
       yield* Effect.sync(() => fireEvent.pointerLeave(screen.getByLabelText("Root")))
       expect(state("Vertical")).toBe("visible")
       yield* Testing.eventually(() => expect(state("Vertical")).toBe("hidden"))
       expect(screen.getByLabelText("Corner").hasAttribute("data-hidden")).toBe(true)
+      expect(shown("Corner size")).toBe("0")
     }),
   )
 
@@ -208,6 +210,7 @@ describe("a headless scroll area", () => {
       yield* Effect.sync(() => fireEvent.pointerMove(across, { clientX: 21, clientY: 90 }))
       yield* Testing.eventually(() => expect(leftTo).toHaveBeenLastCalledWith(100))
       yield* Effect.sync(() => fireEvent.pointerUp(across))
+      expect(shown("Overflow across")).toBe("true")
     }),
   )
 
