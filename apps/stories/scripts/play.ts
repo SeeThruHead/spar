@@ -1055,7 +1055,7 @@ const stories: ReadonlyArray<Story> = [
     path: "/date-picker",
     title: "Date picker",
     play: async (page) => {
-      await page.getByRole("button", { name: "Start: Thursday, November 26, 2026" }).click()
+      await page.getByRole("button", { name: "Start: November 26, 2026" }).click()
       await page.getByRole("dialog", { name: "Start" }).waitFor()
       await dayHasFocus(page, "Thursday, November 26, 2026")
       await staysOnScreen(page, "dialog")
@@ -1064,7 +1064,7 @@ const stories: ReadonlyArray<Story> = [
       await page.keyboard.press("Enter")
       await page.getByRole("dialog").waitFor({ state: "detached" })
       await shows(page, "Picked start", "2026-12-03")
-      await page.getByRole("button", { name: "Start: Thursday, December 3, 2026" }).click()
+      await page.getByRole("button", { name: "Start: December 3, 2026" }).click()
       await page.keyboard.press("Escape")
       await page.getByRole("dialog").waitFor({ state: "detached" })
       await shows(page, "Picked start", "2026-12-03")

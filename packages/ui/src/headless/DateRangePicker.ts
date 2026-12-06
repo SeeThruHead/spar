@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect"
 import { Held, Part, Reactive } from "spar"
-import { dayTitle } from "../days.ts"
+import { dayText } from "../days.ts"
 import type { OpenOptions } from "./disclosure.ts"
 import { Opened, choosing, picker } from "./picker.ts"
+import type { Shown } from "./picker.ts"
 import { DateRange, noDays } from "./RangeCalendar.ts"
 
 export { popup } from "./picker.ts"
@@ -14,21 +15,24 @@ export const DateRangePicker = Schema.Struct({
 
 export type DateRangePicker = typeof DateRangePicker.Type
 
-export const shownRange = ({ start, end }: DateRange): string =>
-  start === "" ? "Pick dates" : `${dayTitle(start)} to ${dayTitle(end)}`
+export const rangeText = ({ start, end }: DateRange, locale = "en-US"): string =>
+  `${dayText(start, locale)} – ${dayText(end, locale)}`
 
 export const make = Effect.fnUntraced(function* (
-  options: OpenOptions & {
-    readonly label: string
-    readonly name: string
-    readonly value: Held.Given<DateRange> | null
-  },
+  options: OpenOptions &
+    Shown<DateRange> & {
+      readonly label: string
+      readonly name: string
+      readonly value: Held.Given<DateRange> | null
+    },
 ) {
   const held = yield* Held.make("value", DateRange, noDays, options.value)
   const parts = yield* picker({
-    label: options.label,
-    open: options.open,
-    text: Reactive.map(held.value, shownRange),
+    ...options,
+    held,
+    empty: noDays,
+    isEmpty: ({ start }) => start === "",
+    formatted: (value) => rangeText(value),
   })
 
   return {

@@ -51,6 +51,7 @@ export const OwnDates = Effect.fn("OwnDates")(
     const picker = yield* Headless.DatePicker.make({
       label: "Due",
       name: "due",
+      placeholder: "Pick a date",
       value: null,
       open: null,
     })

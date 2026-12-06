@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
 import * as Testing from "spar/testing"
-import { shownRange } from "../src/headless/DateRangePicker.ts"
+import { rangeText } from "../src/headless/DateRangePicker.ts"
 import { isAccepted } from "../src/headless/FileDrop.ts"
 import { isWithin } from "../src/headless/month.ts"
 import { ordered } from "../src/headless/RangeCalendar.ts"
@@ -275,9 +275,8 @@ describe("a date range picker", () => {
   it("puts two days in order, and says both", () => {
     expect(ordered("2026-02-01", "2026-01-01")).toEqual({ start: "2026-01-01", end: "2026-02-01" })
     expect(ordered("2026-01-01", "2026-01-01")).toEqual({ start: "2026-01-01", end: "2026-01-01" })
-    expect(shownRange({ start: "", end: "" })).toBe("Pick dates")
-    expect(shownRange({ start: "2026-11-10", end: "2026-11-12" })).toBe(
-      "Tuesday, November 10, 2026 to Thursday, November 12, 2026",
+    expect(rangeText({ start: "2026-11-10", end: "2026-11-12" })).toBe(
+      "November 10, 2026 – November 12, 2026",
     )
     expect(isWithin("2026-11-10", { from: "", to: "" })).toBe(false)
   })
@@ -286,10 +285,7 @@ describe("a date range picker", () => {
     Effect.gen(function* () {
       yield* Testing.mount(Stay)
 
-      const trigger = yield* Testing.find(
-        "button",
-        "Stay: Tuesday, November 10, 2026 to Thursday, November 12, 2026",
-      )
+      const trigger = yield* Testing.find("button", "Stay: November 10, 2026 – November 12, 2026")
       expect(posted()).toEqual(["2026-11-10", "2026-11-12"])
       yield* Effect.sync(() => trigger.click())
 

@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Held, Overlay, Part, Props, Reactive } from "spar"
+import { Handle, Held, Overlay, Part, Props, Reactive } from "spar"
 import type { Action } from "spar"
 import { opened } from "./disclosure.ts"
 import type { OpenOptions } from "./disclosure.ts"
@@ -12,28 +12,62 @@ export const Opened = Schema.Struct({
 
 export type Opened = typeof Opened.Type
 
-export const picker = Effect.fnUntraced(function* (
-  options: OpenOptions & {
+export type NamedBy = "trigger" | "label"
+
+export type Shown<A> = {
+  readonly placeholder?: string
+  readonly format?: (value: A) => string
+  readonly namedBy?: NamedBy
+  readonly id?: string
+  readonly clearLabel?: string
+}
+
+type Picking<A> = OpenOptions &
+  Shown<A> & {
     readonly label: string
-    readonly text: Reactive.Reactive<string>
-  },
-) {
+    readonly held: Held.Held<A>
+    readonly empty: A
+    readonly isEmpty: (value: A) => boolean
+    readonly formatted: (value: A) => string
+  }
+
+const naming = (namedBy: NamedBy, label: Reactive.Reactive<string>) =>
+  namedBy === "label" ? {} : { "aria-label": label }
+
+export const picker = Effect.fnUntraced(function* <A>(options: Picking<A>) {
   const { held, anchor, state, onClose, onToggle } = yield* opened(options)
+  const format = options.format ?? options.formatted
+  const empty = Reactive.map(options.held.value, options.isEmpty)
+  const text = Reactive.map(options.held.value, (value) =>
+    options.isEmpty(value) ? (options.placeholder ?? "") : format(value),
+  )
 
   return {
     label: options.label,
-    text: options.text,
+    text,
+    empty,
     open: held.value,
     anchor,
     onClose,
     trigger: Part.make({
       ref: anchor,
       type: "button",
-      "aria-label": Reactive.map(options.text, (text) => `${options.label}: ${text}`),
+      ...(options.id === undefined ? {} : { id: options.id }),
+      ...naming(
+        options.namedBy ?? "trigger",
+        Reactive.map(text, (now) => (now === "" ? options.label : `${options.label}: ${now}`)),
+      ),
       "aria-haspopup": "dialog",
       "aria-expanded": held.value,
       "data-state": state,
       onClick: onToggle,
+    }),
+    clear: Part.make({
+      type: "button",
+      "aria-label": options.clearLabel ?? `Clear ${options.label}`,
+      tabIndex: -1,
+      hidden: empty,
+      onClick: [options.held.ask(options.empty, "press"), Handle.focus(anchor)],
     }),
   }
 })

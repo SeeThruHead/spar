@@ -45,6 +45,7 @@ export const DateRangePicker = Effect.fn("DateRangePicker")(
     const picker = yield* Headless.make({
       label: props.label,
       name: props.name,
+      placeholder: "Pick dates",
       value: { value: props.value, onAsk: props.onChange },
       open: props.open ?? null,
     })

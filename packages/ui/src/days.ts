@@ -65,7 +65,7 @@ export const movedBy = (key: string, iso: string, firstDay = 0): Option.Option<s
 export const monthTitle = (month: string, locale = "en-US"): string =>
   DateTime.formatUtc(dayOf(`${month}-01`), { locale, month: "long", year: "numeric" })
 
-export const dayTitle = (iso: string, locale = "en-US"): string =>
+export const dayTitle = (iso: string, locale: string): string =>
   DateTime.formatUtc(dayOf(iso), {
     locale,
     weekday: "long",
@@ -73,6 +73,9 @@ export const dayTitle = (iso: string, locale = "en-US"): string =>
     month: "long",
     year: "numeric",
   })
+
+export const dayText = (iso: string, locale = "en-US"): string =>
+  DateTime.formatUtc(dayOf(iso), { locale, day: "numeric", month: "long", year: "numeric" })
 
 const aSunday = "2026-11-01"
 
