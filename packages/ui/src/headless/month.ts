@@ -39,12 +39,16 @@ export type Paging = {
   readonly page?: Held.Given<string> | null
   readonly initialPage?: string
   readonly week?: Week
+  readonly excluded?: (day: string) => boolean
 }
 
-export const pagingOf = ({ page, initialPage, week }: Paging): Paging => ({
+const never = (): boolean => false
+
+export const pagingOf = ({ page, initialPage, week, excluded }: Paging): Paging => ({
   ...(page === undefined ? {} : { page }),
   ...(initialPage === undefined ? {} : { initialPage }),
   ...(week === undefined ? {} : { week }),
+  ...(excluded === undefined ? {} : { excluded }),
 })
 
 export const month = Effect.fnUntraced(function* (
@@ -61,7 +65,8 @@ export const month = Effect.fnUntraced(function* (
   const week = props.week ?? sundayFirst
   const at = (now: string, index: number): string => dayAt(now, index, week.firstDay)
   const kept = (day: string): string => clamped(day, props.bounds)
-  const allowed = (day: string): boolean => isAllowed(day, props.bounds)
+  const excluded = props.excluded ?? never
+  const allowed = (day: string): boolean => isAllowed(day, props.bounds) && !excluded(day)
   const shifted = (day: string, by: number): string => kept(shiftedMonth(day, by))
   const isStuck = (day: string, by: number): boolean => monthOf(shifted(day, by)) === monthOf(day)
   const started = yield* Effect.flatMap(props.range.get, ({ from }) =>
