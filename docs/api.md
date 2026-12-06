@@ -710,7 +710,9 @@ one that reported last.
 
 ## App
 
-`App.mount(component, { target, layer })` never returns; interrupting it unmounts everything.
+`App.mount(component, { target, layer })` never returns; interrupting it unmounts everything. If a
+component dies (a `SPAR_` refusal such as `SPAR_REACTIVE_GIVEN_ONCE`, or any defect), the app is cleared
+and the cause is logged as an error, `App.mount stopped`, so it never fails silently.
 `App.CrashReporter` is the reference to replace to receive crashes.
 
 ### Any renderer, chosen by a layer
