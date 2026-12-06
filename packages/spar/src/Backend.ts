@@ -103,6 +103,20 @@ export const socket = (
 ): Effect.Effect<Socket.Socket, never, Socket.WebSocketConstructor> =>
   Effect.map(Socket.makeWebSocket(url), (made) => heard(url, made))
 
+export const rpcSocket = <Rpcs extends Rpc.Any>(
+  group: RpcGroup.RpcGroup<Rpcs>,
+  over: Socket.Socket,
+) =>
+  Effect.flatMap(
+    Layer.build(
+      Layer.provide(
+        RpcClient.layerProtocolSocket({ retryTransientErrors: true }),
+        Layer.merge(Layer.succeed(Socket.Socket, over), RpcSerialization.layerJson),
+      ),
+    ),
+    (protocol) => Effect.provide(RpcClient.make(group), protocol),
+  )
+
 export const layerSocket = (url: string): Layer.Layer<Socket.Socket> =>
   Layer.provide(Layer.effect(Socket.Socket, socket(url)), Socket.layerWebSocketConstructorGlobal)
 
