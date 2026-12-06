@@ -25,26 +25,37 @@ const shownWith = Effect.fnUntraced(function* (
   yield* page(target)
 
   const kept = [...target.querySelectorAll("*")]
+  const up = yield* Deferred.make<void>()
 
-  yield* Effect.forkScoped(show(component, { target, layer: Layer.empty }), {
-    startImmediately: true,
-  })
+  yield* Effect.forkScoped(
+    show(component, { target, layer: Layer.empty, shown: Deferred.succeed(up, undefined) }),
+    { startImmediately: true },
+  )
 
-  return { target, kept }
+  return { target, kept, up }
 })
 
 const shape = (html: string): string => html.replaceAll("<!---->", "").replaceAll(' value=""', "")
 
-const settledHtml = (target: HTMLElement) =>
+const settledHtml = ({
+  target,
+  up,
+}: {
+  readonly target: HTMLElement
+  readonly up: Deferred.Deferred<void>
+}) =>
   Effect.andThen(
-    Effect.sleep("30 millis"),
+    Effect.andThen(
+      Deferred.await(up),
+      Testing.eventually(() => expect(target.querySelector("aside")?.textContent).toBe("3 lines")),
+    ),
     Effect.sync(() => shape(target.innerHTML)),
   )
 
 const freshlyMounted = Effect.fnUntraced(function* (component: Shop) {
   const scope = yield* Scope.make()
-  const { target } = yield* Scope.provide(shownWith("", component, App.mount), scope)
-  const html = yield* settledHtml(target)
+  const shown = yield* Scope.provide(shownWith("", component, App.mount), scope)
+  const html = yield* settledHtml(shown)
 
   yield* Scope.close(scope, Exit.void)
 
@@ -58,10 +69,11 @@ describe("taking over a page a server sent", () => {
       const component = makePage(Reactive.fromRef(list))
       const html = yield* Server.renderToString(component, { layer: Renderer.html })
       const fresh = yield* freshlyMounted(component)
-      const { target, kept } = yield* shownWith(html, component, App.hydrate)
+      const shown = yield* shownWith(html, component, App.hydrate)
+      const { target, kept } = shown
 
       expect(screen.queryByText("Loading the report")).toBeNull()
-      expect(yield* settledHtml(target)).toBe(fresh)
+      expect(yield* settledHtml(shown)).toBe(fresh)
       expect([...target.querySelectorAll("*")]).toEqual(kept)
       expect(kept.every((node) => node.isConnected)).toBe(true)
 
@@ -101,11 +113,7 @@ describe("taking over a page a server sent", () => {
         "<p>Something else entirely</p> and text",
       ]
       const repaired = yield* Effect.forEach(spoiled, (sent) =>
-        Effect.scoped(
-          Effect.flatMap(shownWith(sent, component, App.hydrate), ({ target }) =>
-            settledHtml(target),
-          ),
-        ),
+        Effect.scoped(Effect.flatMap(shownWith(sent, component, App.hydrate), settledHtml)),
       )
 
       expect(repaired).toEqual(spoiled.map(() => fresh))
@@ -134,9 +142,9 @@ describe("taking over a page a server sent", () => {
     Effect.gen(function* () {
       const component = makePage(Reactive.succeed(fruits))
       const fresh = yield* freshlyMounted(component)
-      const { target } = yield* shownWith("", component, App.hydrate)
+      const shown = yield* shownWith("", component, App.hydrate)
 
-      expect(yield* settledHtml(target)).toBe(fresh)
+      expect(yield* settledHtml(shown)).toBe(fresh)
     }),
   )
 })
