@@ -156,17 +156,17 @@ of your own can do the same:
 
 What a component can be wrapped in. Each takes a component and gives back one.
 
-| Function                                    | What it does                                                                                                                                                                                       |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `View.recover(ErrorSchema, ErrorComponent)` | Handles one tagged error with a component and removes it from the type.                                                                                                                            |
-| `View.pending(Placeholder)`                 | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                             |
-| `View.SlowAfter`                            | How many milliseconds a component's Effect may take before it is reported as `SPAR_COMPONENT_WAITED` (16). Provide a larger number for slow devices, or `Infinity` in a test that is not about it. |
-| `View.split(Placeholder, load)`             | A component whose code is imported when it is first shown; the placeholder takes the same props.                                                                                                   |
-| `View.crash(Fallback)`                      | Shows a fallback if the component's Effect dies, and reports it.                                                                                                                                   |
-| `View.mapProps(f)`                          | Changes the props a component takes.                                                                                                                                                               |
-| `View.branch(test, Other)`                  | Mounts `Other` instead when `test(props)` holds.                                                                                                                                                   |
-| `View.provide(layer)`                       | Gives a component services of its own, for as long as it is mounted.                                                                                                                               |
-| `View.portal`                               | Mounts the component in a layer above the app.                                                                                                                                                     |
+| Function                                    | What it does                                                                                                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `View.recover(ErrorSchema, ErrorComponent)` | Handles one tagged error with a component and removes it from the type.                                                                                                                                                  |
+| `View.pending(Placeholder)`                 | Shows a placeholder until the component's Effect finishes. Needs errors handled first.                                                                                                                                   |
+| `View.SlowAfter`                            | How many milliseconds a component's Effect may take before it is reported as `SPAR_COMPONENT_WAITED` (16). Provide a larger number for slow devices. `spar/testing`'s `mount` sets `Infinity` unless a test provides it. |
+| `View.split(Placeholder, load)`             | A component whose code is imported when it is first shown; the placeholder takes the same props.                                                                                                                         |
+| `View.crash(Fallback)`                      | Shows a fallback if the component's Effect dies, and reports it.                                                                                                                                                         |
+| `View.mapProps(f)`                          | Changes the props a component takes.                                                                                                                                                                                     |
+| `View.branch(test, Other)`                  | Mounts `Other` instead when `test(props)` holds.                                                                                                                                                                         |
+| `View.provide(layer)`                       | Gives a component services of its own, for as long as it is mounted.                                                                                                                                                     |
+| `View.portal`                               | Mounts the component in a layer above the app.                                                                                                                                                                           |
 
 <<< apps/sidebar/src/AgentPage.tsx#AgentPage
 
@@ -741,7 +741,9 @@ and keep it up to date, so `App.mount` takes them; `Renderer.html` writes a page
 
 `import * as Testing from "spar/testing"`: `render(view, props)`, `mount(component)`,
 `find(role, name?)`, `findText(text)`, `gone(role, name?)`, `eventually(assertion)`,
-`click(role, name?)`, `fill(role, name, value)`, `press(key)`.
+`click(role, name?)`, `fill(role, name, value)`, `press(key)`. `mount` and `render` set
+`View.SlowAfter` to `Infinity`, so a loaded machine adds no `waited` entry to a log a test checks; a
+test of that entry provides its own limit.
 
 `Testing.play(component)` mounts a component on a page kept in memory, with no browser and no
 global document, and runs it on the test's own clock and scheduler: its stores, tasks and queries

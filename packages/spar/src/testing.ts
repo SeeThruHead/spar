@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/dom"
-import { Effect, Layer, Option, Schema, pipe } from "effect"
+import { Context, Effect, Layer, Option, Schema, pipe } from "effect"
 import type { Scope } from "effect"
 import * as App from "./App.ts"
 import * as View from "./render/View.ts"
@@ -31,6 +31,8 @@ const named = (name: string | undefined): { readonly name?: string } =>
 const waitingFor = <A>(expected: string, look: () => Promise<A>): Effect.Effect<A, NotOnScreen> =>
   Effect.tryPromise({ try: look, catch: (cause) => new NotOnScreen({ expected, cause }) })
 
+const unhurried = Context.make(View.SlowAfter, Number.POSITIVE_INFINITY)
+
 export const mount = Effect.fnUntraced(function* <R = never>(
   component: View.Mountable<App.NoProps, never, R>,
 ) {
@@ -38,7 +40,8 @@ export const mount = Effect.fnUntraced(function* <R = never>(
     Effect.sync(() => document.body.appendChild(document.createElement("div"))),
     (node) => Effect.sync(() => node.remove()),
   )
-  const context = yield* Effect.context<AtRoot<R>>()
+  const given = yield* Effect.context<AtRoot<R>>()
+  const context = Context.merge(unhurried, given)
 
   const app = yield* App.mount(component, { target, layer: Layer.succeedContext(context) }).pipe(
     Effect.forkScoped({ startImmediately: true }),
