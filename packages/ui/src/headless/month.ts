@@ -42,11 +42,20 @@ export type Paging = {
   readonly week?: Week
   readonly excluded?: (day: string) => boolean
   readonly dayLabel?: (day: string) => string
+  readonly static?: boolean
 }
 
 const never = (): boolean => false
 
-export const pagingOf = ({ page, initialPage, week, excluded, dayLabel }: Paging): Paging => ({
+export const pagingOf = ({
+  page,
+  initialPage,
+  week,
+  excluded,
+  dayLabel,
+  static: isStatic,
+}: Paging): Paging => ({
+  ...(isStatic === undefined ? {} : { static: isStatic }),
   ...(page === undefined ? {} : { page }),
   ...(initialPage === undefined ? {} : { initialPage }),
   ...(week === undefined ? {} : { week }),
@@ -138,6 +147,7 @@ export const month = Effect.fnUntraced(function* (
     return {
       index,
       text: Reactive.map(focused, (now) => dayNumber(at(now, index))),
+      date: Reactive.map(focused, (now) => at(now, index)),
       outside,
       cell: Part.make({
         role: "gridcell",
@@ -149,11 +159,15 @@ export const month = Effect.fnUntraced(function* (
         "aria-label": Reactive.map(focused, (now) => labelOf(at(now, index))),
         "aria-disabled": Reactive.map(focused, (now) => (allowed(at(now, index)) ? null : true)),
         "data-outside": Reactive.map(outside, (is) => (is ? "" : null)),
-        tabIndex: Reactive.map(focused, (now) => (at(now, index) === now ? 0 : -1)),
-        onClick: pickedAt(index),
         onPointerenter: onSeen,
-        onFocus: [onSeen, focusedAt(index)],
-        onKeydown: keyed,
+        ...(props.static === true
+          ? { tabIndex: -1, onFocus: onSeen }
+          : {
+              tabIndex: Reactive.map(focused, (now) => (at(now, index) === now ? 0 : -1)),
+              onClick: pickedAt(index),
+              onFocus: [onSeen, focusedAt(index)],
+              onKeydown: keyed,
+            }),
       }),
     }
   })

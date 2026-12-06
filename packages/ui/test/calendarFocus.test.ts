@@ -33,7 +33,7 @@ describe("a focused day or period", () => {
 
   it.live("in a month grid too", () =>
     Effect.gen(function* () {
-      yield* Testing.mount(Levels)
+      yield* Testing.mount(Levels())
       yield* Testing.find("button", "May 2026")
 
       yield* focusThenRight("May 2026")

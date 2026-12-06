@@ -13,6 +13,16 @@ const Level = Schema.Literals(["month", "year", "decade"])
 
 const above: Readonly<Record<Level, Level>> = { month: "year", year: "decade", decade: "decade" }
 
+const ranks: Readonly<Record<Level, number>> = { month: 0, year: 1, decade: 2 }
+
+type Levels = { readonly lowest: Level; readonly highest: Level }
+
+const kept = (level: Level, { lowest, highest }: Levels): Level => {
+  if (ranks[level] < ranks[lowest]) return lowest
+
+  return ranks[level] > ranks[highest] ? highest : level
+}
+
 const yearOf = (page: string): string => page.slice(0, 4)
 
 const titleAt = (level: Level, page: string, monthly: string): string => {
@@ -27,10 +37,17 @@ export const make = Effect.fnUntraced(function* (
     readonly autoFocus: boolean
     readonly value: Held.Given<string> | null
     readonly bounds?: Bounds
+    readonly level?: Level
+    readonly minLevel?: Level
+    readonly maxLevel?: Level
   },
 ) {
   const held = yield* Held.make("value", Schema.String, "", options.value)
   const bounds = options.bounds ?? {}
+  const levels: Levels = {
+    lowest: options.minLevel ?? "month",
+    highest: options.maxLevel ?? "decade",
+  }
   const days = yield* month({
     ...pagingOf(options),
     label: options.label,
@@ -41,7 +58,8 @@ export const make = Effect.fnUntraced(function* (
     onPick: (day) => held.ask(day, "choose"),
     onSeen: () => [],
   })
-  const level = yield* UiState.make("level", Level, "month")
+  const level = yield* UiState.make("level", Level, kept(options.level ?? "month", levels))
+  const down = (to: Level): Action => UiState.set(level, kept(to, levels))
   const inYear = (year: string, reason: Held.Reason): Action =>
     Effect.map(days.page.get, (now) => days.turn(`${year}${now.slice(4)}`, reason))
   const years = Reactive.map(days.page, yearOf)
@@ -51,7 +69,7 @@ export const make = Effect.fnUntraced(function* (
     bounds,
     value: {
       value: days.page,
-      onAsk: (picked) => [days.turn(picked, "choose"), UiState.set(level, "month")],
+      onAsk: (picked) => [days.turn(picked, "choose"), down("month")],
     },
     page: { value: years, onAsk: (year) => inYear(year, "press") },
   })
@@ -61,7 +79,7 @@ export const make = Effect.fnUntraced(function* (
     bounds,
     value: {
       value: years,
-      onAsk: (year) => [inYear(year, "choose"), UiState.set(level, "year")],
+      onAsk: (year) => [inYear(year, "choose"), down("year")],
     },
     page: {
       value: Reactive.map(years, decadeStart),
@@ -78,8 +96,8 @@ export const make = Effect.fnUntraced(function* (
     levelTitle: Reactive.map(titled, ([[now, at], monthly]) => titleAt(now, at, monthly)),
     climb: Part.make({
       type: "button",
-      disabled: Reactive.map(level, (now) => now === "decade"),
-      onClick: UiState.update(level, (now) => above[now]),
+      disabled: Reactive.map(level, (now) => now === levels.highest),
+      onClick: UiState.update(level, (now) => kept(above[now], levels)),
     }),
     months,
     years: decade,
