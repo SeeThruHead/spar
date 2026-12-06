@@ -2241,6 +2241,11 @@ it sends and receives is in the log as calls, a batch of frames at a time. `Back
 socket)` does the same for a socket made another way. The build refuses `new WebSocket` and
 `Socket.makeWebSocket` in app code.
 
+For a backend that serves its RPC group only over a WebSocket, `Backend.rpcSocket(group, socket)`
+is the client: give it the socket from `Backend.socket(url)` (or `heard`), and each call's frames are
+in the log the same way. It speaks JSON frames, as Effect's socket RPC server does by default,
+and reconnects after a dropped connection. `Backend.rpc` stays the way over HTTP.
+
 ### Timeline
 
 `Timeline.note(kind, name, detail)` reports something that happened to whoever is recording; with

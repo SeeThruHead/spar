@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option, Ref, Schema } from "effect"
+import { Effect, Option, Queue, Ref, Schema } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http"
 import { Rpc, RpcGroup } from "effect/rpc"
 import { Socket } from "effect/socket"
@@ -30,6 +30,40 @@ const answering: typeof fetch = Object.assign(
       : Promise.resolve(new Response("[]", { headers: { "content-type": "application/json" } })),
   { preconnect: () => undefined },
 )
+
+const Asked = Schema.TaggedStruct("Request", {
+  id: Schema.Int,
+  payload: Schema.Struct({ name: Schema.String }),
+})
+
+const answered = (answers: Queue.Queue<string>, chunk: unknown) =>
+  Option.match(Schema.decodeUnknownOption(Schema.fromJsonString(Asked))(chunk), {
+    onNone: () => Effect.void,
+    onSome: ({ id, payload }) =>
+      Effect.asVoid(
+        Queue.offer(
+          answers,
+          JSON.stringify({
+            _tag: "Exit",
+            requestId: id,
+            exit: { _tag: "Success", value: `Hello ${payload.name}` },
+          }),
+        ),
+      ),
+  })
+
+const greeter = (answers: Queue.Queue<string>): Socket.Socket =>
+  Socket.make({
+    reader: Effect.succeed({
+      pull: Effect.map(Queue.take(answers), (answer) => [answer]),
+      upgrade: () => Effect.void,
+    }),
+    writer: Effect.succeed({
+      write: (chunk) => answered(answers, chunk),
+      writeAll: (chunks) =>
+        Effect.forEach(chunks, (chunk) => answered(answers, chunk), { discard: true }),
+    }),
+  })
 
 const recording = (seen: Ref.Ref<ReadonlyArray<Timeline.Noted>>) =>
   Option.some((noted: Timeline.Noted) => Ref.update(seen, (all) => [...all, noted]))
@@ -173,6 +207,31 @@ describe("a socket through Backend", () => {
         Option.some((seen: Timeline.Noted) => Ref.update(noted, (all) => [...all, seen])),
       )
       expect((yield* Ref.get(noted)).at(-1)?.name).toBe("socket live sent")
+    }),
+  )
+
+  it.live("an RPC can run over a socket, each frame noted in the log", () =>
+    Effect.gen(function* () {
+      const noted = yield* Ref.make<ReadonlyArray<Timeline.Noted>>([])
+      const answers = yield* Queue.unbounded<string>()
+      const greeted = Effect.gen(function* () {
+        const greetings = yield* Backend.rpcSocket(
+          Greetings,
+          Backend.heard("wss://backend.test/rpc", greeter(answers)),
+        )
+
+        return yield* greetings.Greet({ name: "Ada" })
+      })
+      const said = yield* Effect.provideService(
+        Effect.scoped(greeted),
+        Timeline.Recorder,
+        Option.some((seen: Timeline.Noted) => Ref.update(noted, (all) => [...all, seen])),
+      )
+
+      expect(said).toBe("Hello Ada")
+      expect((yield* Ref.get(noted)).map((seen) => seen.name)).toEqual(
+        expect.arrayContaining(["socket /rpc sent", "socket /rpc received"]),
+      )
     }),
   )
 
