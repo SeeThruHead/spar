@@ -2630,6 +2630,16 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   `aria-orientation` and keeps to that axis's arrows; with neither, all four move), and `disabled` on a tab
   (`aria-disabled`, a press does nothing, and the arrows still reach it). Focus moves without asking when there
   is nothing to ask (manual, or a disabled tab); otherwise it follows only a selection the app accepted.
+- `ScrollArea.make({ label, type?, scrollbars?, scrollbarSize?, scrollHideDelay?, onScrollPositionChange?,
+  onReached? })` is a scroll area with bars you draw. `viewport` is the scrolling region (named by `label`),
+  measured with `Handle.size` as it or its `content` resizes; `scrollbar(axis)` and `thumb(axis)` are each
+  bar's track and thumb, the thumb sized and placed from how much of the content shows, and `corner` fills
+  where two bars meet. `type` decides when a bar shows: `"hover"` (the default) while the pointer is on
+  `root` and for `scrollHideDelay` after it leaves, `"scroll"` while scrolling and for the delay after,
+  `"auto"` whenever the content overflows, `"always"` or `"never"`. Dragging a thumb scrolls the viewport in
+  proportion. `onScrollPositionChange` hears each new position and `onReached` each edge arrived at
+  (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position` and `visible(axis)` are there to read.
+  `ScrollArea.part(label)` stays for a plain focusable region.
 - `Slider.make({ bounds, value, initial?, labels?, orientation?, minRange?, pushOnOverlap?, disabled? })` is a
   slider you draw yourself, with one thumb or two: `value` is a `Held.Given` of the values (one number, or a
   pair) or `null` to hold them itself from `initial`. `thumb(index)` is a `role="slider"` element with its

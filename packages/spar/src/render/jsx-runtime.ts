@@ -86,6 +86,8 @@ type PartNames =
   | "placeholder"
   | "readOnly"
   | "required"
+  | "scrollLeft"
+  | "scrollTop"
   | "spellcheck"
   | "step"
   | "tabIndex"
