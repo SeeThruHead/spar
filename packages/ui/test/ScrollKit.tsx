@@ -29,12 +29,14 @@ export const Area = (setup: Setup) =>
       return {
         area,
         visible: Reactive.map(area.visible("y"), String),
+        overflow: Reactive.map(area.overflowing("x"), String),
+        cornerSize: Reactive.map(area.cornerSize, String),
         edges: UiState.value(edges),
         moved: UiState.value(moved),
       }
     },
     Effect.map(
-      View.of(({ area, visible, edges, moved }) => (
+      View.of(({ area, visible, overflow, cornerSize, edges, moved }) => (
         <main>
           <div aria-label="Root" use={area.root}>
             <div use={area.viewport}>
@@ -49,6 +51,8 @@ export const Area = (setup: Setup) =>
             <div aria-label="Corner" use={area.corner} />
           </div>
           <output aria-label="Visible">{visible}</output>
+          <output aria-label="Overflow across">{overflow}</output>
+          <output aria-label="Corner size">{cornerSize}</output>
           <output aria-label="Edges">{edges}</output>
           <output aria-label="Moved">{moved}</output>
         </main>
