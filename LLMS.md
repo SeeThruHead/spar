@@ -2608,7 +2608,7 @@ handler that only sometimes takes a key over.
 `@spar/ui/headless` has the behaviour without the markup or the look, for `Popover`, `Dialog`,
 `AlertDialog`, `Drawer`, `Tooltip`, `PreviewCard`, `Menu`, `ContextMenu`, `Menubar`, `Tabs`, `Accordion`,
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
-`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast` and
+`Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `TimeField`, `Avatar`, `Toast`, `Tree` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
 wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
 `Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
@@ -2684,6 +2684,18 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   arrows. Leaving a field pulls a value outside `min` or `max` to the nearer bound. `lists` give a listbox
   per field whose options pick that field, for a dropdown that stays one state with the fields, and
   `clear` empties them all.
+- `Tree.make({ label, data, expanded, selected, multiple?, expandOnClick?, expandOnSpace?, selectOnClick?,
+  allowRangeSelection? })` is the ARIA tree. `data` is nested `{ value, label, children? }` and is read
+  once; `expanded` and `selected` are `Held.Given<ReadonlyArray<string>>` or `null` to keep them inside.
+  `root` is the `tree`. `rows` are every node in order, flat, each with `key`, `value`, `text`, `level`,
+  `parent`, `hasChildren`, `shown` (every ancestor is open), `expanded`, `selected` and three parts:
+  `item` (the `treeitem`, one tab stop, `aria-level`, `aria-setsize`, `aria-posinset`, `aria-expanded` on
+  branches, `aria-selected`), `label` (the press: opens or closes a branch unless `expandOnClick` is
+  false, selects with `selectOnClick`, a range with Shift) and `group` (`role="group"`, hidden while the
+  branch is closed) for a kit that nests. Up and Down move along the shown nodes (with Shift, select the
+  range from the last pick), Right opens a branch or moves to its first child, Left closes it or moves to
+  its parent, Home and End go to the ends, and Space opens or closes a branch unless `expandOnSpace` is
+  false.
 - `Toast.Toasts` is the queue of notifications. `show({ message, id?, tone?, data?, position?, priority?,
   autoClose? })` adds one (a second show with an id already there does nothing), `update({ id, ...changes })`
   changes it and restarts its wait, `dismiss(id)` removes it, `clean` removes all and `cleanQueue` only those
