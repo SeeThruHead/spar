@@ -2640,6 +2640,15 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   proportion. `onScrollPositionChange` hears each new position and `onReached` each edge arrived at
   (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position` and `visible(axis)` are there to read.
   `ScrollArea.part(label)` stays for a plain focusable region.
+- `Toast.Toasts` is the queue of notifications. `show({ message, id?, tone?, data?, position?, priority?,
+  autoClose? })` adds one (a second show with an id already there does nothing), `update({ id, ...changes })`
+  changes it and restarts its wait, `dismiss(id)` removes it, `clean` removes all and `cleanQueue` only those
+  waiting. Each of six places (`top-left` to `bottom-center`) shows up to a limit, highest `priority` first
+  and then oldest; the rest wait in `queued` and come in as shown ones leave. A shown toast closes after its
+  own `autoClose` or the queue's (`false` keeps it). `data` is any JSON for a look to draw (a title, a
+  progress figure, an action's name); it stays JSON because it lives in a store. `Toasts.layerWith({ limit?,
+  position?, autoClose? })` sets the defaults (5, `bottom-right`, 6 seconds). `Toast.make` gives `showing`,
+  `at(position)`, a `region(position)` part for each place's live region, and a `dismiss(id)` part.
 - `Slider.make({ bounds, value, initial?, labels?, orientation?, minRange?, pushOnOverlap?, disabled? })` is a
   slider you draw yourself, with one thumb or two: `value` is a `Held.Given` of the values (one number, or a
   pair) or `null` to hold them itself from `initial`. `thumb(index)` is a `role="slider"` element with its

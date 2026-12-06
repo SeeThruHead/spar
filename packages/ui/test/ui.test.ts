@@ -42,7 +42,7 @@ const Kit = Effect.fn("Kit")(function* () {
     onSubmit: form.submit((profile) => note(`${profile.name} on ${profile.plan}`)),
     onToggleDark: UiState.update(dark, (on) => !on),
     onOpen: UiState.set(open, true),
-    onNotify: toasts.show("Saved your profile", "success"),
+    onNotify: toasts.show({ message: "Saved your profile", tone: "success" }),
     tabs: yield* View.mount(Tabs, {
       label: "Sections",
       tabs: [

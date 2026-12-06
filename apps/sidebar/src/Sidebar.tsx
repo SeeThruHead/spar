@@ -234,7 +234,7 @@ const StartForm = Effect.fn("StartForm")(
         ({ name }) =>
           Effect.andThen(
             starts.start(name.trim()),
-            toasts.show(`Started ${name.trim()}`, "success"),
+            toasts.show({ message: `Started ${name.trim()}`, tone: "success" }),
           ),
         onClose,
       ),

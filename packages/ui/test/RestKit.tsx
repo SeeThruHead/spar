@@ -54,7 +54,7 @@ export const OwnToasts = Effect.fn("OwnToasts")(
     const { show } = yield* Headless.Toast.Toasts
     const parts = yield* Headless.Toast.make
 
-    return { ...parts, onShow: show("Saved", "success") }
+    return { ...parts, onShow: show({ message: "Saved", tone: "success" }) }
   },
   Effect.map(
     View.of((props) => (
