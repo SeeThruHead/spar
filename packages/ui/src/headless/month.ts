@@ -14,8 +14,10 @@ import {
   movedBy,
   sameDayIn,
   shiftedMonth,
+  sundayFirst,
+  weekdaysOf,
 } from "../days.ts"
-import type { Bounds } from "../days.ts"
+import type { Bounds, Week } from "../days.ts"
 import { Direction, facing, focusAt } from "../roving.ts"
 
 export type { Bounds } from "../days.ts"
@@ -25,21 +27,24 @@ export type Range = { readonly from: string; readonly to: string }
 const startingDay = (value: string): Effect.Effect<string> =>
   value === "" ? Effect.map(DateTime.now, isoDay) : Effect.succeed(value)
 
-const dayAt = (focused: string, index: number): string => dayIn(monthOf(focused), index)
+const dayAt = (focused: string, index: number, firstDay: number): string =>
+  dayIn(monthOf(focused), index, firstDay)
 
-const isOutside = (focused: string, index: number): boolean =>
-  monthOf(dayAt(focused, index)) !== monthOf(focused)
+const isOutside = (focused: string, index: number, firstDay: number): boolean =>
+  monthOf(dayAt(focused, index, firstDay)) !== monthOf(focused)
 
 export const isWithin = (day: string, { from, to }: Range): boolean => day >= from && day <= to
 
 export type Paging = {
   readonly page?: Held.Given<string> | null
   readonly initialPage?: string
+  readonly week?: Week
 }
 
-export const pagingOf = ({ page, initialPage }: Paging): Paging => ({
+export const pagingOf = ({ page, initialPage, week }: Paging): Paging => ({
   ...(page === undefined ? {} : { page }),
   ...(initialPage === undefined ? {} : { initialPage }),
+  ...(week === undefined ? {} : { week }),
 })
 
 export const month = Effect.fnUntraced(function* (
@@ -53,6 +58,8 @@ export const month = Effect.fnUntraced(function* (
     readonly onSeen: (day: string) => Action
   },
 ) {
+  const week = props.week ?? sundayFirst
+  const at = (now: string, index: number): string => dayAt(now, index, week.firstDay)
   const kept = (day: string): string => clamped(day, props.bounds)
   const allowed = (day: string): boolean => isAllowed(day, props.bounds)
   const shifted = (day: string, by: number): string => kept(shiftedMonth(day, by))
@@ -74,57 +81,62 @@ export const month = Effect.fnUntraced(function* (
   const first = yield* focused.get
   const both = yield* Reactive.zip(focused, props.range)
   const handles = yield* Effect.forEach(Array.range(0, 41), () => Handle.make)
-  const opening = props.autoFocus ? Array.get(handles, indexIn(first)) : Option.none()
+  const opening = props.autoFocus
+    ? Array.get(handles, indexIn(first, week.firstDay))
+    : Option.none()
   const direction = yield* Direction
   const turnedTo = (day: string, reason: Held.Reason): Action =>
     Effect.map(page.get, (shown) => [
       UiState.set(chosen, day),
       monthOf(day) === shown ? [] : page.ask(monthOf(day), reason),
     ])
-  const movedTo = (day: string): Action => [turnedTo(day, "key"), focusAt(handles, indexIn(day))]
+  const movedTo = (day: string): Action => [
+    turnedTo(day, "key"),
+    focusAt(handles, indexIn(day, week.firstDay)),
+  ]
   const keyed = Effect.fnUntraced(function* (event: KeyboardEvent) {
     const now = yield* focused.get
 
-    return Option.match(movedBy(facing(direction, event.key), now), {
+    return Option.match(movedBy(facing(direction, event.key), now, week.firstDay), {
       onNone: () => [],
       onSome: (day) => [Events.cancel(event), movedTo(kept(day))],
     })
   })
   const pickedAt = (index: number): Action =>
     Effect.map(focused.get, (now): Action => {
-      const day = dayAt(now, index)
+      const day = at(now, index)
 
       return allowed(day) ? [props.onPick(day), turnedTo(day, "choose")] : []
     })
   const turned = (by: number): Action =>
     Effect.map(focused.get, (day) => turnedTo(shifted(day, by), "press"))
-  const title = Reactive.map(focused, (day) => monthTitle(monthOf(day)))
+  const title = Reactive.map(focused, (day) => monthTitle(monthOf(day), week.locale))
 
   yield* Effect.forkScoped(Effect.forEach(Option.toArray(opening), Handle.focus))
 
   const cells = Array.zip(Array.range(0, 41), handles).map(([index, handle]) => {
     const onSeen = Effect.map(focused.get, (now) => {
-      const day = dayAt(now, index)
+      const day = at(now, index)
 
       return allowed(day) ? props.onSeen(day) : []
     })
-    const outside = Reactive.map(focused, (now) => isOutside(now, index))
+    const outside = Reactive.map(focused, (now) => isOutside(now, index, week.firstDay))
 
     return {
       index,
-      text: Reactive.map(focused, (now) => dayNumber(dayAt(now, index))),
+      text: Reactive.map(focused, (now) => dayNumber(at(now, index))),
       outside,
       cell: Part.make({
         role: "gridcell",
-        "aria-selected": Reactive.map(both, ([now, range]) => isWithin(dayAt(now, index), range)),
+        "aria-selected": Reactive.map(both, ([now, range]) => isWithin(at(now, index), range)),
       }),
       day: Part.make({
         ref: handle,
         type: "button",
-        "aria-label": Reactive.map(focused, (now) => dayTitle(dayAt(now, index))),
-        "aria-disabled": Reactive.map(focused, (now) => (allowed(dayAt(now, index)) ? null : true)),
+        "aria-label": Reactive.map(focused, (now) => dayTitle(at(now, index), week.locale)),
+        "aria-disabled": Reactive.map(focused, (now) => (allowed(at(now, index)) ? null : true)),
         "data-outside": Reactive.map(outside, (is) => (is ? "" : null)),
-        tabIndex: Reactive.map(focused, (now) => (dayAt(now, index) === now ? 0 : -1)),
+        tabIndex: Reactive.map(focused, (now) => (at(now, index) === now ? 0 : -1)),
         onClick: pickedAt(index),
         onPointerenter: onSeen,
         onFocus: onSeen,
@@ -137,6 +149,7 @@ export const month = Effect.fnUntraced(function* (
     page: page.value,
     turn: page.ask,
     title,
+    weekdays: weekdaysOf(week),
     group: Part.make({ role: "group", "aria-label": props.label }),
     heading: Part.make({ "aria-live": "polite" }),
     grid: Part.make({

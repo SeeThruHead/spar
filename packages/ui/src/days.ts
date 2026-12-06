@@ -4,20 +4,29 @@ const dayOf = (iso: string): DateTime.Utc => DateTime.makeUnsafe(`${iso}T00:00:0
 
 const isoOf = (day: DateTime.Utc): string => DateTime.formatIsoDateUtc(day)
 
+const plus = (iso: string, days: number): string => isoOf(DateTime.add(dayOf(iso), { days }))
+
 export const monthOf = (iso: string): string => iso.slice(0, 7)
+
+export type Week = { readonly firstDay: number; readonly locale: string }
+
+export const sundayFirst: Week = { firstDay: 0, locale: "en-US" }
 
 const weekdayOf = (iso: string): number => DateTime.getPartUtc(dayOf(iso), "weekDay")
 
-export const dayIn = (month: string, index: number): string => {
+const intoWeek = (iso: string, firstDay: number): number => (weekdayOf(iso) - firstDay + 7) % 7
+
+export const dayIn = (month: string, index: number, firstDay: number): string => {
   const first = `${month}-01`
 
-  return isoOf(DateTime.add(dayOf(first), { days: index - weekdayOf(first) }))
+  return plus(first, index - intoWeek(first, firstDay))
 }
 
-export const gridOf = (month: string): ReadonlyArray<string> =>
-  Array.makeBy(42, (index) => dayIn(month, index))
+export const gridOf = (month: string, firstDay = 0): ReadonlyArray<string> =>
+  Array.makeBy(42, (index) => dayIn(month, index, firstDay))
 
-export const indexIn = (iso: string): number => gridOf(monthOf(iso)).indexOf(iso)
+export const indexIn = (iso: string, firstDay = 0): number =>
+  gridOf(monthOf(iso), firstDay).indexOf(iso)
 
 export const shiftedMonth = (iso: string, by: number): string =>
   isoOf(DateTime.add(dayOf(iso), { months: by }))
@@ -28,13 +37,13 @@ const monthNumber = (month: string): number =>
 export const sameDayIn = (month: string, iso: string): string =>
   shiftedMonth(iso, monthNumber(month) - monthNumber(monthOf(iso)))
 
-const moves: Readonly<Record<string, (iso: string) => string>> = {
-  ArrowLeft: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: 1 })),
-  ArrowRight: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 1 })),
-  ArrowUp: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: 7 })),
-  ArrowDown: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 7 })),
-  Home: (iso) => isoOf(DateTime.subtract(dayOf(iso), { days: weekdayOf(iso) })),
-  End: (iso) => isoOf(DateTime.add(dayOf(iso), { days: 6 - weekdayOf(iso) })),
+const moves: Readonly<Record<string, (iso: string, firstDay: number) => string>> = {
+  ArrowLeft: (iso) => plus(iso, -1),
+  ArrowRight: (iso) => plus(iso, 1),
+  ArrowUp: (iso) => plus(iso, -7),
+  ArrowDown: (iso) => plus(iso, 7),
+  Home: (iso, firstDay) => plus(iso, -intoWeek(iso, firstDay)),
+  End: (iso, firstDay) => plus(iso, 6 - intoWeek(iso, firstDay)),
   PageUp: (iso) => shiftedMonth(iso, -1),
   PageDown: (iso) => shiftedMonth(iso, 1),
 }
@@ -50,23 +59,33 @@ export const clamped = (iso: string, { earliest, latest }: Bounds): string => {
 
 export const isAllowed = (iso: string, bounds: Bounds): boolean => clamped(iso, bounds) === iso
 
-export const movedBy = (key: string, iso: string): Option.Option<string> =>
-  Option.map(Option.fromNullishOr(moves[key]), (move) => move(iso))
+export const movedBy = (key: string, iso: string, firstDay = 0): Option.Option<string> =>
+  Option.map(Option.fromNullishOr(moves[key]), (move) => move(iso, firstDay))
 
-export const monthTitle = (month: string): string =>
-  DateTime.formatUtc(dayOf(`${month}-01`), {
-    locale: "en-US",
-    month: "long",
-    year: "numeric",
-  })
+export const monthTitle = (month: string, locale = "en-US"): string =>
+  DateTime.formatUtc(dayOf(`${month}-01`), { locale, month: "long", year: "numeric" })
 
-export const dayTitle = (iso: string): string =>
+export const dayTitle = (iso: string, locale = "en-US"): string =>
   DateTime.formatUtc(dayOf(iso), {
-    locale: "en-US",
+    locale,
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
+  })
+
+const aSunday = "2026-11-01"
+
+export type Weekday = { readonly name: string; readonly short: string }
+
+export const weekdaysOf = ({ firstDay, locale }: Week): ReadonlyArray<Weekday> =>
+  Array.makeBy(7, (index) => {
+    const day = dayOf(plus(aSunday, firstDay + index))
+
+    return {
+      name: DateTime.formatUtc(day, { locale, weekday: "long" }),
+      short: DateTime.formatUtc(day, { locale, weekday: "short" }),
+    }
   })
 
 export const dayNumber = (iso: string): string => String(Number(iso.slice(8, 10)))
