@@ -2519,6 +2519,13 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   and an owner hears each page turn (`"press"` from the month buttons, `"key"` from the arrows, `"choose"`
   from a pick in a neighbouring month), or `initialPage` to start on a month and hold it themselves. Both
   give `page` to read. The focused day keeps its day of the month on a new page, or the month's last day.
+  `MonthPicker.make` and `YearPicker.make` take the same `label`, `autoFocus`, `value`, `bounds`, `page`
+  and `initialPage`: a year's twelve months (`YYYY-MM`, page `YYYY`) or a decade's ten years (`YYYY`, page
+  the decade's first year), in rows of three. Each gives `rows` of cells, each with a `cell` (`gridcell`,
+  `aria-selected`), a `period` button and its `text`, plus `title`, `grid`, `group`, `heading`, `previous`
+  and `next`. The arrows move by one or a row and Home and End to the ends, staying in the grid; a
+  period outside `bounds` is `aria-disabled` and a press on it does nothing. They start on the picked
+  value's year or decade, or this year's.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.
