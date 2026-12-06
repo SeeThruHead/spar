@@ -3,7 +3,7 @@ import { Events, Form, Held, Part, Reactive, UiState } from "spar"
 import type { Action } from "spar"
 import { captured } from "./pointer.ts"
 import type { Pressed } from "./pointer.ts"
-import { fractionOf, isSame, keyedTo, nearestTo, placed, valueAt } from "./sliding.ts"
+import { fractionOf, isSame, keyedTo, nearestTo, placed, valueAt, within } from "./sliding.ts"
 import type { Bounds } from "./sliding.ts"
 
 export type { Bounds } from "./sliding.ts"
@@ -33,8 +33,13 @@ const fractionAt = (event: Pressed, orientation: Orientation): number => {
   return Math.min(1, Math.max(0, along))
 }
 
+type Now = { readonly values: ReadonlyArray<number>; readonly bounds: Bounds }
+
+const valueOf = (values: ReadonlyArray<number>, index: number, now: Bounds): number =>
+  values[index] ?? now.min
+
 export const make = Effect.fnUntraced(function* (options: {
-  readonly bounds: Bounds
+  readonly bounds: Reactive.Reactive<Bounds>
   readonly value: Held.Given<ReadonlyArray<number>> | null
   readonly initial?: ReadonlyArray<number>
   readonly labels?: ReadonlyArray<string>
@@ -44,51 +49,63 @@ export const make = Effect.fnUntraced(function* (options: {
   readonly disabled?: boolean
 }) {
   const { bounds, orientation = "horizontal", disabled = false } = options
-  const gap = { minRange: options.minRange ?? bounds.step, push: options.pushOnOverlap ?? true }
+  const gapIn = (now: Bounds) => ({
+    minRange: options.minRange ?? now.step,
+    push: options.pushOnOverlap ?? true,
+  })
+  const first = yield* bounds.get
   const held = yield* Held.make(
     "values",
     Schema.Array(Schema.Finite),
-    options.initial ?? [bounds.min],
+    options.initial ?? [first.min],
     options.value,
   )
   const dragging = yield* UiState.make("dragging", Schema.Int, -1)
-  const valueOf = (values: ReadonlyArray<number>, index: number): number =>
-    values[index] ?? bounds.min
+  const both = yield* Reactive.zip(held.value, bounds)
+  const current = Effect.map(both.get, ([values, now]): Now => ({
+    values: within(values, now),
+    bounds: now,
+  }))
   const movedTo = (index: number, next: number, reason: Held.Reason): Action =>
-    Effect.map(held.get, (now) => {
-      const values = placed(now, index, next, bounds, gap)
+    Effect.map(current, ({ values, bounds: now }) => {
+      const after = placed(values, index, next, now, gapIn(now))
 
-      return isSame(now, values) ? [] : held.ask(values, reason)
+      return isSame(values, after) ? [] : held.ask(after, reason)
     })
   const keyed =
     (index: number) =>
     (event: KeyboardEvent): Action =>
-      Effect.map(held.get, (now) =>
-        Option.match(keyedTo(event.key, valueOf(now, index), bounds), {
+      Effect.map(current, ({ values, bounds: now }) =>
+        Option.match(keyedTo(event.key, valueOf(values, index, now), now), {
           onNone: () => [],
           onSome: (next) => [Events.cancel(event), movedTo(index, next, "key")],
         }),
       )
   const pressed = (event: Pressed): Action => {
-    const at = valueAt(fractionAt(event, orientation), bounds)
+    const along = fractionAt(event, orientation)
 
-    return Effect.map(held.get, (now) => {
-      const index = nearestTo(now, at)
+    return Effect.map(current, ({ values, bounds: now }) => {
+      const at = valueAt(along, now)
+      const index = nearestTo(values, at)
 
       return [captured(event), UiState.set(dragging, index), movedTo(index, at, "press")]
     })
   }
   const dragged = (event: Pressed): Action => {
-    const at = valueAt(fractionAt(event, orientation), bounds)
+    const along = fractionAt(event, orientation)
 
-    return Effect.map(dragging.get, (index) => (index < 0 ? [] : movedTo(index, at, "press")))
+    return Effect.map(Effect.zip(dragging.get, bounds.get), ([index, now]) =>
+      index < 0 ? [] : movedTo(index, valueAt(along, now), "press"),
+    )
   }
   const letGo = (): Action => UiState.set(dragging, -1)
 
   return {
-    values: held.value,
+    values: Reactive.map(both, ([values, now]) => within(values, now)),
     fraction: (index: number) =>
-      Reactive.map(held.value, (values) => fractionOf(valueOf(values, index), bounds)),
+      Reactive.map(both, ([values, now]) =>
+        fractionOf(valueOf(within(values, now), index, now), now),
+      ),
     track: Part.make({
       "data-orientation": orientation,
       "aria-disabled": disabled ? true : null,
@@ -106,9 +123,11 @@ export const make = Effect.fnUntraced(function* (options: {
         role: "slider",
         tabIndex: disabled ? -1 : 0,
         "aria-label": options.labels?.[index] ?? null,
-        "aria-valuemin": bounds.min,
-        "aria-valuemax": bounds.max,
-        "aria-valuenow": Reactive.map(held.value, (values) => valueOf(values, index)),
+        "aria-valuemin": Reactive.map(bounds, ({ min }) => min),
+        "aria-valuemax": Reactive.map(bounds, ({ max }) => max),
+        "aria-valuenow": Reactive.map(both, ([values, now]) =>
+          valueOf(within(values, now), index, now),
+        ),
         "aria-orientation": orientation,
         "aria-disabled": disabled ? true : null,
         "data-dragging": Reactive.map(dragging, (now) => (now === index ? "" : null)),

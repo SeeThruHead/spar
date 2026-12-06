@@ -212,4 +212,26 @@ describe("a headless slider", () => {
       expect(screen.getByRole("slider", { name: "Lent" }).getAttribute("aria-valuenow")).toBe("30")
     }),
   )
+
+  it.live("follows bounds that change, showing a value past them at the edge", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Lent)
+
+      const thumb = yield* Testing.find("slider", "Lent")
+
+      expect(shown("Fraction")).toBe("0.3")
+      yield* Testing.click("button", "Narrow")
+      yield* Testing.eventually(() =>
+        expect(
+          ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((name) =>
+            thumb.getAttribute(name),
+          ),
+        ).toEqual(["0", "20", "20"]),
+      )
+      expect(shown("Fraction")).toBe("1")
+
+      yield* key("Lent", "ArrowLeft")
+      yield* Testing.eventually(() => expect(shown("Asked")).toBe("18 key"))
+    }),
+  )
 })
