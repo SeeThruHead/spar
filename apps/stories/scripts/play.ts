@@ -565,6 +565,17 @@ const stories: ReadonlyArray<Story> = [
     },
   },
   {
+    path: "/focus-trap",
+    title: "Focus trap",
+    play: async (page) => {
+      await focusIsOn(page, "First")
+      await page.keyboard.press("Shift+Tab")
+      await focusIsOn(page, "Last")
+      await page.keyboard.press("Tab")
+      await focusIsOn(page, "First")
+    },
+  },
+  {
     path: "/headless",
     title: "Headless",
     play: async (page) => {

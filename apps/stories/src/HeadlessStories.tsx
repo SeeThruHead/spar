@@ -1,5 +1,5 @@
 import { Effect, Schema, pipe } from "effect"
-import { Props, UiState, View } from "spar"
+import { Props, Reactive, UiState, View } from "spar"
 import type { Held } from "spar"
 import { Popover } from "@spar/ui"
 import * as Headless from "@spar/ui/headless"
@@ -36,6 +36,23 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
           Notes
         </button>
         {props.open ? <OwnPanel popover={props.popover} /> : null}
+      </section>
+    )),
+  ),
+)
+
+export const FocusTrapStory = Effect.fn("FocusTrapStory")(
+  function* () {
+    return yield* Headless.FocusTrap.make({ active: Reactive.succeed(true) })
+  },
+  Effect.map(
+    View.of((trap) => (
+      <section>
+        <h1>Focus trap</h1>
+        <div use={trap.root} class="own-panel">
+          <button class="own-button">First</button>
+          <button class="own-button">Last</button>
+        </div>
       </section>
     )),
   ),

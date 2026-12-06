@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
 import { Effect, Schema } from "effect"
-import { Handle, UiState, View } from "spar"
+import { Handle, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 
 type Inside = "tabbable" | "autofocus" | "focusable" | "nothing" | "numbered"
@@ -47,11 +47,38 @@ const Trapped = (content: Inside, initially = true) =>
     ),
   )
 
+const Fixed = Effect.fn("Fixed")(
+  function* () {
+    const root = yield* Handle.make
+
+    yield* Handle.trapFocus(root, Reactive.succeed(true))
+
+    return { root }
+  },
+  Effect.map(
+    View.of(({ root }) => (
+      <section ref={root} aria-label="Trap">
+        <button>First</button>
+        <button>Last</button>
+      </section>
+    )),
+  ),
+)
+
 const focused = () => document.activeElement?.textContent ?? ""
 
 const label = () => document.activeElement?.getAttribute("aria-label")
 
 describe("a handle that traps focus", () => {
+  it.live("traps from the start with a fixed active value that never changes", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Fixed)
+      yield* Testing.eventually(() => expect(focused()).toBe("First"))
+      yield* Effect.sync(() => fireEvent.keyDown(screen.getByText("Last"), { key: "Tab" }))
+      expect(focused()).toBe("First")
+    }),
+  )
+
   it.live("focuses the first tabbable inside and keeps Tab inside", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Trapped("tabbable"))

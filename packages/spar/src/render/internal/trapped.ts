@@ -23,6 +23,9 @@ const holding = (node: Dom.Host): Stream.Stream<never> =>
 const nodes = (self: Handle): Stream.Stream<Option.Option<Dom.Host>> =>
   SubscriptionRef.changes(self[HandleTypeId])
 
+const fromNow = (active: Reactive<boolean>): Stream.Stream<boolean> =>
+  Stream.changes(Stream.concat(Stream.fromEffect(active.get), active.changes))
+
 export const trapped = (
   self: Handle,
   active: Reactive<boolean>,
@@ -30,7 +33,7 @@ export const trapped = (
   Effect.asVoid(
     Effect.forkScoped(
       Stream.runDrain(
-        Stream.zipLatest(nodes(self), active.changes).pipe(
+        Stream.zipLatest(nodes(self), fromNow(active)).pipe(
           Stream.switchMap(([node, on]) =>
             Option.match(
               Option.filter(node, () => on),

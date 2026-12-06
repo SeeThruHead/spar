@@ -33,7 +33,7 @@ import {
   ScrollAreaStory,
   ToolbarStory,
 } from "./MenuStories.tsx"
-import { ControlledStory, HeadlessStory } from "./HeadlessStories.tsx"
+import { ControlledStory, FocusTrapStory, HeadlessStory } from "./HeadlessStories.tsx"
 import { FullMenuStory } from "./FullMenuStories.tsx"
 import { ListStory } from "./ListStories.tsx"
 import { PleatStory, TwinsStory } from "./PleatStories.tsx"
@@ -90,6 +90,7 @@ const breadcrumb = Router.route("/breadcrumb")
 const pagination = Router.route("/pagination")
 const contextMenu = Router.route("/context-menu")
 const headless = Router.route("/headless")
+const focusTrap = Router.route("/focus-trap")
 const channels = Router.route("/channels")
 const fullMenu = Router.route("/full-menu")
 const lists = Router.route("/lists")
@@ -153,6 +154,7 @@ export const Shell = Effect.fn("Shell")(function* () {
       LinkView({ title: "Pagination", link: router.link(pagination, {}) }),
       LinkView({ title: "Context menu", link: router.link(contextMenu, {}) }),
       LinkView({ title: "Headless", link: router.link(headless, {}) }),
+      LinkView({ title: "Focus trap", link: router.link(focusTrap, {}) }),
       LinkView({ title: "Host", link: router.link(host, {}) }),
       LinkView({ title: "Lists", link: router.link(lists, {}) }),
       LinkView({ title: "Full menu", link: router.link(fullMenu, {}) }),
@@ -210,6 +212,7 @@ export const Shell = Effect.fn("Shell")(function* () {
         Router.on(pagination, PaginationStory),
         Router.on(contextMenu, ContextMenuStory),
         Router.on(headless, HeadlessStory),
+        Router.on(focusTrap, FocusTrapStory),
         Router.on(channels, ChannelStory),
         Router.on(fullMenu, FullMenuStory),
         Router.on(lists, ListStory),
