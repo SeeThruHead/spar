@@ -899,6 +899,15 @@ wrapped in `View.portal` and gives parts for what exists while it is open. You w
   `aria-orientation` and keeps to that axis's arrows; with neither, all four move), and `disabled` on a tab
   (`aria-disabled`, a press does nothing, and the arrows still reach it). Focus moves without asking when there
   is nothing to ask (manual, or a disabled tab); otherwise it follows only a selection the app accepted.
+- `Slider.make({ bounds, value, initial?, labels?, orientation?, minRange?, pushOnOverlap?, disabled? })` is a
+  slider you draw yourself, with one thumb or two: `value` is a `Held.Given` of the values (one number, or a
+  pair) or `null` to hold them itself from `initial`. `thumb(index)` is a `role="slider"` element with its
+  `aria-value*`, and its keys: the arrows move a step, Page Up and Page Down ten, Home and End to the ends,
+  every value snapped to the step and kept inside the bounds. `track` moves the nearest thumb to a press and
+  drags it until the pointer is let go (`data-dragging` on the thumb meanwhile). Two thumbs stay `minRange`
+  apart (a step by default): one moving into the gap pushes the other along, or stops short with
+  `pushOnOverlap: false`. `fraction(index)` is where a thumb sits from 0 to 1, for your offsets. Changes go
+  to the owner through `onAsk` with `"key"` or `"press"`. `Slider.input` stays for a native range in a form.
 - `Command.make({ label, choices, onChoose, filter?, locale?, empty?, limit? })` is a command palette's search,
   to sit inside a dialog: `input` is the combobox, `list` a listbox drawn in place (never floated), and
   `option(command, choice)` each shown action, from a component of yours as with `Combobox`. The arrows step
