@@ -2514,7 +2514,11 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `earliest` and `latest` (optional, `YYYY-MM-DD`) limit what can be picked: the days outside are
   `aria-disabled` and a press on one does nothing, a move or a month change stops at the nearest
   allowed day, and the month buttons are disabled where no allowed day lies that way. The headless
-  `Calendar.make` and `RangeCalendar.make` take the same as `bounds: { earliest, latest }`.
+  `Calendar.make` and `RangeCalendar.make` take the same as `bounds: { earliest, latest }`. They also
+  take `page`, the shown month (`YYYY-MM`) as a `Held.Given`, so a year view can send the grid to a month
+  and an owner hears each page turn (`"press"` from the month buttons, `"key"` from the arrows, `"choose"`
+  from a pick in a neighbouring month), or `initialPage` to start on a month and hold it themselves. Both
+  give `page` to read. The focused day keeps its day of the month on a new page, or the month's last day.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.

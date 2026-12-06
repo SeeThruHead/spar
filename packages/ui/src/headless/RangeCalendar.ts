@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect"
 import { Held, Reactive, UiState } from "spar"
 import type { Action } from "spar"
-import { month } from "./month.ts"
-import type { Bounds } from "./month.ts"
+import { month, pagingOf } from "./month.ts"
+import type { Bounds, Paging } from "./month.ts"
 
 export const DateRange = Schema.Struct({ start: Schema.String, end: Schema.String })
 
@@ -17,12 +17,14 @@ const Picking = Schema.Struct({ from: Schema.String, to: Schema.String })
 
 const notPicking = { from: "", to: "" }
 
-export const make = Effect.fnUntraced(function* (options: {
-  readonly label: string
-  readonly autoFocus: boolean
-  readonly value: Held.Given<DateRange> | null
-  readonly bounds?: Bounds
-}) {
+export const make = Effect.fnUntraced(function* (
+  options: Paging & {
+    readonly label: string
+    readonly autoFocus: boolean
+    readonly value: Held.Given<DateRange> | null
+    readonly bounds?: Bounds
+  },
+) {
   const held = yield* Held.make("value", DateRange, noDays, options.value)
   const picking = yield* UiState.make("picking", Picking, notPicking)
   const seen = yield* Reactive.zip(picking, held.value)
@@ -40,6 +42,7 @@ export const make = Effect.fnUntraced(function* (options: {
     from === "" ? value : ordered(from, to),
   )
   const parts = yield* month({
+    ...pagingOf(options),
     label: options.label,
     several: true,
     bounds: options.bounds ?? {},
