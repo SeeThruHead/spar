@@ -10,6 +10,10 @@ export const BadgeView = Props.view(badgeProps)(({ text, tone }) => (
   <span data-tone={tone ?? "calm"}>{text}</span>
 ))
 
+export const FrameView = Props.view({ heading: Props.Element })(({ heading }) => (
+  <aside aria-label="Frame">{heading}</aside>
+))
+
 export const cardProps = {
   title: Schema.String,
   draft: Props.State(Schema.String),
@@ -25,6 +29,7 @@ export const CardView = Props.view(cardProps)(
     <article>
       <h2>{title}</h2>
       <BadgeView text={`${count} notes`} />
+      <FrameView heading={<em>{title}</em>} />
       <input
         aria-label="Draft"
         ref={field}

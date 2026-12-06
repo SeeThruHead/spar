@@ -50,8 +50,12 @@ describe("a view made from a Schema of its props", () => {
       expect((yield* Testing.findText("2 notes")).dataset["tone"]).toBe("calm")
       expect((yield* Testing.findText("inside")).dataset["tone"]).toBe("loud")
       yield* Testing.fill("textbox", "Draft", "changed")
+      const frame = yield* Testing.find("complementary", "Frame")
+
+      expect(frame.querySelector("em")?.textContent).toBe("Notes")
       yield* Testing.click("button", "Pick first")
       yield* Testing.find("heading", "first")
+      expect(frame.querySelector("em")?.textContent).toBe("first")
       yield* Testing.click("button", "Save")
       yield* Testing.find("heading", "saved")
       expect(yield* Trees.snapshot).toEqual([{ path: ["Card"], name: "draft", value: "changed" }])

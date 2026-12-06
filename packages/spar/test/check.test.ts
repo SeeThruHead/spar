@@ -131,6 +131,17 @@ describe("the JSX build check", () => {
     expect(rules(`const Panel = ${panel}`)).toEqual([])
   })
 
+  it("draws an element handed to a component as a prop, as it draws a choice", () => {
+    expect(rules("const A = ({ text }) => <Divider label={<>Or</>} />")).toEqual([])
+    expect(rules("const A = ({ text }) => <Divider label={<b>{text}</b>} />")).toEqual([])
+    expect(rules("const A = ({ text }) => <Button icon={(<Icon name={text} />)} />")).toEqual([])
+    expect(
+      rules(
+        "const A = ({ items }) => <Card title={<ul>{items.map((item) => <li>{item}</li>)}</ul>} />",
+      ),
+    ).toEqual(["row-without-a-key"])
+  })
+
   it("rejects an inline function returning JSX passed to mapBy", () => {
     const source = `const rows = Reactive.mapBy((todo) => todo.id, ({ todo }) => <li>{todo}</li>, (todo) => ({ todo }))`
 
