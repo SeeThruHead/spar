@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import { View } from "spar"
 import * as Testing from "spar/testing"
 import { PageView } from "./HeadlessKit.tsx"
-import { Lists, OwnLists } from "./ListsKit.tsx"
+import { Lists, OwnLists, ReadOnlyList } from "./ListsKit.tsx"
 
 const key = (node: Element, name: string) =>
   Effect.sync(() => fireEvent.keyDown(node, { key: name }))
@@ -91,6 +91,29 @@ describe("lists of an app's own elements", () => {
       expect(auto).toHaveProperty("value", "Parma")
       expect(auto.getAttribute("name")).toBe("auto")
     }),
+  )
+})
+
+describe("a read-only listbox", () => {
+  it.live(
+    "keeps its role, name and focus, says it is read-only, and opens and changes for nothing",
+    () =>
+      Effect.gen(function* () {
+        yield* Testing.mount(ReadOnlyList)
+
+        const trigger = yield* Testing.find("combobox", "Fruit")
+
+        expect(trigger.getAttribute("aria-readonly")).toBe("true")
+        yield* Effect.sync(() => trigger.focus())
+        expect(document.activeElement).toBe(trigger)
+        yield* Testing.click("combobox", "Fruit")
+        yield* key(trigger, "ArrowDown")
+        yield* key(trigger, "ArrowUp")
+        yield* key(trigger, "b")
+        expect(screen.queryByRole("listbox")).toBeNull()
+        expect(trigger.getAttribute("aria-expanded")).toBe("false")
+        expect(document.querySelector<HTMLInputElement>('input[name="fruit"]')?.value).toBe("")
+      }),
   )
 })
 

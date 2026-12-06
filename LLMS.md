@@ -2683,6 +2683,9 @@ export const HeadlessStory = Effect.fn("HeadlessStory")(
   closes and returns focus to the field.
 - The options a `Combobox` or an `Autocomplete` shows change as it is typed in, so each is a component of yours
   that yields `option(list, choice)`, with `choice` as `View.live(choice)`.
+- `Listbox.make` and `makeSeveral` with `readOnly: true` keep the trigger focusable with its role and name and
+  mark it `aria-readonly`, but a press, ArrowDown and ArrowUp do not open it and typing does not change it.
+  It is not disabled, so its field is still sent with the form.
 - The fields are functions that give a part for each element, from a form's field: `Field` (`label`, `hint`,
   `problem`), `Controls` (`button`, `submit`, `toggle`, `text`, `select`, `checkbox`), `Input`, `Slider` and
   `NumberField`. `Controls.check({ checked, mixed, disabled, onToggle })` is a checkbox with no form, for a

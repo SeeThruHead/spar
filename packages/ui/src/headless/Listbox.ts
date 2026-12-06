@@ -36,6 +36,7 @@ type Options = OpenOptions & {
   readonly name: string
   readonly choices: ReadonlyArray<Choice>
   readonly placeholder?: string
+  readonly readOnly?: boolean
 }
 
 const choosing: ReadonlySet<string> = new Set(["Enter", " "])
@@ -49,7 +50,7 @@ const listing = Effect.fnUntraced(function* (
     readonly onChoose: (value: string) => Action
   },
 ) {
-  const { label, placeholder = "", several, values } = options
+  const { label, placeholder = "", several, values, readOnly = false } = options
   const choices = inGroups(options.choices)
   const ids = yield* Ids
   const id = yield* ids.next
@@ -63,7 +64,7 @@ const listing = Effect.fnUntraced(function* (
   )
   const text = Reactive.map(values, (now) => now.map((each) => labelOf(choices, each)).join(", "))
   const typedFrom = (event: KeyboardEvent): Action =>
-    several
+    several || readOnly
       ? []
       : Effect.map(values.get, ([now = ""]) =>
           typed(
@@ -93,9 +94,12 @@ const listing = Effect.fnUntraced(function* (
       "aria-expanded": held.value,
       "data-state": state,
       "data-placeholder": Reactive.map(text, (said) => (said === "" ? "" : null)),
-      onClick: onToggle,
+      "aria-readonly": readOnly ? true : null,
+      onClick: readOnly ? [] : onToggle,
       onKeydown: (event) =>
-        opening.has(event.key) ? [Events.cancel(event), held.ask(true, "key")] : typedFrom(event),
+        opening.has(event.key) && !readOnly
+          ? [Events.cancel(event), held.ask(true, "key")]
+          : typedFrom(event),
     }),
   }
 })
