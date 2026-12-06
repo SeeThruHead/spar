@@ -3,7 +3,7 @@ import { Events, Handle, Held, Overlay, Part, Props, Reactive, UiState } from "s
 import type { Action } from "spar"
 import { Direction, facing, focusAt, target } from "../roving.ts"
 import { opened } from "./disclosure.ts"
-import type { OpenOptions } from "./disclosure.ts"
+import type { Name, OpenOptions } from "./disclosure.ts"
 import { Entry, Item } from "./menuEntries.ts"
 import type { Leaf } from "./menuEntries.ts"
 import { typeahead } from "./typeahead.ts"
@@ -118,7 +118,7 @@ const steps: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "Home", "End
 
 export const popup = Effect.fnUntraced(function* (
   opener: Opener,
-  options: { readonly label: string; readonly items: ReadonlyArray<Entry> },
+  options: { readonly label: Name; readonly items: ReadonlyArray<Entry> },
 ) {
   const direction = yield* Direction
   const stops = options.items.flatMap((entry, index) => stopsOf(entry, String(index)))

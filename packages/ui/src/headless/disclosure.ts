@@ -10,6 +10,8 @@ export const stateOf = (open: boolean): State => (open ? "open" : "closed")
 
 export type OpenOptions = { readonly open: Held.Given<boolean> | null }
 
+export type Name = string | Reactive.Reactive<string>
+
 const closing =
   (held: Held.Held<boolean>, focus: Handle.Handle) =>
   (reason: Held.Reason): Action => [

@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Handle, Held, Overlay, Part, Props } from "spar"
 import { opened } from "./disclosure.ts"
-import type { OpenOptions } from "./disclosure.ts"
+import type { Name, OpenOptions } from "./disclosure.ts"
 
 export const Popover = Schema.Struct({
   open: Props.Reactive(Schema.Boolean),
@@ -32,7 +32,7 @@ export const make = Effect.fnUntraced(function* (options: OpenOptions) {
 
 export const popup = Effect.fnUntraced(function* (
   popover: Popover,
-  options: { readonly label: string },
+  options: { readonly label: Name },
 ) {
   const panel = yield* Handle.make
   const place = yield* Overlay.position(popover.anchor)

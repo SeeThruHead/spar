@@ -2,7 +2,7 @@ import { Effect, FiberHandle, Schema } from "effect"
 import type { Duration } from "effect"
 import { Handle, Held, Overlay, Part, Props } from "spar"
 import type { Action } from "spar"
-import type { OpenOptions } from "./disclosure.ts"
+import type { Name, OpenOptions } from "./disclosure.ts"
 
 export const PreviewCard = Schema.Struct({
   open: Props.Reactive(Schema.Boolean),
@@ -53,12 +53,12 @@ export const make = Effect.fnUntraced(function* (
   }
 })
 
-const namedAs = (label: string | undefined) =>
+const namedAs = (label: Name | undefined) =>
   label === undefined ? {} : { role: "dialog", "aria-label": label }
 
 export const popup = Effect.fnUntraced(function* (
   card: PreviewCard,
-  options: { readonly label?: string } = {},
+  options: { readonly label?: Name } = {},
 ) {
   const place = yield* Overlay.position(card.anchor)
 

@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect"
 import { Events, Handle, Held, Overlay, Part, Props } from "spar"
 import type { Action } from "spar"
 import { opened } from "./disclosure.ts"
-import type { OpenOptions } from "./disclosure.ts"
+import type { Name, OpenOptions } from "./disclosure.ts"
 
 export const Dialog = Schema.Struct({
   open: Props.Reactive(Schema.Boolean),
@@ -52,12 +52,12 @@ export const popup = Effect.fnUntraced(function* (options: {
   }
 })
 
-const namedBy = (id: string, label: string | undefined) =>
+const namedBy = (id: string, label: Name | undefined) =>
   label === undefined ? { "aria-labelledby": `${id}-title` } : { "aria-label": label }
 
 export const panel = (options: {
   readonly id: string
-  readonly label?: string
+  readonly label?: Name
   readonly onClose: (reason: Held.Reason) => Action
 }) => ({
   part: Part.make({ role: "dialog", ...namedBy(options.id, options.label), "data-state": "open" }),
