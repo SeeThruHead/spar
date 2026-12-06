@@ -14,6 +14,7 @@ export type Paging = {
 const periodAt = (all: ReadonlyArray<Period>, index: number): Period => Array.getUnsafe(all, index)
 
 export const periodGrid = Effect.fnUntraced(function* (props: {
+  readonly name: string
   readonly label: string
   readonly count: number
   readonly columns: number
@@ -30,7 +31,7 @@ export const periodGrid = Effect.fnUntraced(function* (props: {
 }) {
   const allowed = (period: Period): boolean => isWithinBounds(period.value, props.bounds)
   const page = yield* Held.make(
-    "page",
+    `${props.name} page`,
     Schema.String,
     props.paging.initialPage ?? props.startingPage,
     props.paging.page ?? null,
@@ -41,7 +42,7 @@ export const periodGrid = Effect.fnUntraced(function* (props: {
     0,
     props.periodsOf(firstPage).findIndex(({ value }) => value === chosen),
   )
-  const focused = yield* UiState.make("focused", Schema.Int, opening)
+  const focused = yield* UiState.make(`${props.name} focused`, Schema.Int, opening)
   const handles = yield* Effect.forEach(Array.range(0, props.count - 1), () => Handle.make)
   const direction = yield* Direction
   const periods = Reactive.map(page.value, props.periodsOf)

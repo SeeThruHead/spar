@@ -17,11 +17,12 @@ export const make = Effect.fnUntraced(function* (
     readonly bounds?: Bounds
   },
 ) {
-  const held = yield* Held.make("value", Schema.String, "", options.value)
+  const held = yield* Held.make("year", Schema.String, "", options.value)
   const picked = yield* held.get
   const startingYear = picked === "" ? yield* thisYear : picked
   const startingPage = decadeStart(startingYear)
   const grid = yield* periodGrid({
+    name: "years",
     label: options.label,
     count: 10,
     columns: 3,

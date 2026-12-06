@@ -19,7 +19,7 @@ type Grid = {
   readonly rows: ReadonlyArray<{ readonly first: number; readonly cells: ReadonlyArray<Cell> }>
 }
 
-const GridView = View.of(({ grid }: { readonly grid: Grid }) => (
+export const GridView = View.of(({ grid }: { readonly grid: Grid }) => (
   <div use={grid.group}>
     <button use={grid.previous}>‹</button>
     <span>{grid.title}</span>
