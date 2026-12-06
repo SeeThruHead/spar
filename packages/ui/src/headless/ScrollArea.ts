@@ -8,6 +8,7 @@ import {
   cornerOf,
   draggedTo,
   isVisible,
+  maxScroll,
   offsetOf,
   overflows,
   reached,
@@ -43,6 +44,8 @@ const pointerOf = (axis: Axis, event: PointerEvent): number =>
 
 const isSame = (one: Position, other: Position): boolean => one.x === other.x && one.y === other.y
 
+const isAtEnd = (size: Handle.Size, top: number): boolean => top >= maxScroll(size, "y") - 1
+
 export const make = Effect.fnUntraced(function* (options: {
   readonly label: string
   readonly type?: Type
@@ -51,6 +54,7 @@ export const make = Effect.fnUntraced(function* (options: {
   readonly scrollHideDelay?: number
   readonly onScrollPositionChange?: (position: Position) => Action
   readonly onReached?: (edge: Edge) => Action
+  readonly stickToEnd?: boolean
 }) {
   const look: Look = {
     type: options.type ?? "hover",
@@ -64,6 +68,19 @@ export const make = Effect.fnUntraced(function* (options: {
   const position = yield* UiState.make("position", Placed, { x: 0, y: 0 })
   const asked = yield* UiState.make("asked", Placed, { x: 0, y: 0 })
   const seen = yield* UiState.make("seen", Seen, { shown: false, token: 0, drag: null })
+  const sticks = options.stickToEnd === true
+  const pinned = yield* UiState.make("pinned", Schema.Boolean, sticks)
+  const following = yield* Reactive.zip(pinned, size)
+  const wanted = yield* Reactive.zip(asked, following)
+  const top = Reactive.map(wanted, ([at, [is, measured]]) => (is ? maxScroll(measured, "y") : at.y))
+  const pinnedBy = (before: Now, at: Position): Action => {
+    if (!sticks) return []
+    if (isAtEnd(before.size, at.y)) return UiState.set(pinned, true)
+
+    return at.y < before.position.y ? UiState.set(pinned, false) : []
+  }
+  const draggedPin = (measured: Handle.Size, axis: Axis, to: number): Action =>
+    sticks && axis === "y" ? UiState.set(pinned, isAtEnd(measured, to)) : []
   const placed = yield* Reactive.zip(position, seen)
   const both = yield* Reactive.zip(size, placed)
   const now = Reactive.map(both, ([measured, [at, bars]]): Now => ({
@@ -98,6 +115,7 @@ export const make = Effect.fnUntraced(function* (options: {
         : [
             UiState.set(position, at),
             UiState.set(asked, at),
+            pinnedBy(before, at),
             look.type === "scroll" ? hideLater(true) : [],
             told(before, at),
           ],
@@ -120,7 +138,10 @@ export const make = Effect.fnUntraced(function* (options: {
 
       const to = draggedTo(state, look, drag, pointerOf(drag.axis, event))
 
-      return UiState.set(asked, { ...state.position, [drag.axis]: to })
+      return [
+        UiState.set(asked, { ...state.position, [drag.axis]: to }),
+        draggedPin(state.size, drag.axis, to),
+      ]
     })
   const released = (): Action =>
     Effect.map(seen.get, (was) =>
@@ -151,6 +172,8 @@ export const make = Effect.fnUntraced(function* (options: {
     visible: (axis: Axis) => Reactive.map(now, (state) => isVisible(state, look, axis)),
     overflowing: (axis: Axis) => Reactive.map(size, (measured) => overflows(measured, axis)),
     cornerSize,
+    pinned: UiState.value(pinned),
+    pin: UiState.set(pinned, true),
     root: Part.make({
       onPointerenter: hovers
         ? UiState.update(seen, (was) => ({ ...was, shown: true, token: was.token + 1 }))
@@ -163,7 +186,7 @@ export const make = Effect.fnUntraced(function* (options: {
       "aria-label": options.label,
       tabIndex: 0,
       scrollLeft: Reactive.map(asked, ({ x }) => x),
-      scrollTop: Reactive.map(asked, ({ y }) => y),
+      scrollTop: top,
       style: {
         overflowX: axes.includes("x") ? "scroll" : "hidden",
         overflowY: axes.includes("y") ? "scroll" : "hidden",

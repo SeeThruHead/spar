@@ -949,6 +949,11 @@ that is a string or a `Reactive<string>`, so a name from a store follows it. You
   (`"top"`, `"bottom"`, `"left"`, `"right"`). `axes`, `position`, `visible(axis)`, `overflowing(axis)` (the
   content is larger than the viewport that way, for hiding a reserved bar's space) and `cornerSize` (the
   corner in pixels, 0 unless two bars show, for stopping each bar short of it) are there to read.
+  `stickToEnd: true` keeps the viewport at its vertical end, as a chat transcript does: it starts
+  pinned, and while `pinned` the scroll position is the end of the measured size, so new content or a
+  shrinking viewport (a phone keyboard opening) keeps the newest line in view. Scrolling or dragging
+  toward the start unpins and holds the place while content keeps arriving; reaching the end again pins.
+  `pin` pins again, for a jump-to-latest button.
   `ScrollArea.part(label)` stays for a plain focusable region.
 - `TimeField.make({ id, label, value, format?, withSeconds?, min?, max?, steps?, labels? })` is a time
   typed in separate fields. `value` is a `Held.Given<string>`, `HH:mm:ss` in 24 hours (seconds `00`
