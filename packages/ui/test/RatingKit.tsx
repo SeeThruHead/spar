@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Form, Reactive, View } from "spar"
+import { Form, Reactive, UiState, View } from "spar"
 import * as Headless from "../src/headless/index.ts"
 
 const Stars = Schema.Struct({ stars: Schema.String })
@@ -15,14 +15,28 @@ export const Rating = Effect.fn("Rating")(
   function* () {
     const form = yield* Form.make(Stars, { stars: "" })
     const field = form.field("stars")
-    const rating = yield* Headless.RadioGroup.manual("stars", field, choices)
+    const asked = yield* UiState.make("asked", Schema.String, "")
+    const rating = yield* Headless.RadioGroup.manual({
+      id: "stars",
+      name: "stars",
+      value: {
+        value: field.value,
+        onAsk: (next, reason) => [
+          UiState.set(asked, `${next} ${reason}`),
+          Effect.map(field.value.get, (now) => field.change(now === next ? "" : next)),
+        ],
+      },
+      choices,
+    })
 
     return {
       group: Headless.RadioGroup.group("stars", field),
       label: Headless.RadioGroup.label("stars"),
       choices: rating.choices,
       previewed: Reactive.map(rating.previewed, (value) => value ?? "none"),
+      onHover: rating.preview("4"),
       picked: field.value,
+      asked: UiState.value(asked),
     }
   },
   Effect.map(
@@ -47,8 +61,10 @@ export const Rating = Effect.fn("Rating")(
             Four stars
           </label>
         </div>
+        <button onClick={props.onHover}>Hover four</button>
         <output aria-label="Previewed">{props.previewed}</output>
         <output aria-label="Picked">{props.picked}</output>
+        <output aria-label="Asked">{props.asked}</output>
       </main>
     )),
   ),
