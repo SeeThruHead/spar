@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { fireEvent, screen } from "@testing-library/dom"
-import { Effect } from "effect"
+import { DateTime, Effect } from "effect"
 import * as Testing from "spar/testing"
+import { isoDay } from "../src/days.ts"
 import { Levels } from "./LevelKit.tsx"
 
 const shown = (label: string) => screen.getByLabelText(label).textContent
@@ -53,12 +54,18 @@ describe("a calendar's levels", () => {
       yield* Testing.eventually(() => expect(shown("Level")).toBe("decade"))
       yield* Testing.click("button", "2028")
       yield* Testing.eventually(() =>
-        expect([shown("Level"), shown("Page")]).toEqual(["year", "2028-11"]),
+        expect([shown("Level"), shown("Page"), shown("Picked")]).toEqual(["year", "2028-11", ""]),
       )
+      expect(selectedCells()).toEqual([])
       yield* Testing.click("button", "May 2028")
       yield* Testing.eventually(() =>
-        expect([shown("Level"), shown("Page")]).toEqual(["year", "2028-05"]),
+        expect([shown("Level"), shown("Page"), shown("Picked")]).toEqual([
+          "year",
+          "2028-05",
+          "2028-05-01",
+        ]),
       )
+      expect(selectedCells()).toEqual(["May", "2028"])
       yield* climbed
       yield* Testing.eventually(() => expect(shown("Level")).toBe("decade"))
     }),
@@ -77,6 +84,31 @@ describe("a calendar's levels", () => {
     }),
   )
 
+  it.live("a pick at the lowest level of years asks for the year's first day", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Levels({ level: "decade", minLevel: "decade" }))
+      yield* Testing.click("button", "2028")
+      yield* Testing.eventually(() =>
+        expect([shown("Level"), shown("Picked")]).toEqual(["decade", "2028-01-01"]),
+      )
+      expect(selectedCells()).toEqual(["Jan", "2028"])
+    }),
+  )
+
+  it.live("marks today's day", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now
+      const today = isoDay(now)
+
+      yield* Testing.mount(Levels({ onToday: true }))
+      yield* Testing.eventually(() =>
+        expect(
+          Array.from(document.querySelectorAll("[data-today]"), (mark) => mark.textContent),
+        ).toEqual([today]),
+      )
+    }),
+  )
+
   it.live("climbs only as high as told", () =>
     Effect.gen(function* () {
       yield* Testing.mount(Levels({ maxLevel: "year" }))
@@ -87,5 +119,8 @@ describe("a calendar's levels", () => {
     }),
   )
 })
+
+const selectedCells = () =>
+  screen.queryAllByRole("gridcell", { selected: true }).map((cell) => cell.textContent)
 
 const firstDay = () => screen.getByRole("button", { name: /November 1, 2026|February 29, 2032/ })

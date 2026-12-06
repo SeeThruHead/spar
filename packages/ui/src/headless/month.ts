@@ -25,8 +25,7 @@ export type { Bounds } from "../days.ts"
 
 export type Range = { readonly from: string; readonly to: string }
 
-const startingDay = (value: string): Effect.Effect<string> =>
-  value === "" ? Effect.map(DateTime.now, isoDay) : Effect.succeed(value)
+const startingDay = (value: string, today: string): string => (value === "" ? today : value)
 
 const dayAt = (focused: string, index: number, firstDay: number): string =>
   dayIn(monthOf(focused), index, firstDay)
@@ -82,9 +81,8 @@ export const month = Effect.fnUntraced(function* (
   const allowed = (day: string): boolean => isAllowed(day, props.bounds) && !excluded(day)
   const shifted = (day: string, by: number): string => kept(shiftedMonth(day, by))
   const isStuck = (day: string, by: number): boolean => monthOf(shifted(day, by)) === monthOf(day)
-  const started = yield* Effect.flatMap(props.range.get, ({ from }) =>
-    Effect.map(startingDay(from), kept),
-  )
+  const today = yield* Effect.map(DateTime.now, isoDay)
+  const started = yield* Effect.map(props.range.get, ({ from }) => kept(startingDay(from, today)))
   const page = yield* Held.make(
     "page",
     Schema.String,
@@ -148,6 +146,7 @@ export const month = Effect.fnUntraced(function* (
       index,
       text: Reactive.map(focused, (now) => dayNumber(at(now, index))),
       date: Reactive.map(focused, (now) => at(now, index)),
+      isToday: Reactive.map(focused, (now) => at(now, index) === today),
       outside,
       cell: Part.make({
         role: "gridcell",

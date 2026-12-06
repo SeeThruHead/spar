@@ -62,14 +62,20 @@ export const make = Effect.fnUntraced(function* (
   const down = (to: Level): Action => UiState.set(level, kept(to, levels))
   const inYear = (year: string, reason: Held.Reason): Action =>
     Effect.map(days.page.get, (now) => days.turn(`${year}${now.slice(4)}`, reason))
+  const endsAt = (at: Level, day: string): Action =>
+    levels.lowest === at ? held.ask(day, "choose") : []
   const years = Reactive.map(days.page, yearOf)
   const months = yield* MonthPicker.make({
     label: options.label,
     autoFocus: false,
     bounds,
     value: {
-      value: days.page,
-      onAsk: (picked) => [days.turn(picked, "choose"), down("month")],
+      value: Reactive.map(held.value, (day) => day.slice(0, 7)),
+      onAsk: (picked) => [
+        days.turn(picked, "choose"),
+        down("month"),
+        endsAt("year", `${picked}-01`),
+      ],
     },
     page: { value: years, onAsk: (year) => inYear(year, "press") },
   })
@@ -78,8 +84,8 @@ export const make = Effect.fnUntraced(function* (
     autoFocus: false,
     bounds,
     value: {
-      value: years,
-      onAsk: (year) => [inYear(year, "choose"), down("year")],
+      value: Reactive.map(held.value, yearOf),
+      onAsk: (year) => [inYear(year, "choose"), down("year"), endsAt("decade", `${year}-01-01`)],
     },
     page: {
       value: Reactive.map(years, decadeStart),

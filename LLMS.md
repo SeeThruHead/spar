@@ -2528,7 +2528,8 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `aria-disabled` like days outside the bounds. `dayLabel: (day) => string` names each day button (the
   default is the long date in the week's locale, `Thursday, November 26, 2026`). Each of `weeks` also
   has `number`, its ISO 8601 week number (the week holding its Monday), for a week-number column, and
-  each day beside `text` and `outside` has `date`, its ISO date, for marking weekends or today.
+  each day beside `text` and `outside` has `date`, its ISO date, for marking weekends, and `isToday`,
+  true on the day that was today when the calendar was made.
   `static: true` draws a month that can't be focused or pressed, for showing one read-only.
   `MonthPicker.make` and `YearPicker.make` take the same `label`, `autoFocus`, `value`, `bounds`, `page`
   and `initialPage`: a year's twelve months (`YYYY-MM`, page `YYYY`) or a decade's ten years (`YYYY`, page
@@ -2542,7 +2543,9 @@ text under `TextField`, `Select` and `Checkbox`, has the role `alert`.
   `2020 – 2029`). `level` says which to draw. A pick in `years` turns the page to that year and comes down
   to `months`; a pick in `months` turns it to that month and comes down to the days. `level` starts it
   at another level, and `minLevel` and `maxLevel` keep it between two: a pick at `minLevel` stays
-  there, and `climb` is disabled at `maxLevel`.
+  there, and `climb` is disabled at `maxLevel`. A pick that ends at `minLevel` asks `value` for its
+  first day (`2024-03-01` for a month, `2024-01-01` for a year), as a month or year picker reports, and
+  the `months` and `years` grids mark the month and year of `value`.
 - `DatePicker` (`label`, `name`, `value`, `onChange`): a button naming the picked day that opens
   a `Calendar` beside it, focused on that day. A pick closes it and gives focus back; so do
   Escape and a press elsewhere. A hidden input posts the day.
