@@ -18,7 +18,7 @@ const isAcross = (orientation: Orientation | undefined, key: string): boolean =>
   orientation !== undefined && across[orientation].includes(key)
 
 export const make = Effect.fnUntraced(function* <Tab extends Named>(options: {
-  readonly label: string
+  readonly label: string | Reactive.Reactive<string>
   readonly tabs: Array.NonEmptyReadonlyArray<Tab>
   readonly selected: Held.Given<string> | null
   readonly activation?: Activation

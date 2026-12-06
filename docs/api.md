@@ -889,7 +889,9 @@ handler that only sometimes takes a key over.
 `Collapsible`, `ToggleGroup`, `CheckboxGroup`, `Toolbar`, `NavigationMenu`, `Table`, `Listbox`, `Combobox`,
 `Autocomplete`, `Command`, `Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`, `DateField`, `Avatar`, `Toast` and
 `VirtualList`. `make` is yielded in a component and gives parts for what is always there. `popup` is yielded in a component of yours
-wrapped in `View.portal` and gives parts for what exists while it is open. You write the elements:
+wrapped in `View.portal` and gives parts for what exists while it is open. The accessible name of
+`Dialog.panel`, of the `popup` of `Popover`, `PreviewCard` and `Menu`, and of `Tabs.make` is a `label`
+that is a string or a `Reactive<string>`, so a name from a store follows it. You write the elements:
 
 <<< apps/stories/src/HeadlessStories.tsx#HeadlessStory
 
