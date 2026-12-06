@@ -5,6 +5,7 @@ import { decadeStart, decadeTitle } from "../periods.ts"
 import { month, pagingOf } from "./month.ts"
 import type { Bounds, Paging } from "./month.ts"
 import * as MonthPicker from "./MonthPicker.ts"
+import { among, ignored, one, toggled } from "./picked.ts"
 import * as YearPicker from "./YearPicker.ts"
 
 export type Level = "month" | "year" | "decade"
@@ -53,10 +54,10 @@ export const make = Effect.fnUntraced(function* (
     label: options.label,
     several: false,
     bounds,
-    range: Reactive.map(held.value, (day) => ({ from: day, to: day })),
+    picked: Reactive.map(held.value, one),
     autoFocus: options.autoFocus,
     onPick: (day) => held.ask(day, "choose"),
-    onSeen: () => [],
+    onSeen: ignored,
   })
   const level = yield* UiState.make("level", Level, kept(options.level ?? "month", levels))
   const down = (to: Level): Action => UiState.set(level, kept(to, levels))
@@ -108,4 +109,27 @@ export const make = Effect.fnUntraced(function* (
     months,
     years: decade,
   }
+})
+
+export const makeSeveral = Effect.fnUntraced(function* (
+  options: Paging & {
+    readonly label: string
+    readonly autoFocus: boolean
+    readonly value: Held.Given<ReadonlyArray<string>> | null
+    readonly bounds?: Bounds
+  },
+) {
+  const held = yield* Held.make("value", Schema.Array(Schema.String), [], options.value)
+  const days = yield* month({
+    ...pagingOf(options),
+    label: options.label,
+    several: true,
+    bounds: options.bounds ?? {},
+    picked: Reactive.map(held.value, among),
+    autoFocus: options.autoFocus,
+    onPick: (day) => Effect.map(held.get, (now) => held.ask(toggled(now, day), "choose")),
+    onSeen: ignored,
+  })
+
+  return { ...days, value: held.value }
 })
