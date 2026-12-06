@@ -8,6 +8,7 @@ export const MonthView = (props: {
   readonly previous: Month["previous"]
   readonly next: Month["next"]
   readonly weeks: Month["weeks"]
+  readonly weekdays: Month["weekdays"]
 }) => (
   <div use={props.group} class="spar-calendar">
     <p class="spar-calendar-head">
@@ -24,27 +25,11 @@ export const MonthView = (props: {
     <table use={props.grid}>
       <thead>
         <tr>
-          <th scope="col" abbr="Sunday">
-            Su
-          </th>
-          <th scope="col" abbr="Monday">
-            Mo
-          </th>
-          <th scope="col" abbr="Tuesday">
-            Tu
-          </th>
-          <th scope="col" abbr="Wednesday">
-            We
-          </th>
-          <th scope="col" abbr="Thursday">
-            Th
-          </th>
-          <th scope="col" abbr="Friday">
-            Fr
-          </th>
-          <th scope="col" abbr="Saturday">
-            Sa
-          </th>
+          {props.weekdays.map((weekday) => (
+            <th key={weekday.name} scope="col" abbr={weekday.name}>
+              {weekday.short}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
