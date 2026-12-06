@@ -53,6 +53,14 @@ const retype = async (box: Locator, text: string): Promise<void> => {
 const focusIsOn = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction((expected) => document.activeElement?.textContent?.trim() === expected, name)
 
+const menuHasFocus = (page: Page, name: string): Promise<unknown> =>
+  page.waitForFunction((expected) => {
+    const active = document.activeElement
+    if (active?.getAttribute("role") !== "menu") return false
+
+    return active.getAttribute("aria-label") === expected
+  }, name)
+
 const dayHasFocus = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction(
     (expected) => document.activeElement?.getAttribute("aria-label") === expected,
@@ -480,6 +488,8 @@ const stories: ReadonlyArray<Story> = [
       const file = page.getByRole("button", { name: "File" })
 
       await file.click()
+      await menuHasFocus(page, "File")
+      await page.keyboard.press("ArrowDown")
       await focusIsOn(page, "Open")
       await page.keyboard.type("sha")
       await focusIsOn(page, "Share")
@@ -821,7 +831,8 @@ const stories: ReadonlyArray<Story> = [
     title: "Menu",
     play: async (page) => {
       await page.getByRole("button", { name: "More actions" }).click()
-      await page.getByRole("menu", { name: "More actions" }).waitFor()
+      await menuHasFocus(page, "More actions")
+      await page.keyboard.press("ArrowDown")
       await focusIsOn(page, "Rename")
       await page.keyboard.press("ArrowDown")
       await focusIsOn(page, "Duplicate")
@@ -835,9 +846,9 @@ const stories: ReadonlyArray<Story> = [
       await page.getByRole("menu").waitFor({ state: "detached" })
       await page.getByRole("button", { name: "More actions" }).focus()
       await page.keyboard.press("Enter")
-      await page.getByRole("menu").waitFor()
-      await page.keyboard.press("ArrowDown")
-      await page.keyboard.press("ArrowDown")
+      await menuHasFocus(page, "More actions")
+      await page.keyboard.press("ArrowUp")
+      await focusIsOn(page, "Archive")
       await page.keyboard.press("Enter")
       await shows(page, "Last choice", "Archive")
       await page.getByRole("button", { name: "More actions" }).click()

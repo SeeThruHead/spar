@@ -14,6 +14,9 @@ const key = (name: string, more: Readonly<Record<string, boolean>> = {}) =>
 const onItem = (name: string) =>
   Testing.eventually(() => expect(document.activeElement?.textContent).toBe(name))
 
+const onMenu = (name: string) =>
+  Testing.eventually(() => expect(document.activeElement).toBe(screen.getByRole("menu", { name })))
+
 const did = (text: string) =>
   Testing.eventually(() => expect(screen.getByLabelText("did").textContent).toBe(text))
 
@@ -26,6 +29,8 @@ const shuts = (name: string) => Testing.eventually(() => expect(isOpen(name)).to
 const opened = Effect.gen(function* () {
   yield* Testing.mount(FullMenu)
   yield* Testing.click("button", "File")
+  yield* onMenu("File")
+  yield* key("ArrowDown")
   yield* onItem("Open")
 })
 
@@ -91,7 +96,35 @@ describe("what a menu may hold", () => {
       yield* key("Escape")
       yield* shuts("File")
       yield* Testing.click("button", "File")
+      yield* onMenu("File")
+      yield* key("End")
+      yield* onItem("Nothing here")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onMenu("File")
+      yield* key("ArrowUp")
+      yield* onItem("Nothing here")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onMenu("File")
+      yield* key("Home")
       yield* onItem("Open")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onMenu("File")
+      yield* key("p")
+      yield* onItem("Print")
+      yield* key("Escape")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onMenu("File")
+      yield* key("Tab")
+      yield* shuts("File")
+      yield* Testing.click("button", "File")
+      yield* onMenu("File")
       yield* Effect.sync(() => trigger.focus())
       yield* key("x")
       expect(isOpen("File")).toBe(true)
@@ -244,7 +277,7 @@ describe("a menu in a menu", () => {
       yield* did("By link, ")
       yield* shuts("File")
       yield* Testing.click("button", "File")
-      yield* onItem("Open")
+      yield* onMenu("File")
       yield* key("s")
       yield* key("h")
       yield* onItem("Share")
@@ -329,7 +362,7 @@ describe("a menu in a menu", () => {
     Effect.gen(function* () {
       yield* Testing.mount(RightToLeft)
       yield* Testing.click("button", "File")
-      yield* onItem("Open")
+      yield* onMenu("File")
       yield* key("s")
       yield* key("h")
       yield* onItem("Share")

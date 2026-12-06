@@ -10,9 +10,9 @@ import { typeahead } from "./typeahead.ts"
 
 export { Entry, Item }
 
-export const End = Schema.Literals(["first", "last"])
+export const Start = Schema.Literals(["first", "last", "menu"])
 
-export type End = typeof End.Type
+export type Start = typeof Start.Type
 
 export const Opener = Schema.Struct({
   anchor: Props.Handle,
@@ -20,7 +20,7 @@ export const Opener = Schema.Struct({
   onAcross: Schema.NullOr(Props.Callback(Schema.Int)),
   side: Schema.Literals(["below", "beside"]),
   focuses: Props.Reactive(Schema.Boolean),
-  startsAt: Props.Reactive(End),
+  startsAt: Props.Reactive(Start),
   onStay: Props.Action,
 })
 
@@ -37,15 +37,15 @@ export type Menu = typeof Menu.Type
 export const below = {
   side: "below",
   focuses: Reactive.succeed(true),
-  startsAt: Reactive.succeed<End>("first"),
+  startsAt: Reactive.succeed<Start>("first"),
   onStay: Effect.void,
 } as const
 
-const opensAt: Readonly<Record<string, End>> = { ArrowDown: "first", ArrowUp: "last" }
+const opensAt: Readonly<Record<string, Start>> = { ArrowDown: "first", ArrowUp: "last" }
 
 export const make = Effect.fnUntraced(function* (options: OpenOptions) {
   const { held, anchor, state, onClose, onToggle } = yield* opened(options)
-  const startsAt = yield* UiState.make("startsAt", End, "first")
+  const startsAt = yield* UiState.make("startsAt", Start, "menu")
   const keyed = (event: KeyboardEvent): Action =>
     Option.match(Option.fromUndefinedOr(opensAt[event.key]), {
       onNone: () => [],
@@ -64,7 +64,7 @@ export const make = Effect.fnUntraced(function* (options: OpenOptions) {
       "aria-haspopup": "menu",
       "aria-expanded": held.value,
       "data-state": state,
-      onClick: [UiState.set(startsAt, "first"), onToggle],
+      onClick: [UiState.set(startsAt, "menu"), onToggle],
       onKeydown: keyed,
     }),
     onClose,
@@ -132,6 +132,25 @@ const hovering = Duration.millis(120)
 
 const steps: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "Home", "End"])
 
+const entering: Readonly<Record<string, "first" | "last">> = {
+  ArrowDown: "first",
+  Home: "first",
+  ArrowUp: "last",
+  End: "last",
+}
+
+const endOf = (
+  end: "first" | "last",
+  handles: ReadonlyArray<Handle.Handle>,
+): ReadonlyArray<Handle.Handle> =>
+  end === "last" ? Array.takeRight(handles, 1) : Array.take(handles, 1)
+
+const startOf = (
+  start: Start,
+  root: Handle.Handle,
+  handles: ReadonlyArray<Handle.Handle>,
+): ReadonlyArray<Handle.Handle> => (start === "menu" ? [root] : endOf(start, handles))
+
 export const popup = Effect.fnUntraced(function* (
   opener: Opener,
   options: { readonly label: Name; readonly items: ReadonlyArray<Entry> },
@@ -147,9 +166,10 @@ export const popup = Effect.fnUntraced(function* (
     stops.map(({ label }) => label),
     (index) => focusAt(handles, index),
   )
+  const root = yield* Handle.make
   const takesFocus = yield* opener.focuses.get
-  const end = yield* opener.startsAt.get
-  const starting = end === "last" ? Array.takeRight(handles, 1) : Array.take(handles, 1)
+  const start = yield* opener.startsAt.get
+  const starting = startOf(start, root, handles)
 
   yield* Overlay.dismissable({ onDismiss: opener.onClose, anchor: opener.anchor })
   yield* takesFocus
@@ -185,6 +205,15 @@ export const popup = Effect.fnUntraced(function* (
           ])
         : typed(event, index),
     )
+  }
+  const keyedOnMenu = (event: KeyboardEvent): Action => {
+    if (event.target !== event.currentTarget) return []
+    if (event.key === "Tab") return opener.onClose("key")
+
+    return Option.match(Option.fromUndefinedOr(entering[event.key]), {
+      onNone: () => typed(event, -1),
+      onSome: (end) => [Events.cancel(event), endOf(end, handles).map(Handle.focus)],
+    })
   }
   const stopAt = (key: string, hasSub: boolean) => {
     const index = stops.findIndex((stop) => stop.key === key)
@@ -299,6 +328,9 @@ export const popup = Effect.fnUntraced(function* (
 
   return {
     part: Part.make({
+      ref: root,
+      tabIndex: -1,
+      onKeydown: keyedOnMenu,
       role: "menu",
       "aria-label": options.label,
       "data-state": "open",

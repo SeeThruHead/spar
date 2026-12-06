@@ -155,45 +155,46 @@ describe("the component kit", () => {
     }).pipe(Effect.provide(Toast.Toasts.layer)),
   )
 
-  it.live(
-    "a menu opens on its first item, moves with the arrows, and closes back to its button",
-    () =>
-      Effect.gen(function* () {
-        yield* Testing.mount(Kit)
-        yield* Testing.click("button", "More")
+  it.live("a menu opens on itself, enters with the arrows, and closes back to its button", () =>
+    Effect.gen(function* () {
+      yield* Testing.mount(Kit)
+      yield* Testing.click("button", "More")
 
-        const rename = yield* Testing.find("menuitem", "Rename")
-        const more = yield* Testing.find("button", "More")
+      const rename = yield* Testing.find("menuitem", "Rename")
+      const more = yield* Testing.find("button", "More")
+      const list = screen.getByRole("menu")
 
-        yield* Testing.eventually(() => expect(document.activeElement).toBe(rename))
+      yield* Testing.eventually(() => expect(document.activeElement).toBe(list))
+      yield* Effect.sync(() => fireEvent.keyDown(list, { key: "ArrowDown" }))
+      yield* Testing.eventually(() => expect(document.activeElement).toBe(rename))
 
-        expect(more.getAttribute("aria-expanded")).toBe("true")
+      expect(more.getAttribute("aria-expanded")).toBe("true")
 
-        yield* Effect.sync(() => fireEvent.keyDown(rename, { key: "ArrowUp" }))
-        yield* Testing.eventually(() => expect(focused()).toBe("Archive"))
-        yield* Effect.sync(() =>
-          fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archive" }), {
-            key: "ArrowDown",
-          }),
-        )
-        yield* Testing.eventually(() => expect(focused()).toBe("Rename"))
-        yield* Effect.sync(() => fireEvent.keyDown(rename, { key: "ArrowDown" }))
-        yield* Testing.eventually(() => expect(focused()).toBe("Archive"))
-        yield* Effect.sync(() =>
-          fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archive" }), { key: "x" }),
-        )
-        yield* Testing.click("menuitem", "Archive")
-        yield* Testing.gone("menu")
-        yield* Testing.eventually(() =>
-          expect([saved(), document.activeElement]).toEqual(["archived", more]),
-        )
+      yield* Effect.sync(() => fireEvent.keyDown(rename, { key: "ArrowUp" }))
+      yield* Testing.eventually(() => expect(focused()).toBe("Archive"))
+      yield* Effect.sync(() =>
+        fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archive" }), {
+          key: "ArrowDown",
+        }),
+      )
+      yield* Testing.eventually(() => expect(focused()).toBe("Rename"))
+      yield* Effect.sync(() => fireEvent.keyDown(rename, { key: "ArrowDown" }))
+      yield* Testing.eventually(() => expect(focused()).toBe("Archive"))
+      yield* Effect.sync(() =>
+        fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archive" }), { key: "x" }),
+      )
+      yield* Testing.click("menuitem", "Archive")
+      yield* Testing.gone("menu")
+      yield* Testing.eventually(() =>
+        expect([saved(), document.activeElement]).toEqual(["archived", more]),
+      )
 
-        yield* Testing.click("button", "More")
-        yield* Effect.flatMap(Testing.find("menuitem", "Rename"), (item) =>
-          Effect.sync(() => fireEvent.keyDown(item, { key: "Tab" })),
-        )
-        yield* Testing.gone("menu")
-      }).pipe(Effect.provide(Toast.Toasts.layer)),
+      yield* Testing.click("button", "More")
+      yield* Effect.flatMap(Testing.find("menuitem", "Rename"), (item) =>
+        Effect.sync(() => fireEvent.keyDown(item, { key: "Tab" })),
+      )
+      yield* Testing.gone("menu")
+    }).pipe(Effect.provide(Toast.Toasts.layer)),
   )
 
   it.live("a dialog is labelled by its title and closes from its button or its backdrop", () =>
