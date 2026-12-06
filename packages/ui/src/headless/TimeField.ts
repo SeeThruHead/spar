@@ -24,7 +24,7 @@ export type Steps = {
   readonly seconds?: number
 }
 
-export type Labels = Partial<Record<Kind, string>>
+export type Labels = Partial<Record<Kind | "clear", string>>
 
 type Choice = number | Period
 
@@ -32,13 +32,15 @@ type Typing = { readonly kind: Kind; readonly digit: number } | null
 
 const Typing = Schema.NullOr(Schema.Struct({ kind: Kind, digit: Schema.Int }))
 
-const named: Readonly<Record<Kind, string>> = {
+const named: Readonly<Record<Kind | "clear", string>> = {
   hours: "Hours",
   minutes: "Minutes",
   seconds: "Seconds",
   period: "AM/PM",
+  clear: "Clear time",
 }
 
+const empty = "--"
 const periods: Readonly<Record<string, Period>> = { a: "AM", A: "AM", p: "PM", P: "PM" }
 
 const arrows: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 }
@@ -61,7 +63,7 @@ const numberIn = (parts: Parts, kind: Kind): number | null =>
   kind === "period" ? periodNumber(parts.period) : parts[kind]
 
 const textOf = (choice: Choice | null): string => {
-  if (choice === null) return "--"
+  if (choice === null) return empty
 
   return Predicate.isString(choice) ? choice : padded(choice)
 }
@@ -101,6 +103,8 @@ export const make = Effect.fnUntraced(function* (options: {
   readonly max?: string
   readonly steps?: Steps
   readonly labels?: Labels
+  readonly disabled?: boolean
+  readonly readOnly?: boolean
 }) {
   const shape: Shape = {
     format: options.format ?? "24h",
@@ -120,7 +124,10 @@ export const make = Effect.fnUntraced(function* (options: {
   )
   const state = yield* Reactive.zip(shown, typing)
   const handles = yield* Effect.forEach(kinds, () => Handle.make)
-  const labelOf = (kind: Kind): string => options.labels?.[kind] ?? named[kind]
+  const labelOf = (kind: Kind | "clear"): string => options.labels?.[kind] ?? named[kind]
+  const disabled = options.disabled === true
+  const locked = disabled || options.readOnly === true
+  const unlocked = (action: Action): Action => (locked ? [] : action)
   const rangeFor = (kind: Kind): Range =>
     kind === "period" ? periodRange : rangeOf(kind, shape.format)
   const stepOf = (kind: Numeric): number => options.steps?.[kind] ?? 1
@@ -167,13 +174,17 @@ export const make = Effect.fnUntraced(function* (options: {
   const keyed =
     (kind: Kind) =>
     (event: KeyboardEvent): Action =>
-      Effect.map(state.get, ([parts, now]) =>
-        Option.match(
-          kind === "period" ? periodKey(event.key, parts) : numberKey(kind, event.key, parts, now),
-          {
-            onNone: () => [],
-            onSome: (action) => [Events.cancel(event), action],
-          },
+      unlocked(
+        Effect.map(state.get, ([parts, now]) =>
+          Option.match(
+            kind === "period"
+              ? periodKey(event.key, parts)
+              : numberKey(kind, event.key, parts, now),
+            {
+              onNone: () => [],
+              onSome: (action) => [Events.cancel(event), action],
+            },
+          ),
         ),
       )
   const settled: Action = [
@@ -200,14 +211,16 @@ export const make = Effect.fnUntraced(function* (options: {
         part: Part.make({
           ref: handle,
           role: "spinbutton",
-          tabIndex: 0,
+          tabIndex: disabled ? -1 : 0,
+          "aria-disabled": disabled ? true : null,
+          "aria-readonly": options.readOnly === true ? true : null,
           "aria-label": labelOf(kind),
           "aria-valuemin": range.low,
           "aria-valuemax": range.high,
           "aria-valuenow": Reactive.map(shown, (parts) => numberIn(parts, kind)),
           "aria-valuetext": text,
           onKeydown: keyed(kind),
-          onBlur: settled,
+          onBlur: unlocked(settled),
         }),
       }
     }),
@@ -220,14 +233,22 @@ export const make = Effect.fnUntraced(function* (options: {
         part: Part.make({
           role: "option",
           "aria-selected": Reactive.map(shown, (parts) => parts[kind] === choice),
-          onClick: Effect.map(shown.get, (parts) => put(withKind(parts, kind, choice), "choose")),
+          "aria-disabled": locked ? true : null,
+          onClick: unlocked(
+            Effect.map(shown.get, (parts) => put(withKind(parts, kind, choice), "choose")),
+          ),
         }),
       })),
     })),
     clear: Part.make({
       type: "button",
-      "aria-label": "Clear time",
-      onClick: [UiState.set(draft, null), UiState.set(typing, null), held.ask("", "press")],
+      "aria-label": labelOf("clear"),
+      disabled: locked,
+      onClick: unlocked([
+        UiState.set(draft, null),
+        UiState.set(typing, null),
+        held.ask("", "press"),
+      ]),
     }),
   }
 })
