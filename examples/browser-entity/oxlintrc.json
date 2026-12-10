@@ -1,0 +1,13 @@
+{
+  "extends": ["../../packages/lint/oxlintrc.json"],
+  "overrides": [
+    {
+      "files": ["src/internal/erased.ts"],
+      "rules": {
+        "house/no-casts": "off",
+        "effecttsgo/unsafe-effect-type-assertion": "off",
+        "effecttsgo/any-unknown-in-error-context": "off"
+      }
+    }
+  ]
+}

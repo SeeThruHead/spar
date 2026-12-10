@@ -4,6 +4,7 @@
   "workspaces": [
     "apps/*",
     "packages/*",
+    "examples/*",
     "vendor/pleat/packages/core"
   ],
   "type": "module",
