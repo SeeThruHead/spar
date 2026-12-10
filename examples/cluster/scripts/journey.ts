@@ -44,6 +44,15 @@ await counterA.getByRole("button", { name: "Add one to a" }).click()
 await shows(counterA.getByLabel("Count a"), /^2$/)
 await shows(panel(page, "Counter b").getByLabel("Count b"), /^0$/)
 
+const alchemy = page.getByRole("article", { name: "Alchemy counter a" })
+const addAlchemy = alchemy.getByRole("button", { name: "Add one to a" })
+await Array.from({ length: 6 }).reduce<Promise<void>>(
+  (clicked) => clicked.then(() => addAlchemy.click()),
+  Promise.resolve(),
+)
+await shows(alchemy.getByLabel("Alchemy count a"), /^5$/)
+await shows(alchemy.getByRole("alert"), "It stops at 5")
+
 const cart = page.getByRole("region", { name: "Cart" })
 await cart.getByRole("button", { name: "Add tea" }).click()
 await cart.getByRole("button", { name: "Add tea" }).click()

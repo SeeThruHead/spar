@@ -11,6 +11,7 @@ const scheme = location.protocol === "https:" ? "wss" : "ws"
 const layer = browserEntities({
   server: `${scheme}://${location.host}/rpc`,
   counterOnServer: search.get("counter") === "server",
+  alchemyAsEntity: search.get("alchemy") === "entity",
   storage: KeyValueStore.layerStorage(() => localStorage),
 })
 

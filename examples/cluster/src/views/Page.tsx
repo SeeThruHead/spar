@@ -1,4 +1,5 @@
 import { Effect } from "effect"
+import { AlchemyCounter } from "../alchemy/AlchemyCounter.tsx"
 import { CartPanel } from "./CartPanel.tsx"
 import { CounterCard } from "./CounterCard.tsx"
 import { NewTodo } from "./NewTodo.tsx"
@@ -12,6 +13,10 @@ export const Page = Effect.fn("Page")(() =>
         <h2>Counters (component entities, one per id)</h2>
         <CounterCard id="a" />
         <CounterCard id="b" />
+      </section>
+      <section aria-label="Alchemy counter">
+        <h2>Alchemy counter (an aggregate, as a store or as an entity)</h2>
+        <AlchemyCounter id="a" />
       </section>
       <CartPanel id="me" />
       <NewTodo />
