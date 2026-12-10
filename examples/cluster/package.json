@@ -9,6 +9,7 @@
     "build": "vite build",
     "serve": "bun scripts/server.ts",
     "bench": "bun scripts/bench.ts",
+    "bench:browser": "bun run build && bun ../../packages/browsers/scripts/in.ts bun scripts/bench-browser.ts",
     "journey": "bun run build && bun ../../packages/browsers/scripts/in.ts bun scripts/journey.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check"

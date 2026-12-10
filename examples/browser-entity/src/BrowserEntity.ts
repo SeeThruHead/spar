@@ -3,7 +3,6 @@ import {
   Context,
   Duration,
   Effect,
-  HashMap,
   Layer,
   Option,
   RcMap,
@@ -21,9 +20,9 @@ import {
   EntityType,
   RunnerAddress,
   ShardId,
-  Sharding,
   Snowflake,
 } from "effect/cluster"
+import type { Sharding } from "effect/cluster"
 import { type Rpc, RpcClient } from "effect/rpc"
 import * as Erased from "./internal/erased.ts"
 
@@ -37,7 +36,7 @@ type Route = {
   readonly active: Effect.Effect<number>
 }
 
-class Routes extends Context.Service<Routes, Ref.Ref<HashMap.HashMap<string, Route>>>()(
+class Routes extends Context.Service<Routes, Ref.Ref<ReadonlyMap<string, Route>>>()(
   "browser-entity/Routes",
 ) {}
 
@@ -57,6 +56,10 @@ type Options = {
   readonly maxIdleTime?: Duration.Input | undefined
   readonly concurrency?: number | "unbounded" | undefined
 }
+
+const ShardingTag = Context.Service<Sharding.Sharding, Sharding.Sharding["Service"]>(
+  "effect/cluster/Sharding",
+)
 
 const runner = new RunnerAddress.RunnerAddress({ host: "browser", port: 0 })
 
@@ -147,7 +150,7 @@ const localRoute = (
 
 const routeOf = (routes: Routes["Service"], type: string) =>
   Effect.flatMap(Ref.get(routes), (map) =>
-    Option.match(HashMap.get(map, type), {
+    Option.match(Option.fromNullishOr(map.get(type)), {
       onNone: () => Effect.die(`browser-entity: no layer registers or proxies ${type}`),
       onSome: Effect.succeed,
     }),
@@ -178,7 +181,7 @@ const clientOf = <Type extends string, Rpcs extends Rpc.Any>(
 }
 
 const register = (routes: Routes["Service"], type: string, route: Route) =>
-  Ref.update(routes, HashMap.set<string, Route>(type, route))
+  Ref.update(routes, (map) => new Map([...map, [type, route]]))
 
 const registerWith = (routes: Routes["Service"], ids: Snowflake.Snowflake.Generator) =>
   Effect.fnUntraced(function* <Type extends string, Rpcs extends Rpc.Any, H, RX>(
@@ -199,7 +202,7 @@ const sharding = Effect.gen(function* () {
   const routes = yield* Routes
   const ids = yield* Snowflake.makeGenerator
   const notStored = Effect.die("browser-entity keeps no message storage")
-  return Sharding.Sharding.of({
+  return ShardingTag.of({
     getRegistrationEvents: Stream.empty,
     getShardId: (_entityId, group) => ShardId.make(group, 1),
     hasShardId: () => true,
@@ -216,7 +219,7 @@ const sharding = Effect.gen(function* () {
     pollStorage: Effect.void,
     activeEntityCount: Effect.flatMap(Ref.get(routes), (map) =>
       Effect.map(
-        Effect.forEach(HashMap.toValues(map), (route) => route.active),
+        Effect.forEach(map.values(), (route) => route.active),
         Arr.reduce(0, (total, count) => total + count),
       ),
     ),
@@ -224,9 +227,9 @@ const sharding = Effect.gen(function* () {
 })
 
 export const layer: Layer.Layer<Sharding.Sharding | Routes> = Layer.effect(
-  Sharding.Sharding,
+  ShardingTag,
   sharding,
-).pipe(Layer.provideMerge(Layer.effect(Routes, Ref.make(HashMap.empty<string, Route>()))))
+).pipe(Layer.provideMerge(Layer.effect(Routes, Ref.make<ReadonlyMap<string, Route>>(new Map()))))
 
 export const remote = <Type extends string, Rpcs extends Rpc.Any>(
   entity: Entity.Entity<Type, Rpcs>,
