@@ -1,5 +1,5 @@
 import { Clock, Effect, Random, SubscriptionRef } from "effect"
-import { Todos, listId } from "../entities/Todos.ts"
+import { TodoRequest, Todos, listId } from "../entities/Todos.ts"
 import { notice } from "./watched.ts"
 
 export const NewTodo = Effect.fn("NewTodo")(
@@ -11,7 +11,7 @@ export const NewTodo = Effect.fn("NewTodo")(
       const title = yield* SubscriptionRef.get(draft)
       const at = yield* Clock.currentTimeMillis
       const salt = yield* Random.nextInt
-      const request = `${at}-${salt}`
+      const request = TodoRequest.make(`${at}-${salt}`)
       return yield* todos.Add({ request, title }).pipe(Effect.timeout("1 second"))
     })
     const add = send().pipe(
@@ -21,7 +21,7 @@ export const NewTodo = Effect.fn("NewTodo")(
         TimeoutError: () => refusal.say("Saved on this device, it is sent when the server is back"),
         EntityNotAssignedToRunner: () => refusal.say("The server is unreachable"),
       }),
-      Effect.ignore,
+      Effect.ignoreCause({ log: true }),
     )
     return {
       refusal: refusal.text,

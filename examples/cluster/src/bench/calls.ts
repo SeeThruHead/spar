@@ -31,13 +31,14 @@ const measure = Effect.fnUntraced(function* (name: string, call: Effect.Effect<u
   yield* Effect.replicateEffect(call, warmup, { discard: true })
   const micros = yield* Effect.replicateEffect(timed(call), batches)
   const sorted = micros.toSorted((a, b) => a - b)
-  return {
+  const timing: Timing = {
     name,
     calls: batch * batches,
     p50: percentile(sorted, 0.5),
     p99: percentile(sorted, 0.99),
     mean: sorted.reduce((total, value) => total + value, 0) / sorted.length,
-  } satisfies Timing
+  }
+  return timing
 })
 
 const throughEntity = Effect.fnUntraced(function* (name: string) {

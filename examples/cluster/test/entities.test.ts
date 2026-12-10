@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Stream } from "effect"
+import { Effect, Layer, Option, Stream } from "effect"
 import { type Sharding, TestRunner } from "effect/cluster"
 import { KeyValueStore } from "effect/persistence"
 import { BrowserEntity } from "browser-entity"
 import { Cart, CartLive, itemCount } from "../src/entities/Cart.ts"
 import { TodoQuery, TodoQueryLive } from "../src/entities/TodoQuery.ts"
-import { Todos, TodosLive } from "../src/entities/Todos.ts"
+import { TodoRequest, Todos, TodosLive } from "../src/entities/Todos.ts"
 
 const runtimes: ReadonlyArray<
   readonly [string, Layer.Layer<Sharding.Sharding, never, KeyValueStore.KeyValueStore>]
@@ -33,8 +33,8 @@ const replayed = Effect.gen(function* () {
 
 const todoList = Effect.gen(function* () {
   const todos = (yield* Todos.client)("main")
-  yield* todos.Add({ request: "r1", title: "Buy milk" })
-  const empty = yield* Effect.flip(todos.Add({ request: "r2", title: " " }))
+  yield* todos.Add({ request: TodoRequest.make("r1"), title: "Buy milk" })
+  const empty = yield* Effect.flip(todos.Add({ request: TodoRequest.make("r2"), title: " " }))
   const list = yield* todos.Toggle({ id: "todo-1" })
   return { empty: empty._tag, list }
 })
@@ -42,7 +42,7 @@ const todoList = Effect.gen(function* () {
 const sharedQuery = Effect.gen(function* () {
   const query = yield* TodoQuery.client
   const todos = (yield* Todos.client)("main")
-  yield* todos.Add({ request: "r1", title: "Buy milk" })
+  yield* todos.Add({ request: TodoRequest.make("r1"), title: "Buy milk" })
   process.stderr.write("TRACE added\n")
   const first = yield* query("all")
     .Watch()
@@ -94,8 +94,8 @@ describe.each(runtimes)("on %s", (_name, runtime) => {
         ),
       ),
       ({ first, second }) => {
-        expect(first.pipe((view) => view._tag === "Some" && view.value.opened)).toBe(1)
-        expect(second.pipe((view) => view._tag === "Some" && view.value.opened)).toBe(1)
+        expect(first.pipe((view) => Option.getOrUndefined(view)?.opened)).toBe(1)
+        expect(second.pipe((view) => Option.getOrUndefined(view)?.opened)).toBe(1)
       },
     ),
   )

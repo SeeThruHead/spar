@@ -8,7 +8,7 @@ export const CounterCard = Effect.fn("CounterCard")(
     return {
       id: props.id,
       count: yield* watched(0, counter.Watch()),
-      onAdd: Effect.ignore(counter.Add({ by: 1 })),
+      onAdd: Effect.ignoreCause(counter.Add({ by: 1 }), { log: true }),
     }
   },
   Effect.map((props) => (

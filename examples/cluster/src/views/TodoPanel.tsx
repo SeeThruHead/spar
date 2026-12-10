@@ -13,7 +13,7 @@ export const TodoPanel = Effect.fn("TodoPanel")(
     return {
       label: props.label,
       view: yield* watched(loading, query.Watch()),
-      onToggle: (id: string) => Effect.ignore(todos.Toggle({ id })),
+      onToggle: (id: string) => Effect.ignoreCause(todos.Toggle({ id }), { log: true }),
     }
   },
   Effect.map(

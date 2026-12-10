@@ -21,7 +21,7 @@ export const CartPanel = Effect.fn("CartPanel")(
           Effect.ignore,
         ),
       onRemove: (sku: Sku) =>
-        Effect.ignore(Effect.andThen(cart.RemoveItem({ sku }), refusal.clear)),
+        Effect.ignoreCause(Effect.andThen(cart.RemoveItem({ sku }), refusal.clear), { log: true }),
     }
   },
   Effect.map(

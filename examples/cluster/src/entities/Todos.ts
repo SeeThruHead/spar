@@ -30,6 +30,10 @@ export class NoSuchTodo extends Schema.TaggedError<NoSuchTodo, { readonly brand:
 
 export const listId = "main"
 
+export const TodoRequest = Schema.String.pipe(Schema.brand("TodoRequest"))
+
+export type TodoRequest = typeof TodoRequest.Type
+
 export const empty: TodoList = { todos: [], version: 0 }
 
 export const evolve = (list: TodoList, event: TodoEvent): TodoList => ({
@@ -43,7 +47,7 @@ export const evolve = (list: TodoList, event: TodoEvent): TodoList => ({
 
 export const Todos = Entity.make("Todos", [
   Rpc.make("Add", {
-    payload: { request: Schema.String, title: Schema.String },
+    payload: { request: TodoRequest, title: Schema.String },
     success: TodoList,
     error: TitleEmpty,
     primaryKey: ({ request }) => request,
@@ -52,15 +56,17 @@ export const Todos = Entity.make("Todos", [
   Rpc.make("Watch", { success: TodoList, stream: true }),
 ])
 
-const added = (title: string) => (list: TodoList) =>
-  title.trim() === ""
-    ? Effect.fail(new TitleEmpty())
-    : Effect.succeed([TodoEvent.cases.Added.make({ id: `todo-${list.version + 1}`, title })])
+const added = (title: string) =>
+  Effect.fnUntraced(function* (list: TodoList) {
+    if (title.trim() === "") return yield* new TitleEmpty()
+    return [TodoEvent.cases.Added.make({ id: `todo-${list.version + 1}`, title })]
+  })
 
-const toggled = (id: string) => (list: TodoList) =>
-  list.todos.some((todo) => todo.id === id)
-    ? Effect.succeed([TodoEvent.cases.Toggled.make({ id })])
-    : Effect.fail(new NoSuchTodo({ id }))
+const toggled = (id: string) =>
+  Effect.fnUntraced(function* (list: TodoList) {
+    if (!list.todos.some((todo) => todo.id === id)) return yield* new NoSuchTodo({ id })
+    return [TodoEvent.cases.Toggled.make({ id })]
+  })
 
 export const TodosLive = Todos.toLayer(
   Effect.gen(function* () {

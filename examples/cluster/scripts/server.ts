@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import {
@@ -45,7 +46,7 @@ const pathOf = (request: HttpServerRequest.HttpServerRequest): string =>
 const page = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const path = pathOf(request)
   const asset = Bun.file(`${dist}${path.slice(1)}`)
-  const found = yield* Effect.promise(() => asset.exists())
+  const found = yield* Effect.sync(() => existsSync(`${dist}${path.slice(1)}`))
   const file = found && path !== "/" ? asset : Bun.file(`${dist}index.html`)
   return HttpServerResponse.fromWeb(new Response(file))
 })

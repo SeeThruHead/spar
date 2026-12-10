@@ -55,10 +55,11 @@ export const Cart = Entity.make("Cart", [
   Rpc.make("Watch", { success: CartState, stream: true }),
 ])
 
-const adding = (sku: Sku) => (state: CartState) =>
-  itemCount(state) >= limit
-    ? Effect.fail(new CartFull({ limit }))
-    : Effect.succeed([CartEvent.cases.ItemAdded.make({ sku })])
+const adding = (sku: Sku) =>
+  Effect.fnUntraced(function* (state: CartState) {
+    if (itemCount(state) >= limit) return yield* new CartFull({ limit })
+    return [CartEvent.cases.ItemAdded.make({ sku })]
+  })
 
 const removing = (sku: Sku) => (state: CartState) =>
   Effect.succeed(

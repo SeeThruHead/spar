@@ -35,5 +35,6 @@ export const aggregate = Effect.fnUntraced(function* <S, E, EI>(options: {
   const decide = <Err>(decision: (state: S) => Effect.Effect<ReadonlyArray<E>, Err>) =>
     SubscriptionRef.modifyEffect(state, (now) => recorded(decision, now))
 
-  return { state, decide } satisfies Aggregate<S, E>
+  const aggregated: Aggregate<S, E> = { state, decide }
+  return aggregated
 })
