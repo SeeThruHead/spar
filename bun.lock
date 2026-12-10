@@ -431,6 +431,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "effect@4.2.0": "patches/effect@4.2.0.patch",
+  },
   "overrides": {
     "@effect/platform-bun": "4.2.0",
     "@effect/vitest": "4.2.0",

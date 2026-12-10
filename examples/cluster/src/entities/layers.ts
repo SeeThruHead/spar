@@ -20,13 +20,13 @@ export const browserEntities = (options: {
   readonly counterOnServer: boolean
   readonly storage: Layer.Layer<KeyValueStore.KeyValueStore>
 }) =>
-  Layer.mergeAll(
-    options.counterOnServer ? BrowserEntity.remote(Counter) : CounterLive,
-    CartLive,
-    TodoQueryLive,
-    BrowserEntity.remote(Todos),
-  ).pipe(
+  Layer.mergeAll(options.counterOnServer ? Layer.empty : CounterLive, CartLive, TodoQueryLive).pipe(
+    Layer.provideMerge(
+      BrowserEntity.layerConnected({
+        remote: options.counterOnServer ? [Todos, Counter] : [Todos],
+        outboxKey: "spar-cluster/outbox",
+      }),
+    ),
     Layer.provide(serverProtocol(options.server)),
     Layer.provide(options.storage),
-    Layer.provideMerge(BrowserEntity.layer),
   )

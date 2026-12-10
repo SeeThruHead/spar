@@ -33,7 +33,8 @@ const first = serve()
 await waitForServer()
 
 const browser = await launch()
-const page = await browser.newPage()
+const context = await browser.newContext()
+const page = await context.newPage()
 await page.goto(`http://127.0.0.1:${port}/`)
 
 const counterA = panel(page, "Counter a")
@@ -76,48 +77,62 @@ await panel(page, "All todos").getByLabel("Buy milk").isChecked()
 await shows(cart.getByLabel("Items"), /^5$/)
 await shows(panel(page, "Counter a").getByLabel("Count a"), /^0$/)
 
+const offlineItems = (on: Page) =>
+  panel(on, "All todos").getByRole("listitem").filter({ hasText: "Written offline" })
+
+const offline = await context.newPage()
+await offline.routeWebSocket(/\/rpc$/, (socket) => socket.close())
+await page.close()
+await offline.goto(`http://127.0.0.1:${port}/`)
+await shows(panel(offline, "All todos").getByRole("status"), "Server unreachable")
+const offlineForm = offline.getByRole("region", { name: "New todo" })
+await offlineForm.getByLabel("Todo title").fill("Written offline")
+await offlineForm.getByRole("button", { name: "Add todo" }).click()
+await shows(offlineForm.getByRole("alert"), "Saved on this device")
+const offlineAnswer = (await offlineForm.getByRole("alert").textContent()) ?? ""
+await offline.reload()
+await shows(panel(offline, "All todos").getByRole("status"), "Server unreachable")
+const outboxAfterReload = await offline.evaluate(() => localStorage.getItem("spar-cluster/outbox"))
+const savedAcrossReload = outboxAfterReload?.includes("Written offline") === true
+await offline.close()
+
+const online = await context.newPage()
+await online.goto(`http://127.0.0.1:${port}/`)
+const reconnected = performance.now()
+await shows(offlineItems(online), "Written offline")
+const deliveredMs = performance.now() - reconnected
+await Bun.sleep(2500)
+const deliveredOnline = await offlineItems(online).count()
+
 first.kill()
 await first.exited
-await shows(panel(page, "All todos").getByRole("status"), "Server unreachable")
-const offlineAdd = performance.now()
-await form.getByLabel("Todo title").fill("Written offline")
-await form.getByRole("button", { name: "Add todo" }).click()
-const offlineAnswer = await Promise.race([
-  form
-    .getByRole("alert")
-    .filter({ hasText: /./ })
-    .waitFor({ timeout: 4000 })
-    .then(async () => (await form.getByRole("alert").textContent()) ?? ""),
-  Bun.sleep(4000).then(() => "no answer within 4 seconds"),
-])
-const offlineWait = performance.now() - offlineAdd
-
 const second = serve()
 await waitForServer()
-await shows(panel(page, "All todos").getByRole("listitem"), "Buy milk")
-const sentAfterReconnect = await panel(page, "All todos")
-  .getByRole("listitem")
-  .filter({ hasText: "Written offline" })
-  .waitFor({ timeout: 4000 })
-  .then(
-    () => true,
-    () => false,
-  )
+await online.reload()
+await shows(offlineItems(online), "Written offline")
+await Bun.sleep(2500)
+const afterServerRestart = await offlineItems(online).count()
 
 await browser.close()
 second.kill()
+
+const passed = savedAcrossReload && deliveredOnline === 1 && afterServerRestart === 1
 
 console.log(
   JSON.stringify(
     {
       engine: engine(),
-      passed: true,
+      passed,
       roundTripMs: Math.round(roundTrip),
       offlineAnswer,
-      offlineWaitMs: Math.round(offlineWait),
-      sentAfterReconnect,
+      savedAcrossReload,
+      deliveredAfterReconnectMs: Math.round(deliveredMs),
+      copiesAfterReconnect: deliveredOnline,
+      copiesAfterServerRestart: afterServerRestart,
     },
     null,
     2,
   ),
 )
+
+if (!passed) process.exit(1)

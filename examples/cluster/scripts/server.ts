@@ -1,6 +1,11 @@
 import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
-import { EntityProxy, EntityProxyServer, TestRunner } from "effect/cluster"
+import {
+  EntityProxy,
+  EntityProxyServer,
+  KeyValueMessageStorage,
+  LocalSharding,
+} from "effect/cluster"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import type { HttpServerRequest } from "effect/http"
 import { KeyValueStore } from "effect/persistence"
@@ -17,8 +22,9 @@ const data = Bun.env["DATA"] ?? new URL("../.data/", import.meta.url).pathname
 const Group = EntityProxy.toRpcGroup(Todos).merge(EntityProxy.toRpcGroup(Counter))
 
 const Cluster = Layer.mergeAll(TodosLive, CounterLive).pipe(
+  Layer.provideMerge(LocalSharding.layer),
+  Layer.provide(KeyValueMessageStorage.layer({ key: "server-messages" })),
   Layer.provide(KeyValueStore.layerFileSystem(data)),
-  Layer.provideMerge(TestRunner.layer),
   Layer.provide(BunServices.layer),
 )
 

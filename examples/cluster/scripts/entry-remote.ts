@@ -9,9 +9,8 @@ const program = Effect.gen(function* () {
   const target = yield* Effect.fromNullishOr(document.getElementById("root"))
   return yield* mount(() => CounterCard({ id: "a" }), {
     target,
-    layer: BrowserEntity.remote(Counter).pipe(
+    layer: BrowserEntity.layerRemote({ remote: [Counter] }).pipe(
       Layer.provide(serverProtocol("ws://localhost/rpc")),
-      Layer.provideMerge(BrowserEntity.layer),
     ),
   })
 })

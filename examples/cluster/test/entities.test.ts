@@ -7,8 +7,10 @@ import { Cart, CartLive, itemCount } from "../src/entities/Cart.ts"
 import { TodoQuery, TodoQueryLive } from "../src/entities/TodoQuery.ts"
 import { Todos, TodosLive } from "../src/entities/Todos.ts"
 
-const runtimes: ReadonlyArray<readonly [string, Layer.Layer<Sharding.Sharding>]> = [
-  ["browser-entity", BrowserEntity.layer],
+const runtimes: ReadonlyArray<
+  readonly [string, Layer.Layer<Sharding.Sharding, never, KeyValueStore.KeyValueStore>]
+> = [
+  ["browser-entity", Layer.orDie(BrowserEntity.layerStored({ outboxKey: "test/outbox" }))],
   ["Effect Cluster's TestRunner", TestRunner.layer],
 ]
 
@@ -31,8 +33,8 @@ const replayed = Effect.gen(function* () {
 
 const todoList = Effect.gen(function* () {
   const todos = (yield* Todos.client)("main")
-  yield* todos.Add({ title: "Buy milk" })
-  const empty = yield* Effect.flip(todos.Add({ title: " " }))
+  yield* todos.Add({ request: "r1", title: "Buy milk" })
+  const empty = yield* Effect.flip(todos.Add({ request: "r2", title: " " }))
   const list = yield* todos.Toggle({ id: "todo-1" })
   return { empty: empty._tag, list }
 })
@@ -40,7 +42,8 @@ const todoList = Effect.gen(function* () {
 const sharedQuery = Effect.gen(function* () {
   const query = yield* TodoQuery.client
   const todos = (yield* Todos.client)("main")
-  yield* todos.Add({ title: "Buy milk" })
+  yield* todos.Add({ request: "r1", title: "Buy milk" })
+  process.stderr.write("TRACE added\n")
   const first = yield* query("all")
     .Watch()
     .pipe(
@@ -48,7 +51,9 @@ const sharedQuery = Effect.gen(function* () {
       Stream.take(1),
       Stream.runHead,
     )
+  process.stderr.write("TRACE first\n")
   const second = yield* query("all").Watch().pipe(Stream.take(1), Stream.runHead)
+  process.stderr.write("TRACE second\n")
   return { first, second }
 })
 

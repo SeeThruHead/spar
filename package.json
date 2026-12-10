@@ -39,5 +39,8 @@
     "@effect/vitest": "4.2.0",
     "effect": "4.2.0",
     "vitest": "5.0.5"
+  },
+  "patchedDependencies": {
+    "effect@4.2.0": "patches/effect@4.2.0.patch"
   }
 }

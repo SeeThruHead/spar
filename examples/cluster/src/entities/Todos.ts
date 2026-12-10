@@ -1,5 +1,5 @@
 import { Effect, Match, Schema, SubscriptionRef } from "effect"
-import { Entity } from "effect/cluster"
+import { ClusterSchema, Entity } from "effect/cluster"
 import { Rpc } from "effect/rpc"
 import { aggregate } from "./aggregate.ts"
 
@@ -42,7 +42,12 @@ export const evolve = (list: TodoList, event: TodoEvent): TodoList => ({
 })
 
 export const Todos = Entity.make("Todos", [
-  Rpc.make("Add", { payload: { title: Schema.String }, success: TodoList, error: TitleEmpty }),
+  Rpc.make("Add", {
+    payload: { request: Schema.String, title: Schema.String },
+    success: TodoList,
+    error: TitleEmpty,
+    primaryKey: ({ request }) => request,
+  }).annotate(ClusterSchema.Persisted, true),
   Rpc.make("Toggle", { payload: { id: Schema.String }, success: TodoList, error: NoSuchTodo }),
   Rpc.make("Watch", { success: TodoList, stream: true }),
 ])

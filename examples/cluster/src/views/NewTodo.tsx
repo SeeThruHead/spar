@@ -1,4 +1,4 @@
-import { Effect, SubscriptionRef } from "effect"
+import { Clock, Effect, Random, SubscriptionRef } from "effect"
 import { Todos, listId } from "../entities/Todos.ts"
 import { notice } from "./watched.ts"
 
@@ -7,10 +7,18 @@ export const NewTodo = Effect.fn("NewTodo")(
     const todos = (yield* Todos.client)(listId)
     const draft = yield* SubscriptionRef.make("")
     const refusal = yield* notice
-    const add = Effect.flatMap(SubscriptionRef.get(draft), (title) => todos.Add({ title })).pipe(
+    const send = Effect.fnUntraced(function* () {
+      const title = yield* SubscriptionRef.get(draft)
+      const at = yield* Clock.currentTimeMillis
+      const salt = yield* Random.nextInt
+      const request = `${at}-${salt}`
+      return yield* todos.Add({ request, title }).pipe(Effect.timeout("1 second"))
+    })
+    const add = send().pipe(
       Effect.andThen(refusal.clear),
       Effect.catchTags({
         TitleEmpty: () => refusal.say("A todo needs a title"),
+        TimeoutError: () => refusal.say("Saved on this device, it is sent when the server is back"),
         EntityNotAssignedToRunner: () => refusal.say("The server is unreachable"),
       }),
       Effect.ignore,
