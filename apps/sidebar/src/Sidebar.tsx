@@ -76,10 +76,13 @@ const AgentRow = Effect.fn("AgentRow")(
       label: `Actions for ${first.name}`,
       items: [
         { label: "Pin or unpin", onChoose: store.commands.pinToggled({ id }) },
-        { label: "Edit tags", onChoose: UiState.set(props.editing, { _tag: "Tagging", id }) },
+        {
+          label: "Edit tags",
+          onChoose: UiState.set(props.editing, Editing.cases.Tagging.make({ id })),
+        },
         {
           label: "Move to a project",
-          onChoose: UiState.set(props.editing, { _tag: "Moving", id }),
+          onChoose: UiState.set(props.editing, Editing.cases.Moving.make({ id })),
         },
         { label: "Move up", onChoose: store.commands.agentNudged({ id, by: -1 }) },
         { label: "Move down", onChoose: store.commands.agentNudged({ id, by: 1 }) },
@@ -264,15 +267,22 @@ const ProjectForm = Effect.fn("ProjectForm")(
   Effect.map(View.of(NameFormView)),
 )
 
+const agentBeingEdited = (now: Editing): Option.Option<AgentId> =>
+  Editing.match(now, {
+    Nothing: () => Option.none(),
+    Starting: () => Option.none(),
+    AddingProject: () => Option.none(),
+    Tagging: ({ id }) => Option.some(id),
+    Moving: ({ id }) => Option.some(id),
+  })
+
 const editedAgent = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
   const store = yield* BoardStore
   const now = yield* editing.get
   const agents = yield* store.select.agents.get
 
-  return Option.fromNullishOr(
-    agents.find(
-      (agent) => (now._tag === "Tagging" || now._tag === "Moving") && agent.id === now.id,
-    ),
+  return Option.flatMap(agentBeingEdited(now), (id) =>
+    Option.fromNullishOr(agents.find((agent) => agent.id === id)),
   )
 })
 
@@ -342,10 +352,10 @@ const MoveForm = Effect.fn("MoveForm")(
 )
 
 const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
-  const onClose = UiState.set(editing, { _tag: "Nothing" })
+  const onClose = UiState.set(editing, Editing.cases.Nothing.make({}))
   const shared = { editing, onClose }
   const closing = { onClose }
-  const when = (tag: Editing["_tag"]) => Reactive.map(editing, (now) => now._tag === tag)
+  const when = (tag: Editing["_tag"]) => Reactive.map(editing, Editing.guards[tag])
 
   return [
     yield* pipe(
@@ -385,7 +395,7 @@ export const Sidebar = Effect.fn("Sidebar")(
     const outbox = yield* Outbox.Outbox
     const online = yield* Events.online
     const filter = yield* UiState.make("filter", Schema.String, "")
-    const editing = yield* UiState.make("editing", Editing, { _tag: "Nothing" })
+    const editing = yield* UiState.make("editing", Editing, Editing.cases.Nothing.make({}))
     const dragging: Dragging = {
       dragged: yield* UiState.make("dragged", Schema.NullOr(Dragged), null),
       over: yield* UiState.make("over", Schema.NullOr(Schema.String), null),
@@ -402,8 +412,8 @@ export const Sidebar = Effect.fn("Sidebar")(
       sections: Reactive.map(shown, ([board, text]) => sectionsOf(board, text)),
       editing,
       dragging,
-      onStart: UiState.set(editing, { _tag: "Starting" }),
-      onAddProject: UiState.set(editing, { _tag: "AddingProject" }),
+      onStart: UiState.set(editing, Editing.cases.Starting.make({})),
+      onAddProject: UiState.set(editing, Editing.cases.AddingProject.make({})),
       dialogs: yield* dialogs(editing),
     }
   },

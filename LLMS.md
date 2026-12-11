@@ -4367,10 +4367,10 @@ is mounted fresh each time the dialog opens.
 
 ```tsx
 const dialogs = Effect.fnUntraced(function* (editing: UiState.UiState<Editing>) {
-  const onClose = UiState.set(editing, { _tag: "Nothing" })
+  const onClose = UiState.set(editing, Editing.cases.Nothing.make({}))
   const shared = { editing, onClose }
   const closing = { onClose }
-  const when = (tag: Editing["_tag"]) => Reactive.map(editing, (now) => now._tag === tag)
+  const when = (tag: Editing["_tag"]) => Reactive.map(editing, Editing.guards[tag])
 
   return [
     yield* pipe(
