@@ -532,7 +532,8 @@ export const InspectorView = ({
 )
 
 const look = [
-  "[data-spar-devtools] * { box-sizing: border-box }",
+  "[data-spar-devtools] * { all: revert; box-sizing: border-box }",
+  "[data-spar-devtools] [hidden] { display: none }",
   "[data-spar-devtools-sheet] { position: fixed; inset: 0 0 0 auto; width: clamp(760px, 62vw, 1400px); container-type: inline-size; background: #121418; color: #d6d9e0; border-left: 1px solid #262a33; box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35); overflow: hidden; font: 12.5px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif }",
   "[data-spar-devtools-frame] { display: grid; height: 100%; grid-template: 'bar bar' 36px 'lanes lanes' auto 'events trace' minmax(0, 1fr) 'events detail' minmax(0, 32%) / minmax(0, 42%) minmax(0, 1fr) }",
   "@container (min-width: 1150px) { [data-spar-devtools-frame] { grid-template: 'bar bar bar' 36px 'lanes lanes lanes' auto 'events trace detail' minmax(0, 1fr) / 410px minmax(0, 1fr) 340px } }",

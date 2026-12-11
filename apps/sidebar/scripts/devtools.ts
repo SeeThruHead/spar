@@ -54,9 +54,15 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const steps = async (): Promise<ReadonlyArray<string>> => {
   await page.goto(address)
   await page.getByRole("button", { name: "Devtools" }).click()
-  await page.getByRole("searchbox").first().fill("notes")
 
   const log = page.getByLabel("Everything that happened")
+  const hostile = await page.addStyleTag({
+    content: "section, h2, button, li { background: #fff; color: #bbb; padding: 12px }",
+  })
+  const logBackground = await log.evaluate((element) => getComputedStyle(element).backgroundColor)
+  await hostile.evaluate((element) => element.parentNode?.removeChild(element))
+
+  await page.getByRole("searchbox").first().fill("notes")
 
   await log.getByText("filter").first().waitFor({ timeout: 5000 })
 
@@ -206,6 +212,7 @@ const steps = async (): Promise<ReadonlyArray<string>> => {
   const mainNotes = await scratch.getByRole("list").innerText()
 
   return [
+    ...(logBackground === "rgb(255, 255, 255)" ? ["the page's own CSS turned the log white"] : []),
     ...(exportedCsv === "name,email\nAda Lovelace,ada@example.com\nAlan Turing,alan@example.com"
       ? []
       : [`the exported file was: ${exportedCsv}`]),
