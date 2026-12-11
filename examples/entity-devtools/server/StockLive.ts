@@ -12,6 +12,7 @@ export const StockLive = Stock.toLayer(
 
     return Stock.of({
       Count: () => Ref.get(left),
+      Restock: () => Ref.set(left, shelf).pipe(Effect.as(shelf)),
       Reserve: Effect.fnUntraced(function* () {
         const before = yield* Ref.get(left)
         if (before === 0) return yield* new SoldOut({ sku })

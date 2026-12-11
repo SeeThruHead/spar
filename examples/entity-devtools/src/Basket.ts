@@ -26,11 +26,14 @@ const statusOf = (state: State): string => {
   return ""
 }
 
+const empty: State = { taken: {}, left: {}, asking: null, soldOut: null }
+
 export class Basket extends Store.Tag<Basket>()("Basket", {
   state: State,
-  initialState: { taken: {}, left: {}, asking: null, soldOut: null },
+  initialState: empty,
   savedAs: "entity-devtools/basket.v1",
   actions: {
+    emptied: Store.action(Schema.Void, (): State => empty),
     counted: Store.action(Left, (state: State, { sku, left }): State => ({
       ...state,
       left: { ...state.left, [sku]: left },

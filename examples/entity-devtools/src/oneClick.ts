@@ -37,6 +37,7 @@ export const pieces: ReadonlyArray<Piece> = [
       'export const Stock = Entity.make("Stock", [',
       '  Rpc.make("Count", { success: Schema.Int }),',
       '  Rpc.make("Reserve", { success: Schema.Int, error: SoldOut }),',
+      '  Rpc.make("Restock", { success: Schema.Int }),',
       "])",
     ].join("\n"),
   },

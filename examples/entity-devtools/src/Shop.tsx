@@ -56,6 +56,7 @@ export const Shop = Effect.fn("Shop")(
       onSlowTea: reserve("tea", slowly),
       onShop: UiState.set(view, "shop"),
       onHow: UiState.set(view, "how"),
+      onReset: [UiState.set(lit, []), me.Reset().pipe(Effect.orDie, Effect.withSpan("Reset demo"))],
     }
   },
   Effect.map((props) => (
@@ -66,6 +67,9 @@ export const Shop = Effect.fn("Shop")(
         </button>
         <button aria-pressed={pressed(props.view, "how")} onClick={props.onHow}>
           How it works
+        </button>
+        <button data-reset="" onClick={props.onReset}>
+          Reset demo
         </button>
       </nav>
       <main hidden={Reactive.map(props.view, (now) => now !== "shop")}>

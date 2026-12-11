@@ -6,6 +6,7 @@ import { Sku, Stock } from "./Stock.ts"
 
 export const Shopper = Entity.make("Shopper", [
   Rpc.make("Look"),
+  Rpc.make("Reset"),
   Rpc.make("Reserve", { payload: { sku: Sku } }),
 ])
 
@@ -19,8 +20,20 @@ export const ShopperLive = Shopper.toLayer(
         .Count()
         .pipe(Effect.flatMap((left) => basket.commands.counted({ sku, left })))
 
+    const restock = (sku: Sku) =>
+      stock(sku)
+        .Restock()
+        .pipe(Effect.flatMap((left) => basket.commands.counted({ sku, left })))
+
     return Shopper.of({
       Look: () => Effect.orDie(Effect.forEach(Sku.literals, look, { discard: true })),
+      Reset: () =>
+        basket.commands
+          .emptied()
+          .pipe(
+            Effect.andThen(Effect.forEach(Sku.literals, restock, { discard: true })),
+            Effect.orDie,
+          ),
       Reserve: ({ payload: { sku } }) =>
         stock(sku)
           .Reserve()
