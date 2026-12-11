@@ -15,6 +15,7 @@ type Shot = {
   readonly caption: string
   readonly crop: Box
   readonly rings: ReadonlyArray<Ring>
+  readonly devtoolsOpen: boolean
 }
 
 type Found = {
@@ -112,6 +113,21 @@ const loaded = async (page: Page, tea: string, mug: string) => {
 const noAct = async () => undefined
 
 const steps: ReadonlyArray<Step> = [
+  {
+    name: "how",
+    caption:
+      "How it works: the Shopper entity in the tab and the Stock entity on the server talk over one WebSocket. The basket is saved in IndexedDB.",
+    act: async (page) => {
+      await page.goto(site)
+      await loaded(page, "3", "3")
+      await button(page, "How it works").click()
+      await page.locator("[data-diagram]").waitFor()
+    },
+    focus: (page) => ({
+      area: page.locator("[data-how]"),
+      rings: [{ at: page.locator("[data-wire]"), label: "The only link" }],
+    }),
+  },
   {
     name: "overview",
     caption: "The shop page on the left. Spar's devtools on the right (opened with Alt+Shift+D).",
@@ -371,11 +387,13 @@ const shoot = async (page: Page, filmed: Filmed, step: Step): Promise<Filmed> =>
   const area = around(await Promise.all((await focus.area.all()).map(boxOf)))
   const file = `${String(filmed.shots.length + 1).padStart(2, "0")}-${step.name}.png`
   await page.screenshot({ path: `${film}${file}` })
+  const devtoolsOpen = await page.locator("[data-spar-devtools-sheet]").isVisible()
   const shot = {
     file,
     caption: step.caption,
     crop: around([area, ...rings.map((ring) => ring.box)]),
     rings,
+    devtoolsOpen,
   }
   return { shots: [...filmed.shots, shot], found }
 }

@@ -14,6 +14,7 @@ type Shot = {
   readonly caption: string
   readonly crop: Box
   readonly rings: ReadonlyArray<Ring>
+  readonly devtoolsOpen: boolean
 }
 
 type Slide = {
@@ -131,6 +132,7 @@ const slides = [
 const isOverview = (shot: Shot) => shot.rings.some((ring) => ring.label?.includes("devtools"))
 
 const showsDevtoolsText = (shot: Shot) => {
+  if (!shot.devtoolsOpen) return false
   if (isOverview(shot)) return false
   return shot.crop.x + shot.crop.width > devtoolsFrom
 }

@@ -4,42 +4,49 @@
   "steps": [
     {
       "id": "1",
-      "action": "counted",
-      "payload": { "sku": "tea", "left": 3 },
+      "action": "restored from storage",
+      "payload": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": null, "soldOut": null },
       "seq": 1,
-      "state": { "taken": {}, "left": { "tea": 3 }, "asking": null, "soldOut": null }
+      "state": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": null, "soldOut": null }
     },
     {
       "id": "2",
       "action": "counted",
-      "payload": { "sku": "mug", "left": 3 },
+      "payload": { "sku": "tea", "left": 3 },
       "seq": 2,
       "state": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": null, "soldOut": null }
     },
     {
       "id": "3",
-      "action": "asked",
-      "payload": "tea",
+      "action": "counted",
+      "payload": { "sku": "mug", "left": 3 },
       "seq": 3,
-      "state": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": "tea", "soldOut": null }
-    },
-    {
-      "id": "4",
-      "action": "reserved",
-      "payload": { "sku": "tea", "left": 2 },
-      "seq": 4,
-      "state": {
-        "taken": { "tea": 1 },
-        "left": { "tea": 2, "mug": 3 },
-        "asking": null,
-        "soldOut": null
-      }
+      "state": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": null, "soldOut": null }
     },
     {
       "id": "5",
       "action": "asked",
       "payload": "tea",
       "seq": 5,
+      "state": { "taken": {}, "left": { "tea": 3, "mug": 3 }, "asking": "tea", "soldOut": null }
+    },
+    {
+      "id": "8",
+      "action": "reserved",
+      "payload": { "sku": "tea", "left": 2 },
+      "seq": 8,
+      "state": {
+        "taken": { "tea": 1 },
+        "left": { "tea": 2, "mug": 3 },
+        "asking": null,
+        "soldOut": null
+      }
+    },
+    {
+      "id": "12",
+      "action": "asked",
+      "payload": "tea",
+      "seq": 12,
       "state": {
         "taken": { "tea": 1 },
         "left": { "tea": 2, "mug": 3 },
@@ -48,10 +55,10 @@
       }
     },
     {
-      "id": "6",
+      "id": "15",
       "action": "reserved",
       "payload": { "sku": "tea", "left": 1 },
-      "seq": 6,
+      "seq": 15,
       "state": {
         "taken": { "tea": 2 },
         "left": { "tea": 1, "mug": 3 },
@@ -60,10 +67,10 @@
       }
     },
     {
-      "id": "7",
+      "id": "19",
       "action": "asked",
       "payload": "tea",
-      "seq": 7,
+      "seq": 19,
       "state": {
         "taken": { "tea": 2 },
         "left": { "tea": 1, "mug": 3 },
@@ -72,10 +79,10 @@
       }
     },
     {
-      "id": "8",
+      "id": "22",
       "action": "reserved",
       "payload": { "sku": "tea", "left": 0 },
-      "seq": 8,
+      "seq": 22,
       "state": {
         "taken": { "tea": 3 },
         "left": { "tea": 0, "mug": 3 },
@@ -84,10 +91,10 @@
       }
     },
     {
-      "id": "9",
+      "id": "26",
       "action": "asked",
       "payload": "mug",
-      "seq": 9,
+      "seq": 26,
       "state": {
         "taken": { "tea": 3 },
         "left": { "tea": 0, "mug": 3 },
@@ -96,10 +103,10 @@
       }
     },
     {
-      "id": "10",
+      "id": "29",
       "action": "reserved",
       "payload": { "sku": "mug", "left": 2 },
-      "seq": 10,
+      "seq": 29,
       "state": {
         "taken": { "tea": 3, "mug": 1 },
         "left": { "tea": 0, "mug": 2 },
@@ -108,10 +115,10 @@
       }
     },
     {
-      "id": "11",
+      "id": "33",
       "action": "asked",
       "payload": "tea",
-      "seq": 11,
+      "seq": 33,
       "state": {
         "taken": { "tea": 3, "mug": 1 },
         "left": { "tea": 0, "mug": 2 },
@@ -120,10 +127,10 @@
       }
     },
     {
-      "id": "12",
+      "id": "36",
       "action": "soldOut",
       "payload": "tea",
-      "seq": 12,
+      "seq": 36,
       "state": {
         "taken": { "tea": 3, "mug": 1 },
         "left": { "tea": 0, "mug": 2 },

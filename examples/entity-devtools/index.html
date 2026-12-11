@@ -47,6 +47,192 @@
         font-size: 1rem;
         margin: 0;
       }
+      nav[aria-label="Views"] button[aria-pressed="true"] {
+        background: #1c2430;
+        color: #fff;
+        border-color: #1c2430;
+      }
+      [data-app][data-view="how"] {
+        position: fixed;
+        inset: 0;
+        overflow: auto;
+        padding: 12px 28px 20px;
+        background: #f7f8fa;
+      }
+      [data-how-head] {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        margin-bottom: 6px;
+      }
+      [data-how-head] h2 {
+        font-size: 30px;
+        margin: 0;
+      }
+      [data-how-head] p {
+        font-size: 20px;
+        margin: 0;
+      }
+      [data-how-head] button {
+        font-size: 20px;
+        padding: 8px 16px;
+      }
+      [data-how-body] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 28px;
+      }
+      [data-diagram] {
+        display: grid;
+        grid-template-columns: 1.2fr auto 1fr;
+        column-gap: 10px;
+        gap: 14px;
+        align-items: center;
+      }
+      [data-side] {
+        display: grid;
+        gap: 6px;
+        justify-items: stretch;
+        padding: 12px;
+        border: 2px solid #8a94a6;
+        border-radius: 10px;
+        background: #eef1f5;
+      }
+      [data-side] h3 {
+        font-size: 20px;
+      }
+      [data-cluster] {
+        display: grid;
+        gap: 6px;
+        padding: 10px;
+        border: 2px dashed #8a94a6;
+        border-radius: 8px;
+      }
+      [data-box],
+      [data-wire] {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 10px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 2px solid #1c2430;
+        border-radius: 8px;
+        background: #fff;
+        font-size: 21px;
+      }
+      [data-wire] {
+        grid-template-columns: auto;
+        justify-items: center;
+        text-align: center;
+      }
+      [data-box] strong {
+        white-space: nowrap;
+      }
+      [data-box] [data-note] {
+        grid-column: 2;
+        font-size: 16px;
+      }
+      [data-badges] {
+        display: inline-flex;
+        gap: 4px;
+        grid-row: span 2;
+      }
+      [data-badge] {
+        display: inline-grid;
+        place-items: center;
+        min-width: 30px;
+        height: 30px;
+        border-radius: 15px;
+        background: #1c2430;
+        color: #fff;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      [data-note] {
+        color: #4a5568;
+      }
+      [data-arrow] {
+        font-size: 18px;
+        color: #4a5568;
+        text-align: center;
+      }
+      [data-wire] [data-arrow] {
+        font-size: 34px;
+        color: #1c2430;
+      }
+      [data-lit="yes"] {
+        background: #fff3b0;
+        outline: 4px solid #e0a800;
+      }
+      [data-lit="yes"] [data-badge] {
+        background: #b35c00;
+      }
+      [data-steps] {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+        display: grid;
+        gap: 4px;
+        font-size: 21px;
+      }
+      [data-steps] li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 8px;
+      }
+      [data-how-code] {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+      [data-how-code] figure {
+        margin: 0;
+        padding: 8px 10px;
+        border: 2px solid #d5dae2;
+        border-radius: 10px;
+        background: #fff;
+      }
+      [data-how-code] figcaption {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 19px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      [data-how-code] figcaption [data-note] {
+        font:
+          15px ui-monospace,
+          Menlo,
+          monospace;
+        font-weight: 400;
+      }
+      [data-how-code] pre {
+        margin: 0;
+        overflow-x: auto;
+        white-space: pre;
+        font:
+          15px/1.5 ui-monospace,
+          Menlo,
+          monospace;
+      }
+      [data-tok="keyword"] {
+        color: #8b2bb9;
+      }
+      [data-tok="string"] {
+        color: #0b7a3e;
+      }
+      [data-tok="call"] {
+        color: #1f5fbf;
+      }
+      [data-tok="type"] {
+        color: #9a4f00;
+      }
+      [data-tok="number"] {
+        color: #b4231c;
+      }
     </style>
   </head>
   <body>
