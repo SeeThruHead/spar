@@ -21,8 +21,8 @@ import { RpcSerialization, RpcServer } from "effect/rpc"
 import { Diagnostics, Store, Timeline, UiState } from "spar"
 import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
-import { PageRpcs } from "./protocol.ts"
-import type { Ask, Command, Page, Snapshot } from "./protocol.ts"
+import { Ask, PageRpcs } from "./protocol.ts"
+import type { Command, Page, Snapshot } from "./protocol.ts"
 
 const noPage = "No page answered. Open the app with the devtools link turned on."
 
@@ -528,14 +528,14 @@ const ToolHandlers = Tools.toLayer(
       get_state: ({ store: key }) => Effect.map(found(key), (now) => now.state),
       get_log: ({ store: key, last }) =>
         Effect.map(found(key), (now) => now.log.slice(-(last ?? now.log.length))),
-      travel_to: ({ store: key, seq }) => after({ _tag: "TravelTo", store: key, seq }),
+      travel_to: ({ store: key, seq }) => after(Ask.cases.TravelTo.make({ store: key, seq })),
       run_action: ({ store: key, action, payload }) =>
-        after({ _tag: "Run", store: key, action, payload }),
-      load_log: ({ store: key, entries }) => after({ _tag: "Load", store: key, entries }),
+        after(Ask.cases.Run.make({ store: key, action, payload })),
+      load_log: ({ store: key, entries }) => after(Ask.cases.Load.make({ store: key, entries })),
       get_ui_state: () => Effect.map(pages.page, (page) => page.ui),
       set_ui_state: ({ path, name, value }) =>
         Effect.andThen(
-          pages.ask({ _tag: "SetUi", path, name, value }),
+          pages.ask(Ask.cases.SetUi.make({ path, name, value })),
           Effect.map(pages.page, (page) => page.ui),
         ),
       get_timeline: ({ last }) =>
@@ -545,7 +545,7 @@ const ToolHandlers = Tools.toLayer(
         })),
       rewind: ({ seq }) =>
         Effect.andThen(
-          pages.ask({ _tag: "Rewind", seq }),
+          pages.ask(Ask.cases.Rewind.make({ seq })),
           Effect.map(pages.page, (page) => page.viewing),
         ),
       list_components: ({ name }) =>
@@ -584,13 +584,13 @@ const ToolHandlers = Tools.toLayer(
           Effect.forEach(
             stores,
             ({ store: key, entries }) =>
-              Effect.andThen(found(key), pages.ask({ _tag: "Load", store: key, entries })),
+              Effect.andThen(found(key), pages.ask(Ask.cases.Load.make({ store: key, entries }))),
             { discard: true },
           ),
           Effect.andThen(
             Effect.forEach(
               ui,
-              ({ path, name, value }) => pages.ask({ _tag: "SetUi", path, name, value }),
+              ({ path, name, value }) => pages.ask(Ask.cases.SetUi.make({ path, name, value })),
               { discard: true },
             ),
             Effect.forEach(stores, ({ store: key }) =>
@@ -605,7 +605,7 @@ const ToolHandlers = Tools.toLayer(
         Effect.andThen(
           Effect.forEach(
             actions,
-            ({ action, payload }) => pages.ask({ _tag: "Run", store: key, action, payload }),
+            ({ action, payload }) => pages.ask(Ask.cases.Run.make({ store: key, action, payload })),
             { discard: true },
           ),
           Effect.map(found(key), (now) => now.state),
@@ -613,23 +613,23 @@ const ToolHandlers = Tools.toLayer(
       list_branches: () => Effect.map(pages.page, (page) => page.branches),
       fork: () =>
         Effect.andThen(
-          pages.ask({ _tag: "Fork" }),
+          pages.ask(Ask.cases.Fork.make({})),
           Effect.map(pages.page, (page) => page.branches),
         ),
       switch_branch: ({ branch }) =>
         Effect.andThen(
-          pages.ask({ _tag: "SwitchTo", branch }),
+          pages.ask(Ask.cases.SwitchTo.make({ branch })),
           Effect.map(pages.page, (page) => page.branches),
         ),
       step: ({ by }) =>
-        Effect.andThen(pages.ask({ _tag: "Step", by }), Effect.map(pages.page, steppedTo)),
+        Effect.andThen(pages.ask(Ask.cases.Step.make({ by })), Effect.map(pages.page, steppedTo)),
       count_moments: () => Effect.map(pages.page, (page) => countsOf(page.moments)),
       diff_states: Effect.fnUntraced(function* ({ store: key, from, to }) {
         const showing = yield* found(key)
-        const before = yield* after({ _tag: "TravelTo", store: key, seq: from })
-        const later = yield* after({ _tag: "TravelTo", store: key, seq: to })
+        const before = yield* after(Ask.cases.TravelTo.make({ store: key, seq: from }))
+        const later = yield* after(Ask.cases.TravelTo.make({ store: key, seq: to }))
 
-        yield* pages.ask({ _tag: "TravelTo", store: key, seq: showing.viewing })
+        yield* pages.ask(Ask.cases.TravelTo.make({ store: key, seq: showing.viewing }))
 
         const first = yield* read(before)
         const second = yield* read(later)

@@ -1,4 +1,4 @@
-import { Effect, Formatter, Function, Layer, Option, Schedule, Schema, Stream } from "effect"
+import { Effect, Formatter, Function, Layer, Match, Option, Schedule, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { FetchHttpClient } from "effect/http"
 import { RpcClient, RpcSerialization } from "effect/rpc"
@@ -6,8 +6,8 @@ import * as Devtools from "spar/devtools"
 import * as Spans from "spar/devtools/spans"
 import { Diagnostics } from "spar"
 import type { Store } from "spar"
-import { PageRpcs } from "./protocol.ts"
-import type { Ask, Command, Snapshot } from "./protocol.ts"
+import { Ask, PageRpcs } from "./protocol.ts"
+import type { Command, Snapshot } from "./protocol.ts"
 
 const snapshotOf = (store: Store.Inspected): Effect.Effect<Snapshot> =>
   Effect.all({
@@ -33,12 +33,12 @@ type OfStore = Extract<Ask, { readonly store: string }>
 const done = (
   store: Store.Inspected,
   ask: OfStore,
-): Effect.Effect<void, { readonly message: string }> => {
-  if (ask._tag === "TravelTo") return store.travelTo(ask.seq)
-  if (ask._tag === "Run") return store.run(ask.action, ask.payload)
-
-  return store.load(ask.entries)
-}
+): Effect.Effect<void, { readonly message: string }> =>
+  Match.valueTags(ask, {
+    TravelTo: ({ seq }) => store.travelTo(seq),
+    Run: ({ action, payload }) => store.run(action, payload),
+    Load: ({ entries }) => store.load(entries),
+  })
 
 const refused = (name: string) => ({
   message: Diagnostics.text("SPAR_TOOL_NO_UI_STATE", {
@@ -96,17 +96,19 @@ const link = Effect.gen(function* () {
         Effect.flatMap((store) => done(store, ask)),
       ),
     )
-  const carried = (ask: Ask): Effect.Effect<void, { readonly message: string }> => {
-    if (ask._tag === "Rewind") return registry.travelTo(ask.seq)
-    if (ask._tag === "Fork") return registry.fork
-    if (ask._tag === "SwitchTo") return registry.switchTo(ask.branch)
-    if (ask._tag === "Step") return registry.step(ask.by)
-    if (ask._tag !== "SetUi") return onStore(ask)
-
-    return registry.setUi(ask.path, ask.name, ask.value)
-      ? Effect.void
-      : Effect.fail(refused(ask.name))
-  }
+  const setUiState = (ask: typeof Ask.cases.SetUi.Type) =>
+    registry.setUi(ask.path, ask.name, ask.value) ? Effect.void : Effect.fail(refused(ask.name))
+  const carried = (ask: Ask): Effect.Effect<void, { readonly message: string }> =>
+    Ask.match(ask, {
+      Rewind: ({ seq }) => registry.travelTo(seq),
+      Fork: () => registry.fork,
+      SwitchTo: ({ branch }) => registry.switchTo(branch),
+      Step: ({ by }) => registry.step(by),
+      SetUi: setUiState,
+      TravelTo: onStore,
+      Run: onStore,
+      Load: onStore,
+    })
 
   const carryOut = Effect.fnUntraced(function* ({ id, ask }: Command) {
     const problem = yield* carried(ask).pipe(

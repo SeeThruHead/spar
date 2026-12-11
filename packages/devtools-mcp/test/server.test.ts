@@ -11,7 +11,7 @@ import {
 import { BunHttpServer, BunServices } from "@effect/platform-bun"
 import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { Effect, Layer, Logger, Queue, References, Schedule, Schema } from "effect"
+import { Effect, Exit, Layer, Logger, Queue, References, Schedule, Schema } from "effect"
 import { McpClient, McpProtocol } from "effect/ai"
 import { Command } from "effect/cli"
 import { SecureRandom } from "effect/crypto"
@@ -519,7 +519,7 @@ describe("the devtools server for agents", () => {
 
       yield* until(
         Effect.exit(run(["call", "get_state", '{"store":"test/Tally"}', "--url", url])),
-        (exit) => exit._tag === "Success",
+        Exit.isSuccess,
       )
       expect(stateOf(last())).toEqual({ count: 2 })
 

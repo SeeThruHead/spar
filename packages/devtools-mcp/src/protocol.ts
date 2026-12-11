@@ -45,7 +45,7 @@ export const Ask = Schema.Union([
     payload: Schema.Json,
   }),
   Schema.TaggedStruct("Load", { store: Schema.String, entries: Store.Entries }),
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 
 export type Ask = typeof Ask.Type
 
