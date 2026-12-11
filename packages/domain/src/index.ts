@@ -47,11 +47,14 @@ export const folded = <S, I>(
 
 type Written = { readonly stream: string; readonly version: number }
 
-type Tagged = { readonly _tag: string }
+type Tagged = Readonly<Record<"_tag", string>>
 
-type CommandOfTag<Cmd extends Tagged, T> = Extract<Cmd, { readonly _tag: T }>
+type CommandOfTag<Cmd extends { readonly _tag: string }, T> = Extract<
+  Cmd,
+  Readonly<Record<"_tag", T>>
+>
 
-export type Senders<Cmd extends Tagged, R> = {
+export type Senders<Cmd extends { readonly _tag: string }, R> = {
   readonly [T in Cmd["_tag"]]: (
     input: CommandOfTag<Cmd, T>,
     options: { readonly commandId: string },
@@ -125,7 +128,7 @@ export const remote = Effect.fnUntraced(function* <
     )
 
   const sendAs = <T extends SentOf<Def>["_tag"]>(
-    command: CommandOfTag<SentOf<Def>, T> & { readonly _tag: T },
+    command: CommandOfTag<SentOf<Def>, T> & Readonly<Record<"_tag", T>>,
     commandId: string,
   ) => {
     const senders: Senders<SentOf<Def>, RejectionsOf<C>> = over.commands
@@ -137,7 +140,7 @@ export const remote = Effect.fnUntraced(function* <
   }
 
   const send = <T extends SentOf<Def>["_tag"]>(
-    command: CommandOfTag<SentOf<Def>, T> & { readonly _tag: T },
+    command: CommandOfTag<SentOf<Def>, T> & Readonly<Record<"_tag", T>>,
   ) => Effect.flatMap(random.uuidV7(), (commandId) => sendAs(command, commandId))
 
   const refused = (command: SentOf<Def>, rejection: unknown) =>
