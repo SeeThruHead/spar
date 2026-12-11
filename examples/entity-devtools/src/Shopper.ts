@@ -4,14 +4,23 @@ import { Rpc } from "effect/rpc"
 import { Basket } from "./Basket.ts"
 import { Sku, Stock } from "./Stock.ts"
 
-export const Shopper = Entity.make("Shopper", [Rpc.make("Reserve", { payload: { sku: Sku } })])
+export const Shopper = Entity.make("Shopper", [
+  Rpc.make("Look"),
+  Rpc.make("Reserve", { payload: { sku: Sku } }),
+])
 
 export const ShopperLive = Shopper.toLayer(
   Effect.gen(function* () {
     const basket = yield* Basket
     const stock = yield* Stock.client
 
+    const look = (sku: Sku) =>
+      stock(sku)
+        .Count()
+        .pipe(Effect.flatMap((left) => basket.commands.counted({ sku, left })))
+
     return Shopper.of({
+      Look: () => Effect.orDie(Effect.forEach(Sku.literals, look, { discard: true })),
       Reserve: ({ payload: { sku } }) =>
         stock(sku)
           .Reserve()

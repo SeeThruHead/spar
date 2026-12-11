@@ -9,6 +9,7 @@
     "backend": "bun scripts/backend.ts",
     "dev": "vite",
     "film": "bun ../../packages/browsers/scripts/in.ts bun scripts/film.ts",
+    "compose": "bun scripts/compose.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },

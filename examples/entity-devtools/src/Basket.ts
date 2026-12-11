@@ -13,7 +13,7 @@ const State = Schema.Struct({
 
 type State = typeof State.Type
 
-const Reserved = Schema.Struct({ sku: Sku, left: Schema.Int })
+const Left = Schema.Struct({ sku: Sku, left: Schema.Int })
 
 const plus = (counts: typeof Counts.Type, sku: Sku) => ({
   ...counts,
@@ -26,17 +26,21 @@ const statusOf = (state: State): string => {
   return ""
 }
 
-export class Basket extends Store.Tag<Basket>()("entity-devtools/Basket", {
+export class Basket extends Store.Tag<Basket>()("Basket", {
   state: State,
   initialState: { taken: {}, left: {}, asking: null, soldOut: null },
   savedAs: "entity-devtools/basket.v1",
   actions: {
+    counted: Store.action(Left, (state: State, { sku, left }): State => ({
+      ...state,
+      left: { ...state.left, [sku]: left },
+    })),
     asked: Store.action(Sku, (state: State, sku: Sku): State => ({
       ...state,
       asking: sku,
       soldOut: null,
     })),
-    reserved: Store.action(Reserved, (state: State, { sku, left }): State => ({
+    reserved: Store.action(Left, (state: State, { sku, left }): State => ({
       taken: plus(state.taken, sku),
       left: { ...state.left, [sku]: left },
       asking: null,

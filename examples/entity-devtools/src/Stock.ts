@@ -12,5 +12,6 @@ export class SoldOut extends Schema.TaggedError<SoldOut, { readonly brand: uniqu
 ) {}
 
 export const Stock = Entity.make("Stock", [
+  Rpc.make("Count", { success: Schema.Int }),
   Rpc.make("Reserve", { success: Schema.Int, error: SoldOut }),
 ])

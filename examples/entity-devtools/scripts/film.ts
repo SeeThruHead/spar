@@ -1,29 +1,53 @@
 import { freePort, launch } from "@spar/browsers"
 import type { Locator, Page } from "playwright"
 
-type Shot = { readonly file: string; readonly caption: string }
+type Box = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+type Ring = { readonly box: Box; readonly label?: string }
+
+type Shot = {
+  readonly file: string
+  readonly caption: string
+  readonly crop: Box
+  readonly rings: ReadonlyArray<Ring>
+}
 
 type Found = {
   readonly log: string
   readonly recordedState: string
   readonly replayedState: string
+  readonly rowsBefore: number
 }
 
-type Filmed = { readonly shots: ReadonlyArray<Shot>; readonly found: Found }
+type Focus = { readonly area: Locator; readonly rings: ReadonlyArray<Locator | LabelledRing> }
+
+type LabelledRing = { readonly at: Locator | ReadonlyArray<Locator>; readonly label: string }
+
+const each = (at: Locator | ReadonlyArray<Locator>) =>
+  "nth" in at ? at.all() : Promise.resolve(at)
 
 type Step = {
   readonly name: string
   readonly caption: string
   readonly act: (page: Page, found: Found) => Promise<Partial<Found> | void>
+  readonly focus: (page: Page, found: Found) => Focus
 }
+
+type Filmed = { readonly shots: ReadonlyArray<Shot>; readonly found: Found }
 
 const root = new URL("..", import.meta.url).pathname
 const film = `${root}artifacts/film/`
+const viewport = { width: 1512, height: 900 }
 const backendPort = await freePort()
 const pagePort = await freePort()
 const backend = `http://127.0.0.1:${backendPort}`
 const site = `http://127.0.0.1:${pagePort}/`
-const storeName = "entity-devtools/Basket"
+const storeName = "Basket"
 
 const servers = [
   Bun.spawn(["bun", `${root}scripts/backend.ts`], {
@@ -56,67 +80,160 @@ const waitFor = async (url: string): Promise<void> => {
 const shows = (locator: Locator, text: string | RegExp): Promise<void> =>
   locator.filter({ hasText: text }).first().waitFor({ timeout: 10000 })
 
-const reserve = (page: Page, sku: string) =>
-  page.getByRole("button", { name: `Reserve one ${sku}` }).click()
+const reserve = (page: Page, sku: string) => button(page, `Reserve one ${sku}`).click()
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 
 const devtools = (page: Page) => page.keyboard.press("Alt+Shift+D")
 
-const store = (page: Page) => page.getByRole("region", { name: storeName })
+const store = (page: Page) => page.getByRole("region", { name: storeName, exact: true })
 
 const stateOf = (page: Page) => store(page).getByLabel(`${storeName} state`).textContent()
 
-const openStores = (page: Page) =>
-  page.getByRole("button", { name: "Stores", exact: true }).last().click()
+const openStores = (page: Page) => button(page, "Stores").last().click()
+
+const rows = (page: Page) => page.locator("[data-moment]")
+
+const newRows = (page: Page, from: number, to: number) =>
+  Array.from({ length: to - from }, (_, index) => rows(page).nth(from + index))
+
+const app = (page: Page) => page.getByRole("main")
+
+const line = (page: Page, item: "Tea" | "Mug") =>
+  page.getByLabel(`${item} left`).locator("xpath=..")
+
+const lines = (page: Page) => [line(page, "Tea"), line(page, "Mug")]
+
+const loaded = async (page: Page, tea: string, mug: string) => {
+  await shows(page.getByLabel("Tea left"), new RegExp(`^${tea}$`))
+  await shows(page.getByLabel("Mug left"), new RegExp(`^${mug}$`))
+}
+
+const noAct = async () => undefined
 
 const steps: ReadonlyArray<Step> = [
   {
-    name: "start",
-    caption: "The page: a Basket store that is the state of a browser entity",
+    name: "overview",
+    caption: "The shop page on the left. Spar's devtools on the right (opened with Alt+Shift+D).",
     act: async (page) => {
       await page.goto(site)
-      await shows(page.getByLabel("Tea in basket"), "?")
+      await loaded(page, "3", "3")
+      await devtools(page)
+      await page.locator("[data-spar-devtools-sheet]").waitFor()
     },
+    focus: (page) => ({
+      area: page.locator("body"),
+      rings: [
+        { at: app(page), label: "The shop" },
+        { at: page.locator("[data-spar-devtools-sheet]"), label: "Spar's devtools" },
+      ],
+    }),
   },
   {
-    name: "devtools",
-    caption: "Spar's devtools, opened with Alt+Shift+D; nothing has happened yet",
-    act: devtools,
+    name: "loaded",
+    caption:
+      "On load, the Shopper entity in this tab asked the server's Stock entity: 3 teas and 3 mugs left.",
+    act: noAct,
+    focus: (page) => ({ area: app(page), rings: lines(page) }),
   },
   {
-    name: "one-action",
-    caption: "One press: the asked command, the frame to the server, its answer, reserved",
-    act: async (page) => {
+    name: "press",
+    caption: "Now press Reserve one tea.",
+    act: async (page) => ({ rowsBefore: await rows(page).count() }),
+    focus: (page) => ({ area: app(page), rings: [button(page, "Reserve one tea")] }),
+  },
+  {
+    name: "log",
+    caption:
+      "The devtools log, in order: asked (the press), the message to the server, the server's answer, reserved.",
+    act: async (page, found) => {
       await reserve(page, "tea")
       await shows(page.getByLabel("Tea left"), /^2$/)
+      await rows(page)
+        .nth(found.rowsBefore + 3)
+        .waitFor()
+    },
+    focus: (page, found) => {
+      const added = newRows(page, found.rowsBefore, found.rowsBefore + 4)
+      return { area: rows(page).nth(found.rowsBefore), rings: [{ at: added, label: "One press" }] }
     },
   },
   {
     name: "trace",
-    caption: "That press's trace: page spans, the server's Stock entity spans, back in the page",
-    act: async (page) => {
-      await page.getByText(/^4$/).first().click()
-      await page.getByRole("button", { name: "Refresh trace" }).click()
+    caption:
+      "The trace of that press. The highlighted rows ran on the server: its Stock entity, in the same trace.",
+    act: async (page, found) => {
+      await rows(page)
+        .nth(found.rowsBefore + 3)
+        .click()
+      await button(page, "Refresh trace").click()
       await page.locator("[data-where=backend]").first().waitFor({ timeout: 10000 })
     },
+    focus: (page) => ({
+      area: page.locator("[data-area=trace] [data-bar]"),
+      rings: [{ at: page.locator("[data-where=backend]"), label: "On the server" }],
+    }),
   },
   {
-    name: "sold-out",
-    caption: "Three teas, then the server refuses a fourth (SoldOut), then a mug",
+    name: "basket",
+    caption: "The basket now holds 1 tea, and the server says 2 are left.",
     act: async (page) => {
-      await page.getByRole("button", { name: "Back to now" }).click()
+      await button(page, "Back to now").click()
+    },
+    focus: (page) => ({
+      area: app(page),
+      rings: [line(page, "Tea")],
+    }),
+  },
+  {
+    name: "more",
+    caption: "Two more teas and one mug: 3 teas in the basket, none left on the server.",
+    act: async (page) => {
       await reserve(page, "tea")
       await shows(page.getByLabel("Tea left"), /^1$/)
       await reserve(page, "tea")
       await shows(page.getByLabel("Tea left"), /^0$/)
-      await reserve(page, "tea")
-      await shows(page.getByRole("status"), "No tea left")
       await reserve(page, "mug")
       await shows(page.getByLabel("Mug in basket"), /^1$/)
     },
+    focus: (page) => ({ area: app(page), rings: lines(page) }),
   },
   {
-    name: "exported",
-    caption: "The Basket store's log exported, and the session saved as a test recording",
+    name: "sold-out",
+    caption: "A fourth tea: the server's Stock entity refuses it. Sold out.",
+    act: async (page) => {
+      const rowsBefore = await rows(page).count()
+      await reserve(page, "tea")
+      await shows(app(page).locator("p[role=status]"), "No tea left")
+      await rows(page)
+        .nth(rowsBefore + 3)
+        .waitFor()
+      return { rowsBefore }
+    },
+    focus: (page) => ({ area: app(page), rings: [app(page).locator("p[role=status]")] }),
+  },
+  {
+    name: "sold-out-log",
+    caption:
+      "In the log: asked, the message, the server's answer, then soldOut instead of reserved.",
+    act: async (page, found) => {
+      await rows(page)
+        .nth(found.rowsBefore + 3)
+        .scrollIntoViewIfNeeded()
+    },
+    focus: (page, found) => ({
+      area: rows(page).nth(found.rowsBefore),
+      rings: [
+        {
+          at: newRows(page, found.rowsBefore, found.rowsBefore + 4),
+          label: "Refused by the server",
+        },
+      ],
+    }),
+  },
+  {
+    name: "export",
+    caption: "The Stores panel exports the basket's whole log as text, to replay later.",
     act: async (page) => {
       await openStores(page)
       await store(page).getByRole("button", { name: "Export log" }).click()
@@ -125,97 +242,164 @@ const steps: ReadonlyArray<Step> = [
       await store(page).getByRole("button", { name: "Record as a test" }).click()
       const recording = await store(page).getByLabel(`${storeName} recording`).inputValue()
       await Bun.write(`${root}test/session.recording.json`, recording)
+      await store(page).getByRole("button", { name: "Export log" }).scrollIntoViewIfNeeded()
       return { log, recordedState: (await stateOf(page)) ?? "" }
     },
+    focus: (page) => ({
+      area: store(page).getByRole("button", { name: "Export log" }),
+      rings: [
+        store(page).getByRole("button", { name: "Export log" }),
+        store(page).getByLabel(`${storeName} exported log`),
+      ],
+    }),
   },
   {
     name: "reloaded",
-    caption: "Reload: the basket comes back from IndexedDB",
+    caption: "Reload the tab: the basket comes back from IndexedDB, 3 teas and 1 mug.",
     act: async (page) => {
       await page.reload()
       await shows(page.getByLabel("Tea in basket"), /^3$/)
-      await shows(page.getByLabel("Mug in basket"), /^1$/)
+      await loaded(page, "0", "2")
     },
+    focus: (page) => ({
+      area: app(page),
+      rings: lines(page),
+    }),
   },
   {
     name: "wiped",
-    caption: "IndexedDB deleted and the tab reloaded: an empty basket",
+    caption: "Delete IndexedDB and reload: the basket is empty. The server still has no tea.",
     act: async (page) => {
       await page.evaluate(() => {
         indexedDB.deleteDatabase("entity-devtools")
       })
       await page.reload()
-      await shows(page.getByLabel("Tea in basket"), "?")
+      await shows(page.getByLabel("Tea in basket"), /^0$/)
+      await loaded(page, "0", "2")
+    },
+    focus: (page) => ({
+      area: app(page),
+      rings: lines(page),
+    }),
+  },
+  {
+    name: "paste",
+    caption: "Paste the exported log into the Stores panel, then press Load log.",
+    act: async (page, found) => {
       await devtools(page)
       await openStores(page)
+      await store(page).getByLabel(`${storeName} log to load`).fill(found.log)
+      await store(page).getByRole("button", { name: "Load log" }).scrollIntoViewIfNeeded()
     },
+    focus: (page) => ({
+      area: store(page).getByLabel(`${storeName} log to load`),
+      rings: [
+        store(page).getByLabel(`${storeName} log to load`),
+        store(page).getByRole("button", { name: "Load log" }),
+      ],
+    }),
   },
   {
     name: "replayed",
-    caption: "The recorded log loaded: it replays to the same states, without the server",
-    act: async (page, found) => {
-      await store(page).getByLabel(`${storeName} log to load`).fill(found.log)
+    caption: "The basket is rebuilt from the log alone: 3 teas and 1 mug again, the same state.",
+    act: async (page) => {
       await store(page).getByRole("button", { name: "Load log" }).click()
       await shows(page.getByLabel("Tea in basket"), /^3$/)
       return { replayedState: (await stateOf(page)) ?? "" }
     },
+    focus: (page) => ({
+      area: app(page),
+      rings: lines(page),
+    }),
   },
   {
-    name: "step-1",
-    caption: "Stepping through the replay: after action 1, tea asked for",
+    name: "step-back",
+    caption: "Step the replay back to the first reservation in the log.",
     act: async (page) => {
-      await store(page).getByRole("button", { name: "Go to 1", exact: true }).click()
-      await shows(page.getByRole("status"), "Asking the server for tea")
+      const first = store(page).getByRole("listitem").filter({ hasText: '"left":2}' }).first()
+      await first.scrollIntoViewIfNeeded()
+      await first.getByRole("button").click()
+      await shows(page.getByLabel("Tea in basket"), /^1$/)
+    },
+    focus: (page) => {
+      const first = store(page).getByRole("listitem").filter({ hasText: '"left":2}' }).first()
+      return { area: first, rings: [first] }
     },
   },
   {
-    name: "step-2",
-    caption: "After action 2: reserved, the server's answer of 2 left",
-    act: async (page) => {
-      await store(page).getByRole("button", { name: "Go to 2", exact: true }).click()
-      await shows(page.getByLabel("Tea left"), /^2$/)
-    },
+    name: "stepped",
+    caption: "The page shows that moment again: 1 tea in the basket, 2 left on the server.",
+    act: noAct,
+    focus: (page) => ({
+      area: app(page),
+      rings: [line(page, "Tea")],
+    }),
   },
 ]
 
+const boxOf = async (locator: Locator): Promise<Box> => {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error(`Nothing on screen for ${String(locator)}`)
+  return box
+}
+
+const ringOf = async (ring: Locator | LabelledRing): Promise<ReadonlyArray<Ring>> => {
+  if ("at" in ring) {
+    const boxes = await Promise.all((await each(ring.at)).map(boxOf))
+    return [{ box: around(boxes), label: ring.label }]
+  }
+  return [{ box: await boxOf(ring) }]
+}
+
+const around = (boxes: ReadonlyArray<Box>): Box => {
+  const left = Math.min(...boxes.map((box) => box.x))
+  const top = Math.min(...boxes.map((box) => box.y))
+  const right = Math.max(...boxes.map((box) => box.x + box.width))
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height))
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
 const shoot = async (page: Page, filmed: Filmed, step: Step): Promise<Filmed> => {
-  const found = await step.act(page, filmed.found).catch(async (error: unknown) => {
+  const acted = await step.act(page, filmed.found).catch(async (error: unknown) => {
     await page.screenshot({ path: `${film}failed-${step.name}.png` })
     throw new Error(`Step ${step.name} failed: ${String(error)}`)
   })
+  const found = { ...filmed.found, ...acted }
   await page.waitForTimeout(500)
+  const focus = step.focus(page, found)
+  const rings = (await Promise.all(focus.rings.map(ringOf))).flat()
+  const area = around(await Promise.all((await focus.area.all()).map(boxOf)))
   const file = `${String(filmed.shots.length + 1).padStart(2, "0")}-${step.name}.png`
   await page.screenshot({ path: `${film}${file}` })
-  return {
-    shots: [...filmed.shots, { file, caption: step.caption }],
-    found: { ...filmed.found, ...found },
+  const shot = {
+    file,
+    caption: step.caption,
+    crop: around([area, ...rings.map((ring) => ring.box)]),
+    rings,
   }
+  return { shots: [...filmed.shots, shot], found }
 }
 
-const nothingFound: Found = { log: "", recordedState: "", replayedState: "" }
+const nothingFound: Found = { log: "", recordedState: "", replayedState: "", rowsBefore: 0 }
 
 const run = async () => {
   await waitFor(`${backend}/spans/none`)
   await waitFor(site)
   const browser = await launch()
-  const context = await browser.newContext({
-    viewport: { width: 1400, height: 900 },
-    recordVideo: { dir: film, size: { width: 1400, height: 900 } },
-  })
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 2 })
   const page = await context.newPage()
   page.on("pageerror", (error) => console.error(`pageerror: ${error.message}`))
   const filmed = await steps.reduce<Promise<Filmed>>(
     async (done, step) => shoot(page, await done, step),
     Promise.resolve({ shots: [], found: nothingFound }),
   )
-  const video = await page.video()?.path()
   await context.close()
   await browser.close()
-  return { ...filmed, video }
+  return filmed
 }
 
-const { shots, found, video } = await run().finally(stopServers)
+const { shots, found } = await run().finally(stopServers)
 const same = found.recordedState !== "" && found.recordedState === found.replayedState
-await Bun.write(`${film}shots.json`, JSON.stringify({ shots, video, same }, null, 2))
+await Bun.write(`${film}shots.json`, JSON.stringify({ viewport, shots, same }, null, 2))
 console.log(JSON.stringify({ shots: shots.length, sameStateAfterReplay: same }))
 process.exit(same ? 0 : 1)

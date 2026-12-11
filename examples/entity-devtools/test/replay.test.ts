@@ -16,7 +16,7 @@ it.effect("the recorded browser session replays to the same states", () =>
       taken: { tea: 3, mug: 1 },
       left: { tea: 0, mug: 2 },
       asking: null,
-      soldOut: null,
+      soldOut: "tea",
     })
   }),
 )

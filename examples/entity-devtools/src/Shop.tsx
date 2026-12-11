@@ -4,8 +4,10 @@ import { Basket } from "./Basket.ts"
 import { Shopper } from "./Shopper.ts"
 import type { Sku } from "./Stock.ts"
 
-const countOf = (counts: Reactive.Reactive<Record<string, number>>, sku: string) =>
-  Reactive.map(counts, (all) => String(all[sku] ?? "?"))
+type Counts = Reactive.Reactive<Record<string, number>>
+
+const countOf = (counts: Counts, sku: Sku, unknown: string) =>
+  Reactive.map(counts, (all) => String(all[sku] ?? unknown))
 
 export const Shop = Effect.fn("Shop")(
   function* () {
@@ -20,11 +22,13 @@ export const Shop = Effect.fn("Shop")(
           Effect.withSpan(`Reserve one ${sku}`),
         )
 
+    yield* Effect.forkScoped(Effect.orDie(me.Look()))
+
     return {
-      teaTaken: countOf(basket.select.taken, "tea"),
-      teaLeft: countOf(basket.select.left, "tea"),
-      mugTaken: countOf(basket.select.taken, "mug"),
-      mugLeft: countOf(basket.select.left, "mug"),
+      teaTaken: countOf(basket.select.taken, "tea", "0"),
+      teaLeft: countOf(basket.select.left, "tea", "…"),
+      mugTaken: countOf(basket.select.taken, "mug", "0"),
+      mugLeft: countOf(basket.select.left, "mug", "…"),
       status: basket.select.status,
       onTea: reserve("tea"),
       onMug: reserve("mug"),
@@ -32,7 +36,7 @@ export const Shop = Effect.fn("Shop")(
   },
   Effect.map((props) => (
     <main>
-      <h1>Basket (a browser entity, stored in IndexedDB)</h1>
+      <h1>Basket: a browser entity kept in IndexedDB</h1>
       <section aria-label="Tea">
         <h2>Tea</h2>
         <p>
