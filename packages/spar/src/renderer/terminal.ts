@@ -2,6 +2,7 @@ import { Effect, Layer, Schema } from "effect"
 import { PropertySymbol } from "happy-dom"
 import { starter } from "../render/host/listen.ts"
 import { Renderer } from "../render/Renderer.ts"
+import { RendererKind } from "../render/host/rendererKinds.ts"
 import { page } from "./memory.ts"
 
 const blocks = new Set([
@@ -88,6 +89,6 @@ export const layer = <R>(print: (frame: string) => Effect.Effect<void, never, R>
         () => Effect.sync(() => observer.disconnect()),
       )
 
-      return Renderer.of({ _tag: "Live", target, overlays, inPage: false })
+      return Renderer.of(RendererKind.Live({ target, overlays, inPage: false }))
     }),
   )

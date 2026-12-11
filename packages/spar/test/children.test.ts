@@ -6,11 +6,13 @@ import {
   Exit,
   Fiber,
   Layer,
+  Match,
   Option,
   Schema,
   Stream,
   SubscriptionRef,
 } from "effect"
+import { constFalse, constTrue } from "effect/Function"
 import { App, Reactive, Renderer, Server } from "spar"
 import * as Testing from "spar/testing"
 import * as Cell from "../src/render/internal/cell.ts"
@@ -111,56 +113,70 @@ const sourceOf = Effect.fnUntraced(function* (by: "ref" | "cell" | "map", first:
   }
 })
 
-const build: (spec: Spec) => Effect.Effect<Built> = Effect.fnUntraced(function* (spec: Spec) {
-  if (spec._tag === "Text") return still(spec.text)
-  if (spec._tag === "Number") return still(spec.number)
-  if (spec._tag === "Nothing") return still(nothings[spec.kind])
-  if (spec._tag === "Odd") return still(odds[spec.kind])
-  if (spec._tag === "Element") {
-    const { child, change } = yield* build(spec.child)
+type Changing = { readonly by: "ref" | "cell" | "map"; readonly first: Spec; readonly next: Spec }
 
-    return { child: intrinsic("b", { children: child }), change }
-  }
-  if (spec._tag === "Many") {
-    const all = yield* Effect.forEach(spec.children, build)
-
-    return {
-      child: all.map(({ child }) => child),
-      change: Effect.forEach(all, ({ change }) => change, { discard: true }),
-    }
-  }
-
-  const first = yield* build(spec.first)
-  const next = yield* build(spec.next)
-  const { source, set } = yield* sourceOf(spec.by, first.child)
+const reactiveBuilt = Effect.fnUntraced(function* (changing: Changing) {
+  const first = yield* build(changing.first)
+  const next = yield* build(changing.next)
+  const { source, set } = yield* sourceOf(changing.by, first.child)
 
   return { child: source, change: set(next.child) }
 })
 
+const build = (spec: Spec): Effect.Effect<Built> =>
+  Match.valueTags(spec, {
+    Text: ({ text }) => Effect.succeed(still(text)),
+    Number: ({ number }) => Effect.succeed(still(number)),
+    Nothing: ({ kind }) => Effect.succeed(still(nothings[kind])),
+    Odd: ({ kind }) => Effect.succeed(still(odds[kind])),
+    Element: ({ child }) =>
+      Effect.map(build(child), (inner) => ({
+        child: intrinsic("b", { children: inner.child }),
+        change: inner.change,
+      })),
+    Many: ({ children }) =>
+      Effect.map(Effect.forEach(children, build), (all) => ({
+        child: all.map((each) => each.child),
+        change: Effect.forEach(all, (each) => each.change, { discard: true }),
+      })),
+    Reactive: reactiveBuilt,
+  })
+
 const isText = (spec: Spec): boolean =>
-  spec._tag === "Text" || spec._tag === "Number" || spec._tag === "Nothing"
+  Match.valueTags(spec, {
+    Text: constTrue,
+    Number: constTrue,
+    Nothing: constTrue,
+    Odd: constFalse,
+    Element: constFalse,
+    Many: constFalse,
+    Reactive: constFalse,
+  })
 
 const joined = (shown: ReadonlyArray<Option.Option<string>>): Option.Option<string> =>
   Option.map(Option.all(shown), (texts) => texts.join(""))
 
-const atFirst = (spec: Spec): Option.Option<string> => {
-  if (spec._tag === "Text") return Option.some(spec.text)
-  if (spec._tag === "Number") return Option.some(`${spec.number}`)
-  if (spec._tag === "Nothing") return Option.some("")
-  if (spec._tag === "Odd") return Option.none()
-  if (spec._tag === "Element") return atFirst(spec.child)
-  if (spec._tag === "Many") return joined(spec.children.map(atFirst))
+const atFirst = (spec: Spec): Option.Option<string> =>
+  Match.valueTags(spec, {
+    Text: ({ text }) => Option.some(text),
+    Number: ({ number }) => Option.some(`${number}`),
+    Nothing: () => Option.some(""),
+    Odd: () => Option.none(),
+    Element: ({ child }) => atFirst(child),
+    Many: ({ children }) => joined(children.map(atFirst)),
+    Reactive: ({ first }) => atFirst(first),
+  })
 
-  return atFirst(spec.first)
-}
-
-const afterwards = (spec: Spec): Option.Option<string> => {
-  if (spec._tag === "Element") return afterwards(spec.child)
-  if (spec._tag === "Many") return joined(spec.children.map(afterwards))
-  if (spec._tag !== "Reactive") return atFirst(spec)
-
-  return isText(spec.first) && !isText(spec.next) ? Option.none() : atFirst(spec.next)
-}
+const afterwards = (spec: Spec): Option.Option<string> =>
+  Match.valueTags(spec, {
+    Text: () => atFirst(spec),
+    Number: () => atFirst(spec),
+    Nothing: () => atFirst(spec),
+    Odd: () => atFirst(spec),
+    Element: ({ child }) => afterwards(child),
+    Many: ({ children }) => joined(children.map(afterwards)),
+    Reactive: ({ first, next }) => (isText(first) && !isText(next) ? Option.none() : atFirst(next)),
+  })
 
 const holding = (child: unknown) => {
   const Page = () => intrinsic("main", { children: child })

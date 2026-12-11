@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, Schema, Tracer } from "effect"
+import { Array, Context, Effect, Exit, Layer, Match, Option, Schema, Tracer } from "effect"
 import * as Cell from "../render/build/cell.ts"
 import * as Diagnostics from "../render/build/diagnostics.ts"
 
@@ -109,15 +109,16 @@ export const chainText = (chain: Chain): string =>
 const millis = (nanos: bigint): number => Number(nanos / 1000n) / 1000
 
 const endOf = (status: Tracer.SpanStatus): Pick<Recorded, "endedAt" | "failed"> =>
-  status._tag === "Ended"
-    ? { endedAt: millis(status.endTime), failed: status.exit._tag === "Failure" }
-    : { endedAt: null, failed: false }
+  Match.valueTags(status, {
+    Started: () => ({ endedAt: null, failed: false }),
+    Ended: (ended) => ({ endedAt: millis(ended.endTime), failed: Exit.isFailure(ended.exit) }),
+  })
 
 export const recordedOf = (span: Tracer.Span): Recorded => ({
   name: span.name,
   traceId: span.traceId,
   spanId: span.spanId,
-  parentSpanId: span.parent._tag === "Some" ? span.parent.value.spanId : null,
+  parentSpanId: Option.getOrNull(Option.map(span.parent, (parent) => parent.spanId)),
   startedAt: millis(span.status.startTime),
   ...endOf(span.status),
   attributes: Object.fromEntries(

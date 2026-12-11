@@ -97,11 +97,8 @@ export const valueOr = <A, E>(
     ),
   )
 
-const sameHeld = <A>(one: Option.Option<A>, other: Option.Option<A>): boolean => {
-  if (one._tag !== other._tag) return false
-
-  return Object.is(Option.getOrUndefined(one), Option.getOrUndefined(other))
-}
+const sameHeld = <A>(one: Option.Option<A>, other: Option.Option<A>): boolean =>
+  Option.makeEquivalence<A>(Object.is)(one, other)
 
 const sameAnswer = <A, E>(
   one: AsyncResult.AsyncResult<A, E>,

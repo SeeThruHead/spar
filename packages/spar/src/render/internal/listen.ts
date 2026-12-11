@@ -1,4 +1,4 @@
-import { Context, Effect, Fiber, Option, Predicate, Queue, Stream, Tracer } from "effect"
+import { Context, Effect, Fiber, Match, Option, Predicate, Queue, Stream, Tracer } from "effect"
 import type { Scope } from "effect"
 import { run, toAction } from "./action.ts"
 import type { Action } from "./action.ts"
@@ -41,13 +41,17 @@ const causedBy = (effect: Effect.Effect<void>, cause: Option.Option<Tracer.AnySp
   })
 
 const rootOf = (span: Tracer.AnySpan): Tracer.AnySpan =>
-  span._tag === "Span" && Option.isSome(span.parent) ? rootOf(span.parent.value) : span
+  Match.valueTags(span, {
+    ExternalSpan: () => span,
+    Span: (ownSpan) => Option.match(ownSpan.parent, { onNone: () => span, onSome: rootOf }),
+  })
 
-const eventOf = (span: Tracer.AnySpan): Option.Option<number> => {
-  if (span._tag !== "Span") return Option.none()
-
-  return Option.liftPredicate(span.attributes.get("spar.event"), Predicate.isNumber)
-}
+const eventOf = (span: Tracer.AnySpan): Option.Option<number> =>
+  Match.valueTags(span, {
+    ExternalSpan: () => Option.none(),
+    Span: (ownSpan) =>
+      Option.liftPredicate(ownSpan.attributes.get("spar.event"), Predicate.isNumber),
+  })
 
 export const causedAt = (): Option.Option<number> =>
   Option.flatMap(causing(), (span) => eventOf(rootOf(span)))

@@ -1,15 +1,12 @@
 import { Effect } from "effect"
 import type { Scope } from "effect"
 import { Renderer } from "../Renderer.ts"
+import { RendererKind } from "./rendererKinds.ts"
 import type { Html, Live } from "../Renderer.ts"
-
-const isLive = (renderer: Live | Html): renderer is Live => renderer._tag === "Live"
-
-const isHtml = (renderer: Live | Html): renderer is Html => renderer._tag === "Html"
 
 export const live: Effect.Effect<Live, never, Renderer> = Effect.filterOrElse(
   Effect.service(Renderer),
-  isLive,
+  RendererKind.$is("Live"),
   () =>
     Effect.die(
       new Error(
@@ -20,7 +17,7 @@ export const live: Effect.Effect<Live, never, Renderer> = Effect.filterOrElse(
 
 const html: Effect.Effect<Html, never, Renderer> = Effect.filterOrElse(
   Effect.service(Renderer),
-  isHtml,
+  RendererKind.$is("Html"),
   () =>
     Effect.die(
       new Error(

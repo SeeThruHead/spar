@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Exit, Option, Schema, SubscriptionRef } from "effect"
+import { Effect, Exit, Option, Predicate, Schema, SubscriptionRef } from "effect"
 import { Props, Reactive, UiState, View } from "spar"
 import * as Testing from "spar/testing"
 
@@ -68,7 +68,7 @@ describe("a Play test whose page has a part that crashed", () => {
 
       const missing = yield* Effect.flip(play.find("paragraph"))
 
-      expect(missing._tag === "NotOnPage" && missing.crashed.length).toBe(1)
+      expect(Predicate.isTagged(missing, "NotOnPage") ? missing.crashed.length : 0).toBe(1)
       expect(missing.message).toContain(
         "once the page settled. A part of the page crashed: [SPAR_REACTIVE_GIVEN_ONCE]",
       )
