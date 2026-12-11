@@ -1,0 +1,57 @@
+import { Schema } from "effect"
+import { Store } from "spar"
+import { Sku } from "./Stock.ts"
+
+const Counts = Schema.Record(Schema.String, Schema.Int)
+
+const State = Schema.Struct({
+  taken: Counts,
+  left: Counts,
+  asking: Schema.NullOr(Sku),
+  soldOut: Schema.NullOr(Sku),
+})
+
+type State = typeof State.Type
+
+const Reserved = Schema.Struct({ sku: Sku, left: Schema.Int })
+
+const plus = (counts: typeof Counts.Type, sku: Sku) => ({
+  ...counts,
+  [sku]: (counts[sku] ?? 0) + 1,
+})
+
+const statusOf = (state: State): string => {
+  if (state.asking !== null) return `Asking the server for ${state.asking}`
+  if (state.soldOut !== null) return `No ${state.soldOut} left`
+  return ""
+}
+
+export class Basket extends Store.Tag<Basket>()("entity-devtools/Basket", {
+  state: State,
+  initialState: { taken: {}, left: {}, asking: null, soldOut: null },
+  savedAs: "entity-devtools/basket.v1",
+  actions: {
+    asked: Store.action(Sku, (state: State, sku: Sku): State => ({
+      ...state,
+      asking: sku,
+      soldOut: null,
+    })),
+    reserved: Store.action(Reserved, (state: State, { sku, left }): State => ({
+      taken: plus(state.taken, sku),
+      left: { ...state.left, [sku]: left },
+      asking: null,
+      soldOut: null,
+    })),
+    soldOut: Store.action(Sku, (state: State, sku: Sku): State => ({
+      ...state,
+      left: { ...state.left, [sku]: 0 },
+      asking: null,
+      soldOut: sku,
+    })),
+  },
+  selectors: {
+    taken: Store.selector(Counts, (state: State) => state.taken),
+    left: Store.selector(Counts, (state: State) => state.left),
+    status: Store.selector(Schema.String, statusOf),
+  },
+}) {}
